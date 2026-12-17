@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Observer pattern: subject emits to many subscribers">
+  <rect x="20" y="45" width="200" height="60" rx="8" class="d-acc"/><text x="120" y="72" text-anchor="middle" class="d-tb">EventEmitter</text><text x="120" y="92" text-anchor="middle" class="d-code">emit('cart:add', item)</text>
+  <rect x="480" y="8" width="260" height="38" rx="8" class="d-box"/><text x="610" y="32" text-anchor="middle" class="d-t">CartBadge → update count</text>
+  <rect x="480" y="56" width="260" height="38" rx="8" class="d-box"/><text x="610" y="80" text-anchor="middle" class="d-t">Analytics → track event</text>
+  <rect x="480" y="104" width="260" height="38" rx="8" class="d-box"/><text x="610" y="128" text-anchor="middle" class="d-t">Toast → "Added to cart"</text>
+  <line x1="220" y1="75" x2="478" y2="27" class="d-line" marker-end="url(#arr)"/><line x1="220" y1="75" x2="478" y2="75" class="d-line" marker-end="url(#arr)"/><line x1="220" y1="75" x2="478" y2="123" class="d-line" marker-end="url(#arr)"/>
+  <text x="350" y="146" text-anchor="middle" class="d-m">subscribers don't know about each other</text>
+</svg>

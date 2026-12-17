@@ -1,0 +1,18 @@
+{
+  "How to use this handbook": "Как пользоваться справочником",
+  "There is no order and no deadline. Open the part you need, when you need it.": "Здесь нет порядка и сроков. Открывайте нужную часть, когда она понадобилась.",
+  "You want to": "Вы хотите",
+  "Do this": "Сделайте так",
+  "<b>Look something up</b>": "<b>Найти что-то</b>",
+  "Press <kbd>/</kbd> and type a word or two. The list shows matching headings, questions and text; <kbd>Enter</kbd> opens the exact place. English terms also work in the Russian version.": "Нажмите <kbd>/</kbd> и введите одно-два слова. В списке появятся подходящие заголовки, вопросы и текст; <kbd>Enter</kbd> откроет точное место. Английские термины тоже работают.",
+  "<b>Refresh old knowledge</b>": "<b>Освежить старое</b>",
+  "Read \"In short\" at the top of a section, then answer its questions out loud. Read the text only where you got stuck.": "Прочитайте «Коротко» в начале раздела, затем ответьте на его вопросы вслух. Текст читайте только там, где застряли.",
+  "<b>Find your gaps</b>": "<b>Найти пробелы</b>",
+  "Press <kbd>q</kbd> for random questions. What you mark \"review again\" is collected on the first screen.": "Нажмите <kbd>q</kbd> для случайных вопросов. Всё, что вы отметили «повторить», собирается на первом экране.",
+  "<b>Learn a new topic</b>": "<b>Выучить новую тему</b>",
+  "Read it, redraw the diagram from memory, type the code without looking. Tick what you can explain to someone else.": "Прочитайте, нарисуйте схему по памяти, напишите код не глядя. Отмечайте то, что можете объяснить другому.",
+  "<b>Prepare for an interview</b>": "<b>Подготовиться к собеседованию</b>",
+  "Use the Interview group: your experience, live coding, the practice app, the mock interview and the interview-day kit.": "Группа «Собеседование»: ваш опыт, лайв-кодинг, учебный проект, пробное собеседование и набор на день собеседования.",
+  "Versions and browser support change. Where a section depends on them, a \"Checked\" line at its top gives the date and the official source. After six months the line turns amber: look at the source before you rely on it.": "Версии и поддержка браузерами меняются. Если раздел от них зависит, строка «Проверено» в его начале показывает дату и официальный источник. Через полгода она становится жёлтой: сверьтесь с источником, прежде чем полагаться на неё.",
+  "How to use": "Как пользоваться"
+}

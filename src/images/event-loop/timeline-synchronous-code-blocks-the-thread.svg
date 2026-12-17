@@ -1,0 +1,14 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="Timeline: synchronous code blocks the thread while waiting, so clicks and rendering wait; asynchronous code starts a request, the thread stays free, and a callback runs when the response arrives">
+  <text x="20" y="30" class="d-tb">Synchronous (blocking)</text>
+  <rect x="20" y="42" width="120" height="34" rx="6" class="d-acc"/><text x="80" y="64" text-anchor="middle" class="d-t">your code</text>
+  <rect x="140" y="42" width="360" height="34" rx="6" class="d-red"/><text x="320" y="64" text-anchor="middle" class="d-t">waiting: thread blocked, UI frozen</text>
+  <rect x="500" y="42" width="120" height="34" rx="6" class="d-acc"/><text x="560" y="64" text-anchor="middle" class="d-t">use result</text>
+  <rect x="620" y="42" width="120" height="34" rx="6" class="d-box"/><text x="680" y="64" text-anchor="middle" class="d-t">click finally</text>
+  <text x="20" y="120" class="d-tb">Asynchronous (non-blocking)</text>
+  <rect x="20" y="132" width="120" height="34" rx="6" class="d-acc"/><text x="80" y="154" text-anchor="middle" class="d-t">start request</text>
+  <rect x="140" y="132" width="110" height="34" rx="6" class="d-box"/><text x="195" y="154" text-anchor="middle" class="d-t">click</text>
+  <rect x="250" y="132" width="110" height="34" rx="6" class="d-grn"/><text x="305" y="154" text-anchor="middle" class="d-t">render</text>
+  <rect x="360" y="132" width="110" height="34" rx="6" class="d-box"/><text x="415" y="154" text-anchor="middle" class="d-t">other code</text>
+  <rect x="500" y="132" width="150" height="34" rx="6" class="d-acc"/><text x="575" y="154" text-anchor="middle" class="d-t">callback: result</text>
+  <line x1="140" y1="186" x2="498" y2="186" class="d-dash" marker-end="url(#arr)"/><text x="320" y="204" text-anchor="middle" class="d-m">the network waits in the browser, not on your thread</text>
+</svg>

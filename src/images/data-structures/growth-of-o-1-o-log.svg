@@ -1,0 +1,9 @@
+<svg viewBox="0 0 760 260" role="img" aria-label="Growth of O(1), O(log n), O(n), O(n log n) and O(n squared)">
+  <line x1="60" y1="220" x2="740" y2="220" class="d-line"/><line x1="60" y1="220" x2="60" y2="20" class="d-line"/>
+  <text x="740" y="244" text-anchor="end" class="d-m">input size n →</text><text x="66" y="30" class="d-m">operations</text>
+  <path d="M60 210 L740 210" style="stroke:var(--green);stroke-width:2.5;fill:none"/><text x="745" y="206" class="d-code" style="fill:var(--green)" text-anchor="end">O(1)</text>
+  <path d="M60 220 C 120 195, 300 185, 740 178" style="stroke:var(--cyan);stroke-width:2.5;fill:none"/><text x="745" y="172" class="d-code" style="fill:var(--cyan)" text-anchor="end">O(log n)</text>
+  <path d="M60 220 L740 120" style="stroke:var(--blue);stroke-width:2.5;fill:none"/><text x="745" y="114" class="d-code" style="fill:var(--blue)" text-anchor="end">O(n)</text>
+  <path d="M60 220 C 300 170, 520 110, 740 60" style="stroke:var(--amber);stroke-width:2.5;fill:none"/><text x="700" y="56" class="d-code" style="fill:var(--amber)" text-anchor="end">O(n log n)</text>
+  <path d="M60 220 C 300 215, 420 150, 500 22" style="stroke:var(--red);stroke-width:2.5;fill:none"/><text x="508" y="30" class="d-code" style="fill:var(--red)">O(n²)</text>
+</svg>

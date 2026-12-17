@@ -1,0 +1,14 @@
+/* Q&A */
+.qa-title { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin:56px 0 12px; }
+.qa-title h3 { margin:0; }
+details.qa { border:1px solid var(--line); border-radius:var(--radius); background:var(--surface); margin:8px 0; }
+details.qa summary { list-style:none; cursor:pointer; position:relative; display:block; padding:13px 44px 13px 50px; font-weight:500; border-radius:inherit; }
+details.qa[open] { border-color:var(--line-strong); } details.qa[open] > summary { font-weight:600; }
+@media (hover: hover) { details.qa > summary:hover { background:var(--surface-2); } }
+details.qa summary::-webkit-details-marker { display:none; }
+details.qa summary::before { content:"Q"; position:absolute; left:16px; font:700 12px/22px var(--font-code); width:22px; text-align:center; border-radius:5px; background:var(--accent-soft); color:var(--accent); }
+details.qa summary::after { content:""; position:absolute; right:18px; top:20px; width:8px; height:8px; border:solid var(--muted); border-width:0 2px 2px 0; transform:rotate(45deg); transition:transform .25s; }
+details.qa[open] summary::after { transform:rotate(-135deg); }
+details.qa .ans { padding:0 16px 14px 50px; }
+details.qa .ans > :first-child { margin-top:0; }
+.hint { font-size:14px; color:var(--muted); }

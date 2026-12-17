@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="AWS SPA setup: Route 53 DNS to CloudFront with an ACM certificate; CloudFront reads static files from a private S3 bucket and forwards /api requests to API Gateway or a load balancer">
+  <rect x="20" y="80" width="110" height="52" rx="8" class="d-box"/><text x="75" y="103" text-anchor="middle" class="d-tb">Browser</text><text x="75" y="121" text-anchor="middle" class="d-m">app.example.com</text>
+  <rect x="160" y="80" width="120" height="52" rx="8" class="d-box"/><text x="220" y="103" text-anchor="middle" class="d-tb">Route 53</text><text x="220" y="121" text-anchor="middle" class="d-m">DNS</text>
+  <rect x="310" y="70" width="170" height="72" rx="8" class="d-acc"/><text x="395" y="96" text-anchor="middle" class="d-tb">CloudFront</text><text x="395" y="116" text-anchor="middle" class="d-m">HTTPS (ACM cert)</text><text x="395" y="133" text-anchor="middle" class="d-m">cache, headers</text>
+  <rect x="530" y="20" width="210" height="62" rx="8" class="d-grn"/><text x="635" y="46" text-anchor="middle" class="d-tb">S3 bucket (private)</text><text x="635" y="66" text-anchor="middle" class="d-m">read only via OAC</text>
+  <rect x="530" y="130" width="210" height="62" rx="8" class="d-amb"/><text x="635" y="156" text-anchor="middle" class="d-tb">/api/* → API</text><text x="635" y="176" text-anchor="middle" class="d-m">API Gateway, Lambda, ALB</text>
+  <line x1="130" y1="106" x2="158" y2="106" class="d-line" marker-end="url(#arr)"/>
+  <line x1="280" y1="106" x2="308" y2="106" class="d-line" marker-end="url(#arr)"/>
+  <line x1="480" y1="92" x2="528" y2="56" class="d-line" marker-end="url(#arr)"/>
+  <line x1="480" y1="120" x2="528" y2="158" class="d-line" marker-end="url(#arr)"/>
+  <text x="395" y="190" text-anchor="middle" class="d-m">one domain: no CORS for /api</text>
+</svg>

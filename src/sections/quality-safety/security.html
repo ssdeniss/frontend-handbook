@@ -1,0 +1,91 @@
+<section class="topic" id="security" data-title="Security" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Security</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="sec-xss">XSS, CSP, sanitization</label>
+    <label class="check"><input type="checkbox" id="sec-csrf">CSRF, SameSite, clickjacking</label>
+    <label class="check"><input type="checkbox" id="sec-auth">Auth: JWT vs sessions, OAuth2/OIDC with PKCE, token storage</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>React escapes text. The dangerous places: <code>dangerouslySetInnerHTML</code>, links from user input, direct DOM access.</li>
+    <li>Session in an <code>HttpOnly; Secure; SameSite</code> cookie, not in localStorage.</li>
+    <li>A JWT is signed, not encrypted: anyone can read it.</li>
+    <li>PKCE protects a stolen authorization code: without the verifier it is useless.</li>
+    <li>Headers to send: CSP, HSTS, <code>nosniff</code>, <code>frame-ancestors</code>.</li>
+    <li>HTML from users goes through a sanitizer with a short list of allowed tags.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>OWASP Top 10, 2025 edition: broken access control is first, security misconfiguration second, supply-chain failures third. Injection, which includes XSS, is fifth. <a href="https://owasp.org/Top10/2025/" target="_blank" rel="noopener">OWASP</a></p></div>
+  <table>
+    <thead><tr><th>Attack</th><th>What happens</th><th>Defense</th></tr></thead>
+    <tbody>
+      <tr><td><strong>XSS</strong></td><td>The attacker's script runs inside your page and can read data or act as the user</td><td>Escape output (React does by default), sanitize HTML with DOMPurify, a strict CSP with nonces, HttpOnly cookies</td></tr>
+      <tr><td><strong>CSRF</strong></td><td>Another site makes the user's browser send an authenticated request to you</td><td><code>SameSite=Lax/Strict</code> cookies, CSRF tokens, checking <code>Origin</code></td></tr>
+      <tr><td><strong>Clickjacking</strong></td><td>Your page is loaded in an invisible iframe and the user is tricked into clicking</td><td><code>frame-ancestors</code> in CSP, <code>X-Frame-Options</code></td></tr>
+      <tr><td><strong>Supply chain</strong></td><td>A compromised npm package</td><td>Lockfiles, <code>npm audit</code>, Dependabot, Subresource Integrity for CDN scripts</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What is inside a JWT</h3>
+<pre><code>eyJhbGciOiJSUzI1NiJ9 . eyJzdWIiOiI0MiIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTg5MDAwMDAwMH0 . Qx7…
+└─ header ─────────┘   └─ payload: base64url, not encrypted ─────────────────────┘   └─ signature
+
+{ "alg": "RS256" }     { "sub": "42", "role": "admin", "exp": 1890000000 }</code></pre>
+  <p>Anyone who has the token can read the payload, so never put secrets in it. The signature only proves that nobody changed it, and only the server that checks it can rely on that. In the browser, decode it to show a name or to know when it expires, never to decide what is allowed.</p>
+
+  <h3>Login with OIDC and PKCE, step by step</h3>
+  <figure class="diagram">
+    <!-- image: security/login-with-pkce-the-app-creates.svg -->
+  </figure>
+  <p>A stolen code is useless without the verifier, and the verifier never left the app. In a BFF setup the server does these steps, and the browser only gets a session cookie. Token storage and refresh are in <a href="#auth">Auth and permissions</a>.</p>
+<pre><code>const toBase64Url = bytes =&gt;
+  btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+const verifier = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
+const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+const challenge = toBase64Url(new Uint8Array(hash));       // this goes into the URL, the verifier doesn't</code></pre>
+
+  <h3>Headers every app should send</h3>
+<pre><code>Strict-Transport-Security: max-age=31536000; includeSubDomains     # HTTPS only
+Content-Security-Policy: default-src 'self'; script-src 'self' 'nonce-r4nd0m'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
+X-Content-Type-Options: nosniff                                    # don't guess file types
+Referrer-Policy: strict-origin-when-cross-origin                   # don't leak full URLs to other sites
+Permissions-Policy: camera=(), microphone=(), geolocation=()       # switch off what you don't use</code></pre>
+
+  <h3>Showing HTML from users safely</h3>
+  <div class="compare">
+    <div><span class="label bad">Runs whatever was saved</span>
+<pre><code>&lt;div dangerouslySetInnerHTML={{ __html: comment }} /&gt;
+&lt;a href={user.website}&gt;Website&lt;/a&gt;
+// comment: &lt;img src=x onerror="steal()"&gt;
+// website: javascript:steal()</code></pre></div>
+    <div><span class="label good">Cleaned, and only web links</span>
+<pre><code>&lt;div dangerouslySetInnerHTML={{
+  __html: DOMPurify.sanitize(comment),
+}} /&gt;
+{/^https?:\/\//i.test(user.website) &amp;&amp;
+  &lt;a href={user.website} rel="noopener nofollow"&gt;Website&lt;/a&gt;}</code></pre></div>
+  </div>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How do you prevent XSS in a React app?</summary><div class="ans">
+    <p>React escapes values by default. The danger points are <code>dangerouslySetInnerHTML</code> (sanitize with DOMPurify), <code>href="javascript:…"</code> built from user input, direct DOM APIs, and third-party scripts. Add a strict Content-Security-Policy with nonces, and keep tokens in HttpOnly cookies so injected scripts can't read them.</p></div></details>
+  <details class="qa"><summary>Where do you store auth tokens?</summary><div class="ans">
+    <p>Preferably in HttpOnly, Secure, SameSite cookies, which scripts can't read; handle CSRF with SameSite plus a CSRF token. A common SPA pattern keeps the access token in memory and the refresh token in an HttpOnly cookie. Avoid localStorage for long-lived tokens.</p></div></details>
+  <details class="qa"><summary>Can the frontend trust the role inside a JWT?</summary><div class="ans">
+    <p>For showing or hiding a button, yes: a wrong value only hurts the person who changed it. For protecting data, no: anyone can edit JavaScript or call the API directly. The server must verify the signature, the expiry, the issuer and the audience on every request, and then check the right to this exact record. Also remember that a role inside a token stays there until the token expires, even if an admin removed it.</p></div></details>
+  <details class="qa"><summary>What does PKCE protect against?</summary><div class="ans">
+    <p>From a stolen authorization code. The code comes back through the URL, where a browser extension, another app or a log could see it. With PKCE the app proves it started the login by sending the original random value; the provider compares its hash with the one it got in the first step. A browser app can't keep a client secret, so PKCE replaces it. <code>state</code> solves another problem: it ties the answer to this browser and stops login CSRF.</p></div></details>
+  <details class="qa"><summary>You find an XSS in production. What do you do?</summary><div class="ans">
+    <p>Stop it first: turn the feature off or ship the fix today. Find where the bad input is stored and clean it, otherwise it runs again. Assume sessions were used: end them, and check the logs for actions taken in users' names. Tell the security owner, because there may be legal deadlines. Then search the code for the same pattern, add a test, and tighten CSP so the next one can't run.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=YuSdhKsOgEU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What you need to know about XSS and CSRF<small>Both attacks compared</small></span></a>
+    <a href="https://www.youtube.com/watch?v=eWEgUcHPle0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Cross-Site Request Forgery (CSRF) explained<small>How the attack works</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=frontend+security+content+security+policy" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <p class="hint">Go deeper: <a href="#web-attacks">XSS, CSRF &amp; web attacks</a> walks through each attack step by step.</p>
+  <p class="hint">Next: <a href="#ai-era-security">Security in the AI era</a> covers supply-chain attacks, AI-generated code and patching fast.</p>
+  <div class="review" data-review="security"></div>
+</section>

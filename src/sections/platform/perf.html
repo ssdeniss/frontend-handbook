@@ -1,0 +1,110 @@
+<section class="topic" id="perf" data-title="Performance" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Performance</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="pf-cwv">Core Web Vitals: LCP, INP, CLS</label>
+    <label class="check"><input type="checkbox" id="pf-bundle">Bundle: code splitting, tree shaking, lazy loading</label>
+    <label class="check"><input type="checkbox" id="pf-runtime">Runtime: virtualization, workers, avoiding long tasks</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Good values: LCP up to 2.5 s, INP up to 200 ms, CLS up to 0.1, for 75% of real visits.</li>
+    <li>Measure first: field data decides, Lighthouse helps to debug.</li>
+    <li>LCP has four parts: first byte, load delay, load time, render delay. Fix the longest.</li>
+    <li>INP: no tasks over 50 ms, so yield to the main thread or use a worker.</li>
+    <li>CLS: width and height on images, reserved space for ads.</li>
+    <li>Keep it fast with a bundle budget in CI and monitoring per release.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Core Web Vitals are still LCP, INP and CLS, with the same limits: 2.5 s, 200 ms and 0.1. <a href="https://web.dev/articles/vitals" target="_blank" rel="noopener">web.dev</a></p></div>
+
+  <figure class="diagram">
+    <!-- image: perf/core-web-vitals-thresholds.svg -->
+    <figcaption>Measured at the 75th percentile of real users. Field data (CrUX, RUM) decides; lab data (Lighthouse) is for debugging.</figcaption>
+  </figure>
+
+  <table>
+    <thead><tr><th>Metric</th><th>Typical fixes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>LCP</strong></td><td>Optimize the hero image (AVIF/WebP, <code>fetchpriority="high"</code>, preload), SSR, a CDN, less render-blocking CSS and JS</td></tr>
+      <tr><td><strong>INP</strong></td><td>Break up long tasks, yield to the main thread, ship less JS, <code>useTransition</code>, web workers</td></tr>
+      <tr><td><strong>CLS</strong></td><td>Width and height on media, reserved space for ads and embeds, <code>font-display</code> with size-adjust</td></tr>
+    </tbody>
+  </table>
+
+  <h3>LCP: find which part is slow</h3>
+  <p>LCP is four waits in a row. The Performance panel shows each one, so fix the longest, not all of them.</p>
+  <table>
+    <thead><tr><th>Part</th><th>What is slow</th><th>Typical fix</th></tr></thead>
+    <tbody>
+      <tr><td>Time to first byte</td><td>the server or the distance to it</td><td>CDN, cached HTML, streaming</td></tr>
+      <tr><td>Load delay</td><td>the browser found the image late, for example after JavaScript ran</td><td>put the image in the HTML, <code>fetchpriority="high"</code>, never <code>loading="lazy"</code></td></tr>
+      <tr><td>Load time</td><td>the file is too big</td><td>AVIF or WebP, the right size from <code>srcset</code></td></tr>
+      <tr><td>Render delay</td><td>the image is here, but CSS, fonts or JavaScript hold back the paint</td><td>less blocking CSS and JS, server rendering</td></tr>
+    </tbody>
+  </table>
+<pre><code>&lt;!-- The hero image: found early, right size, width and height reserve the space (no CLS) --&gt;
+&lt;img src="/hero-800.avif"
+     srcset="/hero-400.avif 400w, /hero-800.avif 800w, /hero-1600.avif 1600w"
+     sizes="(max-width: 600px) 100vw, 800px"
+     width="800" height="450"
+     fetchpriority="high" alt="Warehouse at sunrise"&gt;
+
+&lt;!-- Everything below the first screen --&gt;
+&lt;img src="/team.avif" width="400" height="300" loading="lazy" decoding="async" alt="Our team"&gt;</code></pre>
+
+  <h3>INP: give the main thread back</h3>
+  <figure class="diagram">
+    <!-- image: perf/one-400-millisecond-task-makes-a.svg -->
+  </figure>
+<pre><code>const pause = () =&gt; globalThis.scheduler?.yield?.() ?? new Promise(resolve =&gt; setTimeout(resolve));
+
+async function processAll(items, work) {
+  let started = performance.now();
+  for (const item of items) {
+    work(item);
+    if (performance.now() - started &gt; 40) {   // a task over 50 ms counts as long
+      await pause();                          // clicks and painting happen here
+      started = performance.now();
+    }
+  }
+}</code></pre>
+  <p>Pausing helps when the work must stay on the main thread. If it is pure calculation, move it to a Web Worker; if it is React rendering, use <code>useTransition</code>.</p>
+
+  <h3>Measure real users, then set a budget</h3>
+<pre><code>import { onCLS, onINP, onLCP } from 'web-vitals';
+
+const send = ({ name, value, rating }) =&gt;                  // rating: good, needs-improvement or poor
+  navigator.sendBeacon('/vitals', JSON.stringify({ name, value, rating, page: location.pathname }));
+onLCP(send); onINP(send); onCLS(send);</code></pre>
+  <table>
+    <thead><tr><th>Tool</th><th>Answers the question</th></tr></thead>
+    <tbody>
+      <tr><td>Field data: CrUX, your own <code>web-vitals</code> reports</td><td>Is it slow for real people, on which pages and devices?</td></tr>
+      <tr><td>Lighthouse</td><td>What can I improve on this page? (one lab run, so compare several)</td></tr>
+      <tr><td>DevTools, Performance panel</td><td>Which function or layout blocks this click?</td></tr>
+      <tr><td>Bundle analyzer</td><td>What is inside my JavaScript, and why?</td></tr>
+      <tr><td>A size budget in CI</td><td>Did this pull request make it worse?</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>A page is slow. How do you approach it?</summary><div class="ans">
+    <p>Measure first: field data (CrUX or RUM) versus lab data (Lighthouse), and find which metric is bad. Use the DevTools Performance panel for long tasks, the Network panel for the waterfall, and a bundle analyzer for size. Fix the biggest bottleneck, measure again, and add a performance budget in CI so it doesn't regress.</p></div></details>
+  <details class="qa"><summary>How would you render a list of 10,000 rows?</summary><div class="ans">
+    <p>Virtualize it: render only the visible rows plus a small buffer (TanStack Virtual, react-window). Keep row components memoized with stable keys, paginate or stream from the server, and move heavy sorting or filtering into a web worker or onto the server.</p></div></details>
+  <details class="qa"><summary>What is INP, and why did it replace FID?</summary><div class="ans">
+    <p>INP measures how long the page takes to show a response to clicks, taps and key presses across the whole visit, and reports close to the worst one. It includes three parts: waiting for the main thread, running the handlers, and painting the next frame. FID measured only the wait before the first interaction, so a page could score well and still feel slow. INP became a Core Web Vital in March 2024; 200 ms or less is good.</p></div></details>
+  <details class="qa"><summary>LCP is 4.5 s on mobile. Walk me through it.</summary><div class="ans">
+    <p>I find the LCP element in the Performance panel and look at its four parts. If the first byte takes 2 seconds, image work won't help: cache the HTML or use a CDN. If the image starts loading late, it is probably inserted by JavaScript or lazy-loaded: put it in the HTML with high priority. If the download is long, send a smaller, modern format. If it is loaded but not painted, look at blocking CSS, fonts and hydration. Then I check field data for a few weeks, because one fast laptop proves nothing.</p></div></details>
+  <details class="qa"><summary>How do you keep a site fast after you fixed it?</summary><div class="ans">
+    <p>Make slowness visible where decisions are made: a bundle budget that fails the pull request, Lighthouse CI on key pages, and a dashboard with field data per release, with an alert when the 75th percentile gets worse. Third-party scripts need an owner and a review date, because they are the usual reason a site gets slow again.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=KY6Cr6t-cuA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Web Vitals explained<small>Overview of the metrics</small></span></a>
+    <a href="https://www.youtube.com/watch?v=fWoI9DXmpdk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>A deep dive into optimizing LCP<small>Chrome for Developers</small></span></a>
+    <a href="https://www.youtube.com/watch?v=mdB-J6BRReo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The most effective Core Web Vitals opportunities<small>Chrome for Developers</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=optimizing+INP+deep+dive" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="perf"></div>
+</section>

@@ -1,0 +1,73 @@
+{
+  "Start here": [
+    "method"
+  ],
+  "Code quality": [
+    "clean-code",
+    "solid",
+    "oop",
+    "principles",
+    "patterns"
+  ],
+  "Language": [
+    "js",
+    "js-types",
+    "event-loop",
+    "closures-this",
+    "async-js",
+    "js-lang",
+    "builtins",
+    "data-structures",
+    "ts"
+  ],
+  "React": [
+    "react",
+    "react-hooks",
+    "dom-vdom",
+    "react-patterns",
+    "state-mgmt",
+    "tanstack-query",
+    "nextjs"
+  ],
+  "Angular": [
+    "angular"
+  ],
+  "Platform": [
+    "browser",
+    "dom",
+    "network",
+    "fullstack",
+    "http-seo",
+    "data-loading",
+    "ai-frontend",
+    "perf",
+    "big-data",
+    "render-split",
+    "css-a11y",
+    "css-deep",
+    "a11y-deep",
+    "ui-kit",
+    "tooling",
+    "cloud"
+  ],
+  "Quality & safety": [
+    "testing",
+    "prod-eng",
+    "security",
+    "web-attacks",
+    "auth",
+    "ai-era-security"
+  ],
+  "Interview": [
+    "experience",
+    "live-coding",
+    "fe-arch",
+    "project-structure",
+    "architecture",
+    "microfrontends",
+    "behavioral",
+    "practice-app",
+    "mock-interview",
+    "interview-kit"
+  ]
+}

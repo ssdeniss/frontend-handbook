@@ -1,0 +1,146 @@
+<section class="topic" id="interview-kit" data-title="Interview-day kit" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Interview-day kit</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="kit-cheat">Read the cheat sheet the evening before</label>
+    <label class="check"><input type="checkbox" id="kit-questions">Picked 3 questions for each interviewer type</label>
+    <label class="check"><input type="checkbox" id="kit-salary">Prepared my salary and notice-period answers</label>
+    <label class="check"><input type="checkbox" id="kit-english">Practiced the English phrases out loud</label>
+    <label class="check"><input type="checkbox" id="kit-setup">Tested my setup (camera, mic, screen share, editor)</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>The evening before: only the cheat sheet and sleep, nothing new.</li>
+    <li>Have three questions ready for each type of interviewer.</li>
+    <li>Salary: name a range you have checked, and stop talking.</li>
+    <li>Don't know? Say what you do know and how you would find out.</li>
+    <li>Test the camera, microphone, screen sharing and editor an hour before.</li>
+  </ul>
+  </div>
+
+  <h3>Cheat sheet: 40 facts to have ready</h3>
+  <div class="smells">
+    <div><b>JavaScript and TypeScript</b>
+      <ul>
+        <li>Sync code → all microtasks → render → one macrotask</li>
+        <li>Everything after <code>await</code> is a microtask</li>
+        <li>Closures capture variables, not values</li>
+        <li><code>this</code>: new → bind/call → obj.fn() → undefined; arrows inherit</li>
+        <li><code>let/const</code> are hoisted but in the TDZ</li>
+        <li><code>==</code> only for <code>x == null</code></li>
+        <li>Spread and <code>Object.freeze</code> are shallow; <code>structuredClone</code> is deep</li>
+        <li><code>Promise.all</code> fails fast; <code>allSettled</code> never rejects; <code>any</code> needs one success</li>
+        <li><code>unknown</code> must be narrowed; <code>any</code> turns checking off; <code>never</code> for exhaustiveness</li>
+        <li>Map for dynamic keys; a <code>.find</code> inside <code>.map</code> is O(n²)</li>
+      </ul></div>
+    <div><b>React</b>
+      <ul>
+        <li>Re-render causes: own state, parent re-render, context change</li>
+        <li>Keys identify items; index keys break reordered lists</li>
+        <li>Effects sync with external systems; derive state instead</li>
+        <li><code>memo</code> needs stable props; the React Compiler automates it</li>
+        <li><code>useLayoutEffect</code> runs before paint</li>
+        <li><code>useTransition</code> marks updates as non-urgent</li>
+        <li>Server components ship no JS and can't use state</li>
+        <li>Hydration errors: server and client HTML differ</li>
+        <li>Server state → TanStack Query; client state → Zustand/Redux</li>
+        <li>Error boundaries don't catch event-handler errors</li>
+      </ul></div>
+  </div>
+  <div class="smells">
+    <div><b>Browser, performance, security</b>
+      <ul>
+        <li>LCP &lt; 2.5 s, INP &lt; 200 ms, CLS &lt; 0.1 (75th percentile)</li>
+        <li>Reading layout after writing styles forces a reflow</li>
+        <li>Long task = over 50 ms on the main thread</li>
+        <li>Virtualize long lists; paginate on the server first</li>
+        <li><code>Cache-Control: immutable</code> for hashed assets; <code>no-cache</code> for HTML</li>
+        <li>XSS: escape output, sanitize HTML, CSP</li>
+        <li>CSRF: SameSite cookies, CSRF tokens</li>
+        <li>Tokens: HttpOnly cookies or a BFF, not localStorage</li>
+        <li>CORS is enforced by the browser, configured by the server</li>
+        <li>Frontend permission checks are UX; the server enforces</li>
+      </ul></div>
+    <div><b>Architecture and senior topics</b>
+      <ul>
+        <li>System design: RADIO (requirements, architecture, data, interface, optimizations)</li>
+        <li>Microfrontends solve team problems, not technical ones</li>
+        <li>SOLID in React: small components, composition, injected dependencies</li>
+        <li>switchMap cancels, mergeMap parallel, concatMap queues, exhaustMap ignores</li>
+        <li>Release safely: flags, canary, rollback, monitoring</li>
+        <li>Tests: mostly integration, behavior not implementation</li>
+        <li>AI features: keys on the server, stream with SSE, treat output as untrusted</li>
+        <li>Estimates are ranges with assumptions</li>
+        <li>STAR: situation, task, action, result (with a number)</li>
+        <li>"I don't know, but here's how I'd find out" is a good answer</li>
+      </ul></div>
+  </div>
+
+  <h3>Questions to ask</h3>
+  <table>
+    <thead><tr><th>Interviewer</th><th>Good questions</th></tr></thead>
+    <tbody>
+      <tr><td>Recruiter / HR</td><td>What does the interview process look like from here? · What's the team size and structure? · Remote, hybrid or office, and which time zones? · What's the budget range for this role?</td></tr>
+      <tr><td>Engineer</td><td>What does a normal week look like for you? · How do code reviews and releases work? · What's the hardest technical problem the team has right now? · What would you change about the codebase if you could? · How are frontend architecture decisions made?</td></tr>
+      <tr><td>Engineering manager</td><td>What would success look like in my first 3 and 6 months? · What problem are you hoping this hire solves? · How do engineers grow here, and what does senior mean on this team? · How is on-call and incident handling organized?</td></tr>
+      <tr><td>CTO / founder</td><td>Where is the product going in the next year? · What's the biggest risk for the company? · How does engineering influence the roadmap? · How do you balance speed and quality?</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Never say "No questions". Ask about things you actually want to know; their answers help you decide too.</p>
+
+  <h3>Salary, notice period, other offers</h3>
+  <table>
+    <thead><tr><th>They ask</th><th>You can say</th></tr></thead>
+    <tbody>
+      <tr><td>"What are your salary expectations?"</td><td>"Based on the role and the market for senior frontend engineers, I'm looking for <mark>[range, gross or net, monthly or yearly, currency]</mark>. I'm flexible depending on the whole package." Research the range first; give a range whose bottom you'd happily accept.</td></tr>
+      <tr><td>"What's your current salary?"</td><td>"I'd rather focus on the value of this role. My expectation is <mark>[range]</mark>." (Answer only if you want to.)</td></tr>
+      <tr><td>"When can you start?"</td><td>"My notice period is <mark>[n weeks]</mark>." Know whether your other commitments continue.</td></tr>
+      <tr><td>"Are you interviewing elsewhere?"</td><td>"Yes, I'm in the process with a couple of companies, but this role is a strong fit because <mark>[reason]</mark>."</td></tr>
+      <tr><td>An offer arrives</td><td>Thank them, ask for it in writing, ask for a few days to decide, then negotiate once, politely, with a specific number and reason.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>English phrases for technical interviews</h3>
+  <table>
+    <thead><tr><th>Situation</th><th>Say</th></tr></thead>
+    <tbody>
+      <tr><td>Clarifying the task</td><td>"Just to make sure I understand: you'd like…?" · "Can I assume that…?" · "What should happen if…?"</td></tr>
+      <tr><td>Buying a moment</td><td>"Let me think about that for a second." · "Good question. Let me structure my answer."</td></tr>
+      <tr><td>Thinking out loud</td><td>"My first idea is… but that would be O(n²), so instead…" · "I'll start with the simple version and then improve it."</td></tr>
+      <tr><td>Stuck</td><td>"I'm not sure about the exact API; I'd check MDN. I believe it's…" · "Could you give me a hint about…?"</td></tr>
+      <tr><td>Not knowing</td><td>"I haven't used that directly. From what I know, it works like… In my projects I used X for a similar problem."</td></tr>
+      <tr><td>Trade-offs</td><td>"It depends on… If we need X, I'd choose A; if Y matters more, B." · "The downside of this approach is…"</td></tr>
+      <tr><td>Disagreeing politely</td><td>"I see your point. One thing I'd worry about is…" · "Another way to look at it…"</td></tr>
+      <tr><td>Didn't catch something</td><td>"Sorry, could you repeat the last part?" · "Did you mean…?"</td></tr>
+      <tr><td>Wrapping up</td><td>"To summarize: … With more time I would…"</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Checklists</h3>
+  <div class="smells">
+    <div><b>The day before</b>
+      <ul>
+        <li>Re-read the job description and map 3 of your stories to it</li>
+        <li>Look up the company: product, tech stack, recent news, interviewers on LinkedIn</li>
+        <li>Rehearse "tell me about yourself" twice, out loud, timed</li>
+        <li>Read this cheat sheet; do 2 quiz rounds; nothing new</li>
+        <li>Sleep. A rested brain beats one more hour of study.</li>
+      </ul></div>
+    <div><b>One hour before (remote)</b>
+      <ul>
+        <li>Test camera, microphone, headphones, the meeting link</li>
+        <li>Close notifications, Slack, unrelated tabs; share one window, not the screen</li>
+        <li>Editor ready: a blank React sandbox, larger font, Prettier on</li>
+        <li>Water, notebook and pen; charger plugged in; backup internet (phone hotspot)</li>
+        <li>CV, job description and your questions open on a second screen</li>
+      </ul></div>
+  </div>
+  <p class="hint">After each interview, write down within an hour: the questions asked, what went well, what to improve. Add the missed questions to the relevant section and review them before the next round.</p>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=xO6FmYIwYgc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>10 questions you must ask in your next software interview<small>Questions for the interviewer</small></span></a>
+    <a href="https://www.youtube.com/watch?v=2fZszuimOEw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>5 questions to ask the interviewer<small>Java Brains</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=software+engineer+salary+negotiation" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="interview-kit"></div>
+</section>

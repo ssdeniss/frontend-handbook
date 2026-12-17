@@ -1,0 +1,100 @@
+<section class="topic" id="clean-code" data-title="Clean Code" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>Clean Code</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="c-naming">Meaningful names</label>
+    <label class="check"><input type="checkbox" id="c-functions">Small functions, one level of abstraction</label>
+    <label class="check"><input type="checkbox" id="c-comments">Comments, formatting, error handling</label>
+    <label class="check"><input type="checkbox" id="c-smells">Code smells and refactoring</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Code is read far more often than it is written, so write for the next reader.</li>
+    <li>Names say what a thing is for. If a name needs a comment, the name is wrong.</li>
+    <li>A function does one job, takes few arguments and has no hidden side effects.</li>
+    <li>Comments explain why. The code itself should show what.</li>
+    <li>Refactor in small steps, under tests, in separate commits from behavior changes.</li>
+    <li>In a review, look in this order: correctness, security, design, tests, readability.</li>
+  </ul>
+  </div>
+
+  <div class="key"><b>Remember:</b> code is read about ten times more often than it's written. Clean code is optimized for the next reader, not for the writer's cleverness.</div>
+
+  <h3>Meaningful names</h3>
+  <ul>
+    <li>Reveal intent: <code>elapsedDays</code>, not <code>d</code>. Booleans read as yes/no questions: <code>isLoading</code>, <code>hasAccess</code>, <code>canSubmit</code>.</li>
+    <li>Functions are verbs (<code>fetchUser</code>); classes and components are nouns (<code>UserCard</code>). Event handler props use <code>onX</code>; the handlers that implement them use <code>handleX</code>.</li>
+    <li>One word per concept: don't mix <code>get</code>, <code>fetch</code> and <code>retrieve</code> for the same operation.</li>
+    <li>No noise words or encodings: <code>userData</code>, <code>IUser</code> and <code>theUser</code> add nothing.</li>
+  </ul>
+
+  <h3>Functions</h3>
+  <ul>
+    <li>Do one thing, at one level of abstraction. Put the high-level steps first and the details below (the "newspaper" rule).</li>
+    <li>Few arguments: zero to two is ideal. With more, pass an object: <code>createUser({ name, email, role })</code>.</li>
+    <li>No boolean flag arguments: <code>render(true)</code> hides two functions in one.</li>
+    <li>Command–Query Separation: a function either changes state or returns data, not both.</li>
+    <li>Use early returns (guard clauses) instead of deep nesting.</li>
+  </ul>
+  <div class="compare">
+    <div><span class="label bad">Before</span>
+<pre><code>function process(u, f) {
+  if (u) {
+    if (u.active) {
+      if (f) { sendEmail(u.email); }
+      return u.orders
+        .filter(o =&gt; o.total &gt; 100)
+        .map(o =&gt; o.id);
+    }
+  }
+  return [];
+}</code></pre></div>
+    <div><span class="label good">After</span>
+<pre><code>const LARGE_ORDER = 100;
+const isLarge = order =&gt; order.total &gt; LARGE_ORDER;
+
+function getLargeOrderIds(user) {
+  if (!user?.active) return [];
+  return user.orders.filter(isLarge).map(o =&gt; o.id);
+}
+// Sending the email is now an explicit,
+// separate call where it belongs.</code></pre></div>
+  </div>
+
+  <h3>Comments, formatting, errors</h3>
+  <ul>
+    <li>Good comments explain <strong>why</strong>: a business rule, a workaround, a link to a bug. Bad comments repeat the code, or are commented-out code.</li>
+    <li>Prefer exceptions or typed results over magic return values like <code>-1</code> or <code>null</code>. Never swallow errors silently.</li>
+    <li>Formatting is automated with Prettier and ESLint, so it shouldn't come up in code review.</li>
+  </ul>
+
+  <h3>Code smells and their refactorings</h3>
+  <table>
+    <thead><tr><th>Smell</th><th>Refactoring</th></tr></thead>
+    <tbody>
+      <tr><td>Long function or "god component"</td><td>Extract a function, component or custom hook</td></tr>
+      <tr><td>Duplicated code</td><td>Extract a shared function, on the third repetition</td></tr>
+      <tr><td>Long parameter list or prop drilling</td><td>Parameter object, composition, context</td></tr>
+      <tr><td>Primitive obsession</td><td>Union types: <code>type Status = 'idle' | 'loading'</code></td></tr>
+      <tr><td>The same <code>switch</code> on a type in many places</td><td>Polymorphism or a lookup map (Open/Closed)</td></tr>
+      <tr><td>Feature envy</td><td>Move the method to the object whose data it uses</td></tr>
+      <tr><td>Magic numbers and strings</td><td>Named constants</td></tr>
+      <tr><td>Boolean prop explosion: <code>isPrimary isSmall isGhost</code></td><td><code>variant</code> and <code>size</code> props with union types</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What does "clean code" mean to you?</summary><div class="ans">
+    <p>Code that someone else, or me in six months, can read, change and test easily. Concretely: intention-revealing names, small focused units, no hidden side effects, consistent conventions, and tests that document the behavior. It's pragmatic: clean doesn't mean the most abstract.</p></div></details>
+  <details class="qa"><summary>How do you handle technical debt in a team?</summary><div class="ans">
+    <p>Make it visible with tickets that describe impact, not just "refactor X". Apply the boy-scout rule in every PR. Reserve a share of each sprint (around 15–20%). Tie refactors to features that touch that code. Prioritize by pain × how often the code changes. For big changes, migrate gradually with the strangler-fig pattern, never a big-bang rewrite.</p></div></details>
+  <details class="qa"><summary>What do you look for in a code review?</summary><div class="ans">
+    <p>In order: correctness and edge cases, security, design (does it fit the architecture, is the abstraction level right), tests, readability and naming, then performance where it matters. Style is the linter's job. I phrase comments as questions or suggestions, mark nits as nits, and approve with minor comments so work keeps moving.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=7EmboKQH8lM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Clean Code – Uncle Bob, Lesson 1<small>Robert C. Martin · ~1 h 45 min</small></span></a>
+    <a href="https://www.youtube.com/watch?v=F9owUy1g_YE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What is clean code?<small>Uncle Bob · short</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=clean+code+javascript+react" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="clean-code"></div>
+</section>

@@ -1,0 +1,16 @@
+/* Diagrams */
+figure.diagram { margin:18px 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; }
+figure.diagram svg { width:100%; height:auto; display:block; font-family:var(--font-ui); }
+figure.diagram figcaption { font-size:14.5px; line-height:1.55; color:var(--muted); margin-top:12px; max-width:80ch; }
+.d-box { fill:var(--surface-2); stroke:var(--line-strong); stroke-width:1.2; }
+.d-acc { fill:color-mix(in srgb, var(--blue) 14%, transparent); stroke:var(--blue); stroke-width:1.4; }
+.d-grn { fill:color-mix(in srgb, var(--green) 14%, transparent); stroke:var(--green); stroke-width:1.4; }
+.d-amb { fill:color-mix(in srgb, var(--amber) 14%, transparent); stroke:var(--amber); stroke-width:1.4; }
+.d-vio { fill:color-mix(in srgb, var(--violet) 14%, transparent); stroke:var(--violet); stroke-width:1.4; }
+.d-red { fill:color-mix(in srgb, var(--red) 14%, transparent); stroke:var(--red); stroke-width:1.4; }
+.d-t { fill:var(--fg); font-size:14px; }
+.d-tb { fill:var(--fg); font-size:15px; font-weight:600; }
+.d-m { fill:var(--muted); font-size:12px; }
+.d-code { font-family:var(--font-code); font-size:12.5px; fill:var(--fg); }
+.d-line { stroke:var(--muted); stroke-width:1.5; fill:none; }
+.d-dash { stroke:var(--muted); stroke-width:1.3; fill:none; stroke-dasharray:4 4; }

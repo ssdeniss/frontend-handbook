@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="HTTP cache: fresh hit served locally, stale revalidated with ETag returning 304">
+  <rect x="10" y="60" width="120" height="50" rx="10" class="d-box"/><text x="70" y="90" text-anchor="middle" class="d-tb">Browser</text>
+  <rect x="230" y="60" width="150" height="50" rx="10" class="d-amb"/><text x="305" y="82" text-anchor="middle" class="d-tb">HTTP cache</text><text x="305" y="100" text-anchor="middle" class="d-m">fresh? max-age</text>
+  <rect x="600" y="60" width="150" height="50" rx="10" class="d-acc"/><text x="675" y="90" text-anchor="middle" class="d-tb">Server / CDN</text>
+  <line x1="130" y1="85" x2="228" y2="85" class="d-line" marker-end="url(#arr)"/>
+  <path d="M305 60 V30 H70 V58" class="d-line" marker-end="url(#arr)" style="stroke:var(--green)"/><text x="190" y="24" text-anchor="middle" class="d-m" style="fill:var(--green)">fresh: no request at all</text>
+  <line x1="380" y1="78" x2="598" y2="78" class="d-line" marker-end="url(#arr)"/><text x="490" y="70" text-anchor="middle" class="d-code">If-None-Match: "v42"</text>
+  <line x1="598" y1="98" x2="382" y2="98" class="d-line" marker-end="url(#arr)"/><text x="490" y="118" text-anchor="middle" class="d-code">304 Not Modified (no body)</text>
+  <text x="380" y="158" text-anchor="middle" class="d-m">stale: revalidate with the ETag; a 304 reuses the cached body</text>
+</svg>

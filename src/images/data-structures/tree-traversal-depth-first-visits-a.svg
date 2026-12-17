@@ -1,0 +1,23 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="Tree traversal: depth-first visits a branch fully before the next; breadth-first visits level by level">
+  <g>
+    <circle cx="190" cy="30" r="18" class="d-acc"/><text x="190" y="35" text-anchor="middle" class="d-code">1</text>
+    <circle cx="110" cy="100" r="18" class="d-acc"/><text x="110" y="105" text-anchor="middle" class="d-code">2</text>
+    <circle cx="270" cy="100" r="18" class="d-acc"/><text x="270" y="105" text-anchor="middle" class="d-code">5</text>
+    <circle cx="70" cy="170" r="18" class="d-acc"/><text x="70" y="175" text-anchor="middle" class="d-code">3</text>
+    <circle cx="150" cy="170" r="18" class="d-acc"/><text x="150" y="175" text-anchor="middle" class="d-code">4</text>
+    <circle cx="270" cy="170" r="18" class="d-acc"/><text x="270" y="175" text-anchor="middle" class="d-code">6</text>
+    <line x1="178" y1="44" x2="122" y2="86" class="d-line"/><line x1="202" y1="44" x2="258" y2="86" class="d-line"/><line x1="100" y1="116" x2="78" y2="154" class="d-line"/><line x1="120" y1="116" x2="142" y2="154" class="d-line"/><line x1="270" y1="118" x2="270" y2="152" class="d-line"/>
+    <text x="190" y="205" text-anchor="middle" class="d-m">DFS order: 1 2 3 4 5 6</text>
+  </g>
+  <line x1="380" y1="10" x2="380" y2="200" class="d-dash"/>
+  <g>
+    <circle cx="570" cy="30" r="18" class="d-grn"/><text x="570" y="35" text-anchor="middle" class="d-code">1</text>
+    <circle cx="490" cy="100" r="18" class="d-grn"/><text x="490" y="105" text-anchor="middle" class="d-code">2</text>
+    <circle cx="650" cy="100" r="18" class="d-grn"/><text x="650" y="105" text-anchor="middle" class="d-code">3</text>
+    <circle cx="450" cy="170" r="18" class="d-grn"/><text x="450" y="175" text-anchor="middle" class="d-code">4</text>
+    <circle cx="530" cy="170" r="18" class="d-grn"/><text x="530" y="175" text-anchor="middle" class="d-code">5</text>
+    <circle cx="650" cy="170" r="18" class="d-grn"/><text x="650" y="175" text-anchor="middle" class="d-code">6</text>
+    <line x1="558" y1="44" x2="502" y2="86" class="d-line"/><line x1="582" y1="44" x2="638" y2="86" class="d-line"/><line x1="480" y1="116" x2="458" y2="154" class="d-line"/><line x1="500" y1="116" x2="522" y2="154" class="d-line"/><line x1="650" y1="118" x2="650" y2="152" class="d-line"/>
+    <text x="570" y="205" text-anchor="middle" class="d-m">BFS order: level by level 1 2 3 4 5 6</text>
+  </g>
+</svg>

@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 240" role="img" aria-label="Component tree: server components at the top, a use client boundary, client components below receiving serializable props">
+  <rect x="290" y="10" width="180" height="40" rx="10" class="d-acc"/><text x="380" y="35" text-anchor="middle" class="d-tb">layout.tsx (server)</text>
+  <rect x="120" y="80" width="200" height="40" rx="10" class="d-acc"/><text x="220" y="105" text-anchor="middle" class="d-tb">page.tsx (server)</text>
+  <rect x="440" y="80" width="200" height="40" rx="10" class="d-acc"/><text x="540" y="105" text-anchor="middle" class="d-tb">Sidebar (server)</text>
+  <line x1="380" y1="50" x2="220" y2="78" class="d-line" marker-end="url(#arr)"/><line x1="380" y1="50" x2="540" y2="78" class="d-line" marker-end="url(#arr)"/>
+  <line x1="20" y1="148" x2="740" y2="148" class="d-dash" style="stroke:var(--amber)"/><text x="740" y="142" text-anchor="end" class="d-code" style="fill:var(--amber)">'use client' boundary</text>
+  <rect x="40" y="170" width="180" height="40" rx="10" class="d-grn"/><text x="130" y="195" text-anchor="middle" class="d-tb">OrdersTable (client)</text>
+  <rect x="250" y="170" width="160" height="40" rx="10" class="d-box"/><text x="330" y="195" text-anchor="middle" class="d-t">Price (server)</text>
+  <rect x="470" y="170" width="160" height="40" rx="10" class="d-grn"/><text x="550" y="195" text-anchor="middle" class="d-tb">Search (client)</text>
+  <line x1="220" y1="120" x2="140" y2="168" class="d-line" marker-end="url(#arr)"/><line x1="220" y1="120" x2="320" y2="168" class="d-line" marker-end="url(#arr)"/><line x1="540" y1="120" x2="550" y2="168" class="d-line" marker-end="url(#arr)"/>
+  <text x="130" y="230" text-anchor="middle" class="d-m">props must be serializable</text><text x="330" y="230" text-anchor="middle" class="d-m">0 KB of JS shipped</text><text x="550" y="230" text-anchor="middle" class="d-m">state, effects, events</text>
+</svg>

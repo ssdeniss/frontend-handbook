@@ -1,0 +1,303 @@
+<section class="topic" id="fe-arch" data-title="Frontend architecture & FSD" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Frontend architecture: FSD and other approaches</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Senior signal</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="fa-goals">What architecture is for: boundaries, dependencies, change cost</label>
+    <label class="check"><input type="checkbox" id="fa-structures">Folder structures: by type, by feature, layered</label>
+    <label class="check"><input type="checkbox" id="fa-fsd-layers">FSD: layers, slices, segments</label>
+    <label class="check"><input type="checkbox" id="fa-fsd-rules">FSD: import rule, public API, cross-imports</label>
+    <label class="check"><input type="checkbox" id="fa-fsd-practice">FSD in practice: example app, Next.js, migration, mistakes</label>
+    <label class="check"><input type="checkbox" id="fa-other">Other approaches: Clean/hexagonal, Atomic Design, modular monolith</label>
+    <label class="check"><input type="checkbox" id="fa-boundaries">Enforcing boundaries: linters, Nx tags, barrel files, ADRs</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Architecture is a set of rules about what may depend on what.</li>
+    <li>FSD layers from top to bottom: app, pages, widgets, features, entities, shared.</li>
+    <li>A module imports only from layers below its own, and only through the public API.</li>
+    <li>An entity is a thing (product); a feature is an action (add to cart).</li>
+    <li>Two features meet one layer up, in a widget or a page.</li>
+    <li>Start small with app, pages and shared, and let a linter guard the borders.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>The FSD layers match the official reference; <code>processes</code> is still deprecated there. <a href="https://feature-sliced.design/docs/reference/layers" target="_blank" rel="noopener">feature-sliced.design</a></p></div>
+  <p class="hint">Every structure side by side, with folder trees: <a href="#project-structure">Project structures</a>.</p>
+
+  <nav class="subnav" aria-label="Frontend architecture sections">
+    <a href="#fa-s-goals">Goals</a><a href="#fa-s-structures">Folder structures</a><a href="#fa-s-fsd">FSD layers</a><a href="#fa-s-rules">FSD rules</a><a href="#fa-s-example">FSD example</a><a href="#fa-s-practice">FSD in practice</a><a href="#fa-s-other">Other approaches</a><a href="#fa-s-enforce">Enforcing boundaries</a><a href="#fa-qa">Questions</a>
+  </nav>
+
+  <div class="key"><b>The senior answer is never "always use X":</b> architecture is a set of <em>rules about what may depend on what</em>, chosen for the size of the team and how the product changes. Say what problem a structure solves, what it costs, and when you'd pick something simpler.</div>
+
+  <!-- ===== GOALS ===== -->
+  <h3 class="principle" id="fa-s-goals"><span class="badge b-s">1</span>What frontend architecture is for</h3>
+  <table>
+    <thead><tr><th>Goal</th><th>What it looks like in practice</th></tr></thead>
+    <tbody>
+      <tr><td>Low cost of change</td><td>a new feature or a fix touches one folder, not ten</td></tr>
+      <tr><td>Clear boundaries</td><td>you can tell where code belongs without asking; modules expose a small public API</td></tr>
+      <tr><td>One-way dependencies</td><td>no circular imports; UI depends on domain logic, never the reverse</td></tr>
+      <tr><td>Parallel work</td><td>several developers or teams change different parts without merge conflicts</td></tr>
+      <tr><td>Testability</td><td>business rules testable without rendering; network and storage swappable (<a href="#solid">DIP</a>)</td></tr>
+      <tr><td>Onboarding</td><td>a new developer finds "where is checkout?" in minutes</td></tr>
+      <tr><td>Deletability</td><td>removing a feature means deleting a folder, not hunting through shared files</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Architecture covers more than folders: how data flows (server state vs client state), where side effects live, how modules communicate, how the design system is layered, and how rules are enforced. Folders are just where these decisions become visible.</p>
+
+  <!-- ===== STRUCTURES ===== -->
+  <h3 class="principle" id="fa-s-structures"><span class="badge b-o">2</span>Folder structures: three generations</h3>
+  <figure class="diagram">
+    <!-- image: fe-arch/three-folder-structures-grouped-by-file.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Structure</th><th>Good for</th><th>Breaks down when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>By file type</strong> (<code>components/</code>, <code>hooks/</code>, <code>utils/</code>)</td><td>tutorials, small apps, a handful of screens</td><td>the app grows: one feature is spread over many folders, and <code>utils/</code> becomes a dump</td></tr>
+      <tr><td><strong>By feature</strong> (<code>features/cart/{components,hooks,api}</code>)</td><td>most medium apps; code that changes together lives together</td><td>features start importing each other's internals and nobody knows what "shared" means</td></tr>
+      <tr><td><strong>Layered, e.g. Feature-Sliced Design</strong></td><td>large, long-lived apps with several developers</td><td>small apps or prototypes: too many folders for too little code</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== FSD LAYERS ===== -->
+  <h3 class="principle" id="fa-s-fsd"><span class="badge b-l">3</span>Feature-Sliced Design: layers, slices, segments</h3>
+  <p class="def">FSD is a methodology for organizing frontend code in three levels: <strong>layers</strong> (a fixed, standard set ordered by responsibility), <strong>slices</strong> inside a layer (split by business domain: <code>user</code>, <code>cart</code>, <code>product</code>) and <strong>segments</strong> inside a slice (split by technical purpose: <code>ui</code>, <code>model</code>, <code>api</code>, <code>lib</code>, <code>config</code>).</p>
+  <figure class="diagram">
+    <!-- image: fe-arch/fsd-layers-from-top-to-bottom.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Layer</th><th>Contains</th><th>Example slices</th></tr></thead>
+    <tbody>
+      <tr><td><code>app</code></td><td>app entry: providers (QueryClient, theme, router), global styles, initialization</td><td>no slices: <code>app/providers</code>, <code>app/styles</code></td></tr>
+      <tr><td><code>pages</code></td><td>one slice per screen or route; composition, page-level data loading</td><td><code>catalog</code>, <code>product-details</code>, <code>checkout</code></td></tr>
+      <tr><td><code>widgets</code></td><td>large independent UI blocks reused across pages, combining features and entities</td><td><code>header</code>, <code>product-list</code>, <code>order-summary</code></td></tr>
+      <tr><td><code>features</code></td><td>reusable user interactions that bring business value (often a verb)</td><td><code>add-to-cart</code>, <code>auth-by-email</code>, <code>filter-products</code></td></tr>
+      <tr><td><code>entities</code></td><td>business entities: types, API calls, model logic, display components</td><td><code>user</code>, <code>product</code>, <code>order</code></td></tr>
+      <tr><td><code>shared</code></td><td>reusable code with no business meaning</td><td>no slices: <code>shared/ui</code>, <code>shared/api</code>, <code>shared/lib</code>, <code>shared/config</code></td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Segment</th><th>Holds</th></tr></thead>
+    <tbody>
+      <tr><td><code>ui</code></td><td>components, styles, formatters used only for display</td></tr>
+      <tr><td><code>model</code></td><td>data model: types, stores, selectors, business rules</td></tr>
+      <tr><td><code>api</code></td><td>requests, DTO types and mappers, query options</td></tr>
+      <tr><td><code>lib</code></td><td>helpers used inside this slice</td></tr>
+      <tr><td><code>config</code></td><td>constants and feature flags</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Older FSD versions had a <code>processes</code> layer between app and pages for multi-page flows; it's deprecated, so move that logic into features or the app layer. Segments are named by <em>purpose</em>, not by file type: avoid <code>components/</code>, <code>hooks/</code>, <code>types/</code> segments.</p>
+
+  <!-- ===== FSD RULES ===== -->
+  <h3 class="principle" id="fa-s-rules"><span class="badge b-i">4</span>The rules that make FSD work</h3>
+  <div class="smells">
+    <div><b>1. The import rule</b>
+      <p>A module may import only from slices on layers <strong>strictly below</strong> its own. <code>features/add-to-cart</code> can use <code>entities/product</code> and <code>shared/ui</code>, but not <code>widgets/header</code> or another feature such as <code>features/auth-by-email</code>. Slices on the same layer don't know about each other; the layer above composes them.</p></div>
+    <div><b>2. Public API</b>
+      <p>Every slice exposes what others may use through one <code>index.ts</code>. Other code imports <code>@/entities/user</code>, never <code>@/entities/user/model/store</code>. Internals can then be refactored freely.</p></div>
+  </div>
+<pre><code>// entities/product/index.ts: the slice's public API, nothing else is importable
+export type { Product } from './model/types';
+export { productQueries } from './api/productQueries';
+export { ProductCard } from './ui/ProductCard';
+export { formatPrice } from './lib/formatPrice';
+
+// ✅ features/add-to-cart/ui/AddToCartButton.tsx
+import { type Product } from '@/entities/product';   // lower layer, through the public API
+import { Button } from '@/shared/ui';
+
+// ❌ reaching into internals
+import { productStore } from '@/entities/product/model/store';
+// ❌ same layer: one feature importing another
+import { useSession } from '@/features/auth-by-email';
+// ❌ upward: an entity importing a widget
+import { Header } from '@/widgets/header';</code></pre>
+  <p><strong>Cross-imports between entities</strong> happen in real domains (an <code>order</code> has a <code>user</code>). FSD allows them only through an explicit, named public API: the <code>@x</code> notation, a file meant for one specific consumer:</p>
+<pre><code>// entities/user/@x/order.ts: exports intended ONLY for entities/order
+export type { User } from '../model/types';
+
+// entities/order/model/types.ts
+import type { User } from '@/entities/user/@x/order';
+export interface Order { id: string; customer: User; total: number }</code></pre>
+  <p class="hint">Keep <code>@x</code> files rare and small: each one is a deliberate, visible dependency. If many entities need each other, the boundaries are probably wrong.</p>
+  <table>
+    <thead><tr><th>Question</th><th>Where it goes</th></tr></thead>
+    <tbody>
+      <tr><td>"It's a noun the business talks about" (user, product, invoice)</td><td><code>entities</code></td></tr>
+      <tr><td>"It's something the user <em>does</em>" (log in, add to cart, rate)</td><td><code>features</code></td></tr>
+      <tr><td>"It's a big block that appears on several pages" (header, feed)</td><td><code>widgets</code></td></tr>
+      <tr><td>"It's a whole screen"</td><td><code>pages</code></td></tr>
+      <tr><td>"It has no business meaning" (Button, date helper, http client)</td><td><code>shared</code></td></tr>
+      <tr><td>"It's used by one page only"</td><td>keep it inside that page's slice until a second user appears</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== FSD EXAMPLE ===== -->
+  <h3 class="principle" id="fa-s-example"><span class="badge b-d">5</span>Example: a shop in FSD</h3>
+<pre><code>src/
+├─ app/
+│  ├─ providers/        # QueryClientProvider, ThemeProvider, RouterProvider
+│  ├─ styles/
+│  └─ index.tsx
+├─ pages/
+│  ├─ catalog/          # ui/CatalogPage.tsx, index.ts
+│  ├─ product-details/
+│  └─ checkout/
+├─ widgets/
+│  ├─ header/           # logo + search + cart badge + user menu
+│  └─ product-list/     # filters + grid + pagination
+├─ features/
+│  ├─ add-to-cart/      # ui/AddToCartButton.tsx, model/useAddToCart.ts
+│  ├─ auth-by-email/    # ui/LoginForm.tsx, api/login.ts, model/session.ts
+│  └─ filter-products/
+├─ entities/
+│  ├─ product/          # api/productQueries.ts, model/types.ts, ui/ProductCard.tsx
+│  ├─ cart/
+│  └─ user/
+└─ shared/
+   ├─ api/              # http client, base URL, auth header, error type
+   ├─ ui/               # Button, Input, Modal (design system)
+   ├─ lib/              # formatDate, debounce, useMediaQuery
+   └─ config/           # env, routes</code></pre>
+<pre><code>// entities/product/api/productQueries.ts: data access lives with the entity
+import { queryOptions } from '@tanstack/react-query';
+import { http } from '@/shared/api';
+import { toProduct, type ProductDto } from './mappers';
+
+export const productQueries = {
+  list: (filters: ProductFilters) =&gt; queryOptions({
+    queryKey: ['products', 'list', filters],
+    queryFn: ({ signal }) =&gt; http.get&lt;ProductDto[]&gt;('/products', { params: filters, signal }).then(r =&gt; r.map(toProduct)),
+  }),
+};
+
+// features/add-to-cart/model/useAddToCart.ts: a user action, uses entities below it
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { cartApi, cartQueries } from '@/entities/cart';
+import type { Product } from '@/entities/product';
+
+export function useAddToCart() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (product: Product) =&gt; cartApi.addItem(product.id),
+    onSuccess: () =&gt; qc.invalidateQueries({ queryKey: cartQueries.all() }),
+  });
+}
+
+// widgets/product-list/ui/ProductList.tsx: composes entity UI with a feature via a slot
+import { useQuery } from '@tanstack/react-query';
+import { ProductCard, productQueries } from '@/entities/product';
+import { AddToCartButton } from '@/features/add-to-cart';
+
+export function ProductList({ filters }) {
+  const { data = [] } = useQuery(productQueries.list(filters));
+  return data.map(p =&gt; &lt;ProductCard key={p.id} product={p} actions={&lt;AddToCartButton product={p} /&gt;} /&gt;);
+}</code></pre>
+  <p class="hint">Note the slot (<code>actions</code> prop): <code>ProductCard</code> lives in <code>entities</code> and can't import a feature, so the widget passes the feature's button in. This "inject from above" move solves most FSD import puzzles.</p>
+
+  <!-- ===== FSD PRACTICE ===== -->
+  <h3 class="principle" id="fa-s-practice"><span class="badge b-s">6</span>FSD in practice</h3>
+  <table>
+    <thead><tr><th>Topic</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Start small</td><td>Begin with <code>app</code>, <code>pages</code> and <code>shared</code>. Keep code inside the page that uses it, and extract an entity, feature or widget only when a second place needs it. FSD 2.1 recommends exactly this "pages first" approach.</td></tr>
+      <tr><td>Next.js App Router</td><td>Next's <code>app/</code> routing folder clashes with FSD's <code>app</code> and <code>pages</code> layer names. Common setup: keep Next's <code>app/</code> at the project root as thin route files that re-export screens from <code>src/pages</code>, and put the FSD layers in <code>src/</code>. Some teams rename the FSD pages layer to <code>views</code> to avoid the clash. Pick one convention per project.</td></tr>
+      <tr><td>Server state</td><td>Query options and API calls usually live in the entity's <code>api</code> segment; mutations that represent a user action live in a feature.</td></tr>
+      <tr><td>Auth</td><td>The user/session entity in <code>entities/user</code>; login and logout forms as features; the provider and route guard in <code>app</code>.</td></tr>
+      <tr><td>Migrating a legacy app</td><td>Move gradually: create <code>shared</code> first (UI kit, api client), then pages, then extract entities as you touch code. Turn the linter on as warnings, then errors per layer.</td></tr>
+      <tr><td>Linting</td><td><strong>Steiger</strong> (the official FSD linter) checks the structure; ESLint rules (<code>eslint-plugin-boundaries</code> or import restrictions) enforce the import rule in the editor.</td></tr>
+    </tbody>
+  </table>
+  <div class="smells">
+    <div><b>Common FSD mistakes</b>
+      <ul>
+        <li>Everything becomes a feature (<code>features/button</code>); features are user actions, not components</li>
+        <li><code>shared</code> turns into a dump containing business logic</li>
+        <li>Deep imports past the public API, or slices importing each other on the same layer</li>
+        <li>Adding all six layers to a 5-screen app on day one</li>
+        <li>Segments named <code>components</code>, <code>hooks</code>, <code>types</code> instead of by purpose</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"Entity or feature?" Ask whether it's a <em>thing</em> or an <em>action</em>. <code>ProductCard</code> showing a product is the <code>product</code> entity; the "Add to cart" button on it is the <code>add-to-cart</code> feature. And saying "for this 3-person internal tool I'd use plain feature folders" is a strong answer, not a weak one.</p></div>
+  </div>
+
+  <!-- ===== OTHER ===== -->
+  <h3 class="principle" id="fa-s-other"><span class="badge b-o">7</span>Other architectural approaches</h3>
+  <table>
+    <thead><tr><th>Approach</th><th>Idea</th><th>Where it fits</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Clean / hexagonal (ports and adapters)</strong></td><td>domain logic in the center, independent of UI and infrastructure; adapters for API, storage, analytics</td><td>complex domain rules on the client (pricing, workflow editors, offline sync); see <a href="#solid">Dependency Inversion</a></td></tr>
+      <tr><td><strong>Atomic Design</strong> (atoms, molecules, organisms, templates, pages)</td><td>a way to structure <em>UI components</em>, not business logic</td><td>design systems; fits inside FSD's <code>shared/ui</code></td></tr>
+      <tr><td><strong>Container / presentational, MVVM</strong></td><td>separate data and logic (container, hook, view model) from markup</td><td>inside any structure; in React, custom hooks play the container role</td></tr>
+      <tr><td><strong>Modular monolith in a monorepo</strong> (Nx, Turborepo)</td><td>features and shared code as separate packages with tagged, enforced boundaries; one deploy</td><td>several teams, one product; shared libraries across apps</td></tr>
+      <tr><td><strong><a href="#microfrontends">Microfrontends</a></strong></td><td>independently deployed apps composed at runtime</td><td>many autonomous teams or mixed frameworks; highest cost</td></tr>
+      <tr><td><strong>Server-first (React Server Components, islands)</strong></td><td>render most UI on the server, ship JS only for interactive parts</td><td>content-heavy and SEO sites; changes where data fetching lives</td></tr>
+    </tbody>
+  </table>
+  <figure class="diagram">
+    <!-- image: fe-arch/scale-ladder-by-type-folders-for.svg -->
+  </figure>
+
+  <!-- ===== ENFORCE ===== -->
+  <h3 class="principle" id="fa-s-enforce"><span class="badge b-l">8</span>Enforcing boundaries</h3>
+  <p>Rules that live only in a wiki erode within months. Put them in tooling so violations fail in the editor and in CI.</p>
+<pre><code>// eslint.config.js: forbid deep imports past a slice's public API (flat config)
+export default [
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['@/*/*/*'],   // '@/entities/user' is OK, '@/entities/user/model/store' is not
+          message: 'Import from the slice public API (index.ts) instead.',
+        }],
+      }],
+    },
+  },
+];
+// Layer order (features can't import widgets, etc.): eslint-plugin-boundaries,
+// or Steiger, the official FSD linter: npx steiger ./src</code></pre>
+<pre><code>// Nx: tag projects and declare who may depend on whom (project.json + eslint)
+// libs/checkout/feature/project.json → "tags": ["scope:checkout", "type:feature"]
+'@nx/enforce-module-boundaries': ['error', {
+  depConstraints: [
+    { sourceTag: 'type:feature', onlyDependOnLibsWithTags: ['type:ui', 'type:data-access', 'type:util'] },
+    { sourceTag: 'type:ui',      onlyDependOnLibsWithTags: ['type:ui', 'type:util'] },
+    { sourceTag: 'scope:checkout', onlyDependOnLibsWithTags: ['scope:checkout', 'scope:shared'] },
+  ],
+}]</code></pre>
+  <table>
+    <thead><tr><th>Tool or practice</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>TypeScript path aliases (<code>@/entities/*</code>)</td><td>readable imports, easy to restrict with lint patterns</td></tr>
+      <tr><td>dependency-cruiser, <code>madge</code></td><td>find circular dependencies; graph the codebase</td></tr>
+      <tr><td>Barrel files (<code>index.ts</code>)</td><td>one per slice as a public API is fine; avoid huge root barrels that re-export everything: they slow dev servers and tests and can defeat tree shaking</td></tr>
+      <tr><td>ADRs (Architecture Decision Records)</td><td>a short file per decision: context, options, decision, consequences</td></tr>
+      <tr><td>Fitness functions</td><td>automated checks for architectural goals: bundle-size budget, no cycles, layer rules, Lighthouse scores in CI</td></tr>
+      <tr><td>CODEOWNERS</td><td>route changes in a slice or package to the team that owns it</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title" id="fa-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is Feature-Sliced Design?</summary><div class="ans">
+    <p>A methodology for structuring frontend projects in three levels: standard <strong>layers</strong> (app, pages, widgets, features, entities, shared), <strong>slices</strong> by business domain inside layers, and <strong>segments</strong> by purpose (ui, model, api, lib, config) inside slices. Two rules make it work: a module imports only from layers below it, and each slice exposes a public API through <code>index.ts</code>. The result is predictable placement, no circular dependencies between business areas, and code that can be changed or deleted slice by slice.</p></div></details>
+  <details class="qa"><summary>What's the difference between an entity and a feature in FSD?</summary><div class="ans">
+    <p>An entity is a business <em>thing</em>: <code>user</code>, <code>product</code>, <code>order</code>, with its types, API calls and display components. A feature is a user <em>action</em> that brings value: <code>add-to-cart</code>, <code>auth-by-email</code>, <code>rate-product</code>. Features use entities, never the reverse. If an entity component needs a feature's button, a widget or page passes it in through a slot or prop.</p></div></details>
+  <details class="qa"><summary>Two features need to interact. How do you handle it without breaking the import rule?</summary><div class="ans">
+    <p>Compose them one layer up: a widget or page imports both and wires them together through props, callbacks or slots. If they share data, that data probably belongs in an entity both can read (for example the cart entity's query, which one feature invalidates and the other displays). Shared events can go through the server-state cache or a small store in a lower layer. Direct feature-to-feature imports are a sign the boundary is wrong.</p></div></details>
+  <details class="qa"><summary>When would you NOT use FSD?</summary><div class="ans">
+    <p>Small apps, prototypes, short-lived projects, or a team of one or two: the layers add folders and decisions without paying back. Plain feature folders with a <code>shared</code> folder work fine there. Also when a framework imposes its own strong structure and the team already knows it. FSD pays off when several developers work on a long-lived product and changes keep colliding.</p></div></details>
+  <details class="qa"><summary>How do you keep a large frontend codebase from turning into a big ball of mud?</summary><div class="ans">
+    <p>Explicit boundaries (feature folders, FSD slices or monorepo packages) with a public API each; a one-way dependency rule; enforcement in tooling (ESLint boundaries, Steiger, Nx module boundaries, cycle detection in CI); server state in a query cache instead of a giant global store; a design system in <code>shared/ui</code>; ADRs for big decisions; and regular small refactors tied to feature work rather than a big rewrite.</p></div></details>
+  <details class="qa"><summary>How would you structure a new large React or Next.js app?</summary><div class="ans">
+    <p>Start with <code>app</code>, <code>pages</code> and <code>shared</code> (design system, http client, config) and keep code in the page that uses it. As reuse appears, extract entities (data access with TanStack Query options, types, display components) and features (user actions), and widgets for big blocks shared by pages. Add path aliases, the public-API lint rule and Steiger early, while it's cheap. In Next.js keep the routing folder thin and put screens in the page layer. Then say what you'd decide differently for a small team.</p></div></details>
+  <details class="qa"><summary>Are barrel files (index.ts re-exports) good or bad?</summary><div class="ans">
+    <p>A small barrel per module that defines its public API is useful: it hides internals and makes boundaries enforceable. Large barrels that re-export a whole library or app are harmful: importing one thing loads the whole module graph in dev servers and test runners, can create circular imports, and may defeat tree shaking if packages have side effects. Keep barrels thin and per slice, and import from the slice, not from a root barrel.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=feature+sliced+design+react" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Feature-Sliced Design in React<small>YouTube search: pick a recent one</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=frontend+architecture+large+react+app" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Structuring large React apps<small>YouTube search</small></span></a>
+  </div><a class="vmore" href="https://feature-sliced.design/" target="_blank" rel="noopener">Official FSD docs →</a></div>
+  <div class="review" data-review="fe-arch"></div>
+</section>

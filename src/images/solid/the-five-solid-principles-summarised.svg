@@ -1,0 +1,22 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="The five SOLID principles summarised">
+  <g>
+    <rect x="4" y="10" width="142" height="150" rx="12" class="d-acc"/><text x="75" y="60" text-anchor="middle" class="d-letter" style="fill:var(--blue)">S</text>
+    <text x="75" y="98" text-anchor="middle" class="d-tb">Single</text><text x="75" y="118" text-anchor="middle" class="d-tb">Responsibility</text><text x="75" y="144" text-anchor="middle" class="d-m">one reason to change</text>
+  </g>
+  <g>
+    <rect x="156" y="10" width="142" height="150" rx="12" class="d-grn"/><text x="227" y="60" text-anchor="middle" class="d-letter" style="fill:var(--green)">O</text>
+    <text x="227" y="98" text-anchor="middle" class="d-tb">Open / Closed</text><text x="227" y="144" text-anchor="middle" class="d-m">extend, don't edit</text>
+  </g>
+  <g>
+    <rect x="308" y="10" width="142" height="150" rx="12" class="d-amb"/><text x="379" y="60" text-anchor="middle" class="d-letter" style="fill:var(--amber)">L</text>
+    <text x="379" y="98" text-anchor="middle" class="d-tb">Liskov</text><text x="379" y="118" text-anchor="middle" class="d-tb">Substitution</text><text x="379" y="144" text-anchor="middle" class="d-m">subtypes keep promises</text>
+  </g>
+  <g>
+    <rect x="460" y="10" width="142" height="150" rx="12" class="d-vio"/><text x="531" y="60" text-anchor="middle" class="d-letter" style="fill:var(--violet)">I</text>
+    <text x="531" y="98" text-anchor="middle" class="d-tb">Interface</text><text x="531" y="118" text-anchor="middle" class="d-tb">Segregation</text><text x="531" y="144" text-anchor="middle" class="d-m">small, focused contracts</text>
+  </g>
+  <g>
+    <rect x="612" y="10" width="142" height="150" rx="12" class="d-red"/><text x="683" y="60" text-anchor="middle" class="d-letter" style="fill:var(--red)">D</text>
+    <text x="683" y="98" text-anchor="middle" class="d-tb">Dependency</text><text x="683" y="118" text-anchor="middle" class="d-tb">Inversion</text><text x="683" y="144" text-anchor="middle" class="d-m">depend on abstractions</text>
+  </g>
+</svg>

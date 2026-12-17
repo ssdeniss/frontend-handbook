@@ -1,0 +1,143 @@
+<section class="topic" id="state-mgmt" data-title="Redux & alternatives" data-group="React">
+  <div class="topic-head">
+    <div><h2>Redux and its alternatives</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="sm-models">The three models: single store, atoms, observables</label>
+    <label class="check"><input type="checkbox" id="sm-rtk">Redux Toolkit: slices, thunks, selectors, RTK Query</label>
+    <label class="check"><input type="checkbox" id="sm-zustand">Zustand and Jotai</label>
+    <label class="check"><input type="checkbox" id="sm-mobx">MobX, XState, signals</label>
+    <label class="check"><input type="checkbox" id="sm-choose">Choosing, and explaining why</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>First split state: server, URL, form. Only what is left needs a store.</li>
+    <li>Redux: one store, actions, pure reducers. Redux Toolkit removes the boilerplate.</li>
+    <li>Zustand: small, hook-based, few rules. Good until a big team needs conventions.</li>
+    <li>Context has no selectors: every reader re-renders. Fine for theme and language.</li>
+    <li>Selectors take the smallest piece; memoize the ones that build a new object.</li>
+    <li>Leaving a big Redux store: move server data out first, then local state.</li>
+  </ul>
+  </div>
+  <div class="key"><b>Start every answer here:</b> split state into <em>server state</em> (TanStack Query, RTK Query), <em>URL state</em> (search params), <em>form state</em> (React Hook Form) and what's left: <em>client state</em>. Only the last one needs a store, and it's usually small.</div>
+
+  <h3>How Redux works</h3>
+  <figure class="diagram">
+    <!-- image: state-mgmt/redux-one-way-data-flow-ui.svg -->
+  </figure>
+
+  <h3>The same cart in four libraries</h3>
+  <div class="compare">
+    <div><span class="label good">Redux Toolkit</span>
+<pre><code>const cartSlice = createSlice({
+  name: 'cart',
+  initialState: { items: [] as Item[] },
+  reducers: {
+    add(state, action: PayloadAction&lt;Item&gt;) {
+      state.items.push(action.payload); // Immer
+    },
+  },
+});
+export const { add } = cartSlice.actions;
+const store = configureStore({
+  reducer: { cart: cartSlice.reducer },
+});
+// component
+const count = useSelector((s: RootState) =&gt;
+  s.cart.items.length);
+dispatch(add(item));</code></pre></div>
+    <div><span class="label good">Zustand</span>
+<pre><code>const useCart = create&lt;CartState&gt;()(set =&gt; ({
+  items: [],
+  add: item =&gt; set(s =&gt;
+    ({ items: [...s.items, item] })),
+}));
+// component: no Provider needed
+const count = useCart(s =&gt; s.items.length);
+const add = useCart(s =&gt; s.add);
+add(item);</code></pre></div>
+  </div>
+  <div class="compare">
+    <div><span class="label good">Jotai (atoms)</span>
+<pre><code>const itemsAtom = atom&lt;Item[]&gt;([]);
+const countAtom = atom(get =&gt;
+  get(itemsAtom).length);           // derived
+// component
+const count = useAtomValue(countAtom);
+const setItems = useSetAtom(itemsAtom);
+setItems(prev =&gt; [...prev, item]);</code></pre></div>
+    <div><span class="label good">MobX (observables)</span>
+<pre><code>class CartStore {
+  items: Item[] = [];
+  constructor() { makeAutoObservable(this); }
+  add(item: Item) { this.items.push(item); }
+  get count() { return this.items.length; }
+}
+const cart = new CartStore();
+// component re-renders when what it read changes
+const Badge = observer(() =&gt; &lt;b&gt;{cart.count}&lt;/b&gt;);</code></pre></div>
+  </div>
+
+  <h3>Comparison</h3>
+  <table>
+    <thead><tr><th>Library</th><th>Model</th><th>Strengths</th><th>Weaknesses</th><th>Pick it when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Redux Toolkit</strong></td><td>one store, actions, pure reducers</td><td>predictable, DevTools time travel, middleware, RTK Query built in, huge ecosystem, conventions for big teams</td><td>more ceremony, Provider, concepts to learn</td><td>large apps, many developers, complex flows, audit or undo needs</td></tr>
+      <tr><td><strong>Zustand</strong></td><td>small store accessed through hooks</td><td>tiny, almost no boilerplate, no Provider, selectors, works outside React</td><td>fewer conventions: structure is up to you</td><td>most new apps' client state</td></tr>
+      <tr><td><strong>Jotai</strong></td><td>atoms (bottom-up)</td><td>fine-grained updates, derived atoms, good with Suspense</td><td>state spread across many atoms can be hard to follow</td><td>lots of independent, interdependent pieces (editors, dashboards)</td></tr>
+      <tr><td><strong>MobX</strong></td><td>mutable observables, automatic tracking</td><td>minimal code, very precise re-renders, OOP-friendly stores</td><td>"magic", mutable model differs from React's idioms</td><td>teams that like class-based domain stores</td></tr>
+      <tr><td><strong>XState</strong></td><td>state machines and statecharts</td><td>impossible states are impossible, visual diagrams</td><td>learning curve, verbose for simple state</td><td>complex flows: checkout, wizards, workflow editors, media players</td></tr>
+      <tr><td><strong>Context</strong></td><td>built-in dependency injection</td><td>no library, perfect for theme, auth, locale</td><td>every consumer re-renders on any change: not a store for frequent updates</td><td>low-frequency, app-wide values</td></tr>
+      <tr><td><strong>TanStack Query / RTK Query</strong></td><td>server-state cache</td><td>caching, refetching, deduplication, mutations</td><td>not for pure client state</td><td>anything that comes from an API</td></tr>
+      <tr><td><strong>NgRx / Angular signals</strong></td><td>Redux pattern / fine-grained reactivity</td><td>the Angular equivalents; signals are now the default primitive</td><td>NgRx is verbose</td><td>Angular apps and microfrontends</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Recoil</strong> is archived; mention Jotai as its successor if it comes up.</p>
+
+  <h3>Selectors and memoization</h3>
+<pre><code>// A selector that returns a new array every time causes a re-render on every store change
+const visible = useSelector(s =&gt; s.todos.filter(t =&gt; !t.done));          // ✗ new reference each time
+
+// Memoize derived data
+const selectVisible = createSelector([(s: RootState) =&gt; s.todos], todos =&gt; todos.filter(t =&gt; !t.done));
+const visible = useSelector(selectVisible);                               // ✓ same reference until todos change
+
+// Zustand: pick several fields without re-rendering on unrelated changes
+const { items, add } = useCart(useShallow(s =&gt; ({ items: s.items, add: s.add })));</code></pre>
+
+  <h3>Async logic in Redux: thunk vs RTK Query</h3>
+<pre><code>// Thunk: you manage loading and error yourself
+export const fetchOrders = createAsyncThunk('orders/fetch', (page: number) =&gt; api.orders(page));
+// extraReducers handle pending / fulfilled / rejected …
+
+// RTK Query: caching, deduplication, invalidation, generated hooks
+export const ordersApi = createApi({
+  baseQuery: fetchBaseQuery({ baseUrl: '/api' }),
+  tagTypes: ['Order'],
+  endpoints: b =&gt; ({
+    orders: b.query&lt;Order[], number&gt;({ query: page =&gt; `orders?page=${page}`, providesTags: ['Order'] }),
+    cancel: b.mutation&lt;void, string&gt;({ query: id =&gt; ({ url: `orders/${id}/cancel`, method: 'POST' }), invalidatesTags: ['Order'] }),
+  }),
+});
+const { data, isLoading } = ordersApi.useOrdersQuery(1);</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Redux or Zustand: which is better?</summary><div class="ans">
+    <p>Neither is better in general; they optimize for different things. Redux Toolkit gives strict conventions, middleware, DevTools time travel and RTK Query, which pays off in large codebases with many developers. Zustand gives the same one-way flow with a fraction of the code, which suits most apps once server state lives in TanStack Query. My default for a new app: TanStack Query + Zustand (or just React state), and Redux Toolkit when the team or the domain needs its structure. Say what you used where and why: "We used RTK on project X because…".</p></div></details>
+  <details class="qa"><summary>Why not just use Context for global state?</summary><div class="ans">
+    <p>Context has no selectors: every consumer re-renders when the value changes, even if it uses a field that didn't change. That's fine for theme or locale, but a problem for frequently changing state. You can split contexts or memoize values, but at that point a store with selectors (Zustand, Redux) is simpler. Context is really a dependency-injection tool.</p></div></details>
+  <details class="qa"><summary>What problem did Redux Toolkit solve over classic Redux?</summary><div class="ans">
+    <p>Boilerplate and foot-guns: <code>createSlice</code> generates actions and types, Immer allows "mutating" syntax safely, <code>configureStore</code> sets up DevTools and thunks and checks for accidental mutations and non-serializable values, and RTK Query removes hand-written fetching logic. It's the officially recommended way to write Redux.</p></div></details>
+  <details class="qa"><summary>How would you migrate a large app off a big Redux store?</summary><div class="ans">
+    <p>Incrementally. First move server data into RTK Query or TanStack Query; that often removes most of the store. Then move state used by one feature back into local state or a feature store. Keep Redux for truly global, complex client state. Measure bundle size and re-renders before and after, and do it slice by slice behind tests.</p></div></details>
+  <details class="qa"><summary>What is Flux, and how is Redux related to it?</summary><div class="ans">
+    <p>Flux is an idea: data flows one way, from an action through a dispatcher to stores and then to the view. Redux keeps the one-way flow but uses a single store, no separate dispatcher, and pure reducers: <code>(state, action) =&gt; newState</code>. Because reducers are pure and actions are plain objects, you get predictable updates, easy tests and time-travel debugging.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=P_lMNpH1vVU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Redux vs Zustand vs Jotai vs Recoil vs RTK<small>Full comparison</small></span></a>
+    <a href="https://www.youtube.com/watch?v=KKpFaXwmhAA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Context API vs Zustand vs Redux<small>Techly Yours</small></span></a>
+    <a href="https://www.youtube.com/watch?v=xEWJwnQBqUo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to pick a React state manager<small>Decision guide</small></span></a>
+    <a href="https://www.youtube.com/watch?v=C9Lrz9SHqgw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Zustand instead of Redux?<small>Less boilerplate, same flow</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=redux+toolkit+rtk+query+tutorial" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="state-mgmt"></div>
+</section>

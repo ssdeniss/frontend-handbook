@@ -1,0 +1,265 @@
+<section class="topic" id="dom" data-title="DOM & browser APIs" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>DOM and browser APIs</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="dom-events">Event phases, delegation, preventDefault vs stopPropagation</label>
+    <label class="check"><input type="checkbox" id="dom-observers">Intersection, Resize and Mutation observers</label>
+    <label class="check"><input type="checkbox" id="dom-perf">rAF, avoiding layout thrashing, passive listeners</label>
+    <label class="check"><input type="checkbox" id="dom-workers">Web Workers, BroadcastChannel, Shadow DOM</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>An event goes down to the target (capture) and back up (bubble). Delegation: one listener on the parent.</li>
+    <li><code>target</code> is what was clicked, <code>currentTarget</code> is where the listener sits.</li>
+    <li>Observers replace polling: Intersection (visible), Resize (size), Mutation (DOM changes).</li>
+    <li>Read layout first, then write. Mixing the two in a loop forces a reflow each time.</li>
+    <li>An attribute is in the HTML, a property is on the object; they don't always follow each other.</li>
+    <li>Use <code>textContent</code> for user text. <code>&lt;dialog&gt;</code> gives focus handling and Escape for free.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>The Navigation API and <code>commandfor</code> work in all three engines (Safari from 26.2). <code>setHTML</code> is still missing in Safari. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Element/setHTML" target="_blank" rel="noopener">MDN</a></p></div>
+
+  <h3>How an event travels</h3>
+  <figure class="diagram">
+    <!-- image: dom/event-propagation-capture-down-from-window.svg -->
+  </figure>
+<pre><code>// Event delegation: one listener for 1,000 rows, and rows added later just work
+list.addEventListener('click', (e) =&gt; {
+  const btn = (e.target as Element).closest('button[data-id]');
+  if (!btn || !list.contains(btn)) return;
+  remove(btn.dataset.id!);
+});
+
+e.preventDefault();     // cancels the browser's default action (submit, link navigation)
+e.stopPropagation();    // stops the event travelling further: use rarely, it breaks delegation
+
+// A passive listener promises not to call preventDefault, so scrolling never waits for JS
+window.addEventListener('scroll', onScroll, { passive: true });</code></pre>
+
+  <h3>Observers instead of polling</h3>
+<pre><code>// Lazy-load images or trigger infinite scroll when a sentinel becomes visible
+const io = new IntersectionObserver(entries =&gt; {
+  entries.forEach(entry =&gt; { if (entry.isIntersecting) loadMore(); });
+}, { rootMargin: '400px' });                 // start loading 400px before it's on screen
+io.observe(document.querySelector('#sentinel')!);
+
+// React to an element's size (not the window's): charts, editors, responsive components
+new ResizeObserver(([entry]) =&gt; chart.resize(entry.contentRect.width)).observe(container);
+
+// Watch DOM changes made by third-party code
+new MutationObserver(mutations =&gt; { /* … */ }).observe(root, { childList: true, subtree: true });</code></pre>
+
+  <h3>Reading and writing layout without thrashing</h3>
+  <div class="compare">
+    <div><span class="label bad">Forced layout on every iteration</span>
+<pre><code>items.forEach(el =&gt; {
+  const h = el.offsetHeight;      // read → layout
+  el.style.height = h * 2 + 'px'; // write → invalidates
+});</code></pre></div>
+    <div><span class="label good">Batch reads, then writes</span>
+<pre><code>const heights = items.map(el =&gt; el.offsetHeight);
+requestAnimationFrame(() =&gt; {
+  items.forEach((el, i) =&gt;
+    el.style.height = heights[i] * 2 + 'px');
+});</code></pre></div>
+  </div>
+
+  <h3>Off the main thread</h3>
+<pre><code>// worker.ts: heavy work (parsing a big CSV, filtering 100k rows) runs here
+self.onmessage = (e: MessageEvent&lt;Row[]&gt;) =&gt; {
+  self.postMessage(e.data.filter(r =&gt; r.total &gt; 1000));
+};
+
+// main thread: the UI stays responsive
+const worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+worker.onmessage = e =&gt; setRows(e.data);
+worker.postMessage(rows);
+// Comlink wraps postMessage so a worker feels like an async function call.</code></pre>
+  <p><strong>BroadcastChannel</strong> syncs tabs (log out everywhere at once). <strong>Shadow DOM</strong> isolates a component's styles from the host page, which is useful for embeddable widgets.</p>
+
+  <h3>Try it: the path of one click</h3>
+  <div class="demo path">
+    <p class="demo-tag">Live example</p>
+    <div class="path-box" data-box="outer" data-dyn>outer<div class="path-box" data-box="middle">middle<button type="button" class="btn" data-box="inner">inner</button></div></div>
+    <output data-dyn aria-live="polite">…</output>
+    <div class="demo-ctl"><label><input type="checkbox">middle calls <code>stopPropagation()</code></label></div>
+  </div>
+<pre><code>const path = document.querySelector('.path'), log = path.querySelector('output');
+const stop = path.querySelector('input');
+let lines = [];
+path.querySelectorAll('[data-box]').forEach(box =&gt; {
+  const write = phase =&gt; e =&gt; {
+    if (phase === 'capture' &amp;&amp; box.dataset.box === 'outer') lines = [];   // a new click starts here
+    lines.push(`${box.dataset.box} ${phase}`);
+    log.textContent = lines.join(' → ');
+    if (phase === 'bubble' &amp;&amp; box.dataset.box === 'middle' &amp;&amp; stop.checked) e.stopPropagation();
+  };
+  box.addEventListener('click', write('capture'), { capture: true });
+  box.addEventListener('click', write('bubble'));
+});</code></pre>
+
+  <h3>Attribute or property?</h3>
+<pre><code>// &lt;input id="name" value="Ann"&gt;      the user then types "Bob"
+input.value;                   // "Bob": the property, the state right now
+input.getAttribute('value');   // "Ann": the attribute, what the HTML said
+
+link.getAttribute('href');     // "/orders"
+link.href;                     // "https://shop.com/orders"
+
+// &lt;div data-user-id="42"&gt;
+div.dataset.userId;            // "42": always a string
+
+const live = document.getElementsByClassName('row');   // live: changes while you loop over it
+const fixed = document.querySelectorAll('.row');       // a snapshot: safe to loop and remove</code></pre>
+
+  <h3>Putting content into the page safely</h3>
+  <table>
+    <thead><tr><th>Way</th><th>Reads HTML?</th><th>Text from a user</th></tr></thead>
+    <tbody>
+      <tr><td><code>textContent</code>, <code>append(text)</code></td><td>no</td><td>safe</td></tr>
+      <tr><td><code>innerHTML</code>, <code>insertAdjacentHTML</code></td><td>yes</td><td>dangerous: <code>&lt;img onerror&gt;</code> runs</td></tr>
+      <tr><td><code>setHTML()</code></td><td>yes, and removes scripts</td><td>safe, but not in Safari yet (end of 2026): use DOMPurify there</td></tr>
+      <tr><td><code>createElement</code> + <code>append</code></td><td>no</td><td>safe</td></tr>
+    </tbody>
+  </table>
+
+  <h3>A custom element</h3>
+  <p>It works in React, Angular, Vue or a plain page. Styles inside the shadow root don't leak out, and only CSS variables come in.</p>
+  <div class="demo">
+    <p class="demo-tag">Live example</p>
+    <star-rating value="3" data-dyn></star-rating>
+  </div>
+<pre><code>class StarRating extends HTMLElement {
+  static observedAttributes = ['value'];
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' }).innerHTML = `
+      &lt;style&gt;
+        button { all: unset; cursor: pointer; font-size: 32px; padding: 0 4px; color: gray; }
+        button[aria-pressed=true] { color: var(--star, orange); }
+        button:focus-visible { outline: 3px solid; }
+      &lt;/style&gt;
+      ${[1, 2, 3, 4, 5].map(n =&gt; `&lt;button type="button" aria-label="${n} / 5"&gt;★&lt;/button&gt;`).join('')}`;
+    this.shadowRoot.addEventListener('click', e =&gt; {
+      const n = [...this.shadowRoot.querySelectorAll('button')].indexOf(e.target) + 1;
+      if (!n) return;
+      this.value = n;
+      this.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+  get value() { return Number(this.getAttribute('value')); }
+  set value(n) { this.setAttribute('value', n); }          // the attribute is the only source of truth
+
+  attributeChangedCallback() {                             // runs for HTML, setAttribute and React alike
+    this.shadowRoot.querySelectorAll('button').forEach((b, i) =&gt; b.setAttribute('aria-pressed', i &lt; this.value));
+  }
+}
+customElements.define('star-rating', StarRating);</code></pre>
+
+  <h3>Dragging with one code for mouse, finger and pen</h3>
+  <div class="demo">
+    <p class="demo-tag">Live example</p>
+    <div class="drag-area"><button type="button" class="btn drag-me">Drag me, or use the arrow keys</button></div>
+  </div>
+<pre><code>function makeDraggable(el) {
+  let x = 0, y = 0;
+  const move = (dx, dy) =&gt; { x += dx; y += dy; el.style.translate = `${x}px ${y}px`; };
+
+  el.addEventListener('pointerdown', e =&gt; {
+    el.setPointerCapture(e.pointerId);      // keep getting events when the pointer leaves the element
+    const stop = new AbortController();
+    const { signal } = stop;
+    el.addEventListener('pointermove', e =&gt; move(e.movementX, e.movementY), { signal });
+    el.addEventListener('pointerup', () =&gt; stop.abort(), { signal });       // removes all three at once
+    el.addEventListener('pointercancel', () =&gt; stop.abort(), { signal });
+  });
+  el.addEventListener('keydown', e =&gt; {     // dragging must also work without a mouse
+    const step = { ArrowLeft: [-10, 0], ArrowRight: [10, 0], ArrowUp: [0, -10], ArrowDown: [0, 10] }[e.key];
+    if (step) { e.preventDefault(); move(...step); }
+  });
+}
+/* CSS: touch-action: none, or the page scrolls instead of dragging */</code></pre>
+
+  <h3>A dialog without a library</h3>
+<pre><code>&lt;button commandfor="confirm" command="show-modal"&gt;Delete…&lt;/button&gt;
+
+&lt;dialog id="confirm" aria-labelledby="confirm-title"&gt;
+  &lt;form method="dialog"&gt;
+    &lt;h2 id="confirm-title"&gt;Delete the order?&lt;/h2&gt;
+    &lt;button value="no" autofocus&gt;Keep&lt;/button&gt;
+    &lt;button value="yes"&gt;Delete&lt;/button&gt;
+  &lt;/form&gt;
+&lt;/dialog&gt;
+
+&lt;script&gt;
+  const dialog = document.getElementById('confirm');
+  dialog.addEventListener('close', () =&gt; {
+    if (dialog.returnValue === 'yes') removeOrder();
+  });
+&lt;/script&gt;</code></pre>
+  <p>The browser moves the focus in and back, closes on Escape and blocks the page behind. <code>commandfor</code> works in all modern browsers since the end of 2025; before that, call <code>dialog.showModal()</code>.</p>
+
+  <h3>What a router does: the Navigation API</h3>
+<pre><code>navigation.addEventListener('navigate', e =&gt; {
+  const url = new URL(e.destination.url);
+  if (!e.canIntercept || e.hashChange || e.downloadRequest !== null || e.formData) return;   // the browser does it
+  e.intercept({
+    async handler() {
+      const html = await loadPage(url.pathname, e.signal);   // e.signal aborts if the user clicks elsewhere
+      document.querySelector('main').replaceChildren(html);
+    },
+  });
+});</code></pre>
+  <p>One event covers links, the Back button and <code>navigation.navigate()</code>. The old way was a click listener on every link plus <code>pushState</code> plus <code>popstate</code>.</p>
+
+  <h3>More APIs worth a sentence</h3>
+  <table>
+    <thead><tr><th>API</th><th>For what</th></tr></thead>
+    <tbody>
+      <tr><td>Page Visibility</td><td>stop polling and video in a hidden tab</td></tr>
+      <tr><td><code>navigator.sendBeacon</code></td><td>send analytics when the page closes</td></tr>
+      <tr><td><code>requestIdleCallback</code></td><td>work that can wait; not in Safari</td></tr>
+      <tr><td>IndexedDB</td><td>a lot of data offline; the idb package makes it pleasant</td></tr>
+      <tr><td>Web Locks</td><td>only one tab refreshes the token</td></tr>
+      <tr><td>Popover API</td><td>menus and hints above everything, without z-index</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How do React's events relate to DOM events?</summary><div class="ans">
+    <p>React attaches one listener per event type at the root container and dispatches synthetic events to your handlers: delegation built in. The synthetic event wraps the native one (<code>e.nativeEvent</code>). Since React 17, listeners are on the root rather than <code>document</code>, so several React apps (or microfrontends) on one page don't interfere.</p></div></details>
+  <details class="qa"><summary>How would you implement infinite scroll?</summary><div class="ans">
+    <p>Put a sentinel element after the list and watch it with an <code>IntersectionObserver</code> (with a <code>rootMargin</code> to prefetch early). Load the next page using cursor pagination, guard against duplicate loads while one is in flight, and virtualize the list once it gets long. Keep an accessible fallback: a "Load more" button and an announcement of new content.</p></div></details>
+  <details class="qa"><summary>Bubbling vs capturing, and which events do not bubble?</summary><div class="ans">
+    <p>An event first travels down from <code>window</code> to the target (capture), then back up (bubble). Listeners run on the way up unless you pass <code>{ capture: true }</code>. <code>focus</code>, <code>blur</code>, <code>mouseenter</code>, <code>mouseleave</code>, and <code>load</code> on elements do not bubble; use <code>focusin</code>, <code>focusout</code> or <code>mouseover</code> for delegation. React differs here: its <code>onFocus</code> and <code>onBlur</code> do bubble.</p></div></details>
+  <details class="qa ex"><summary>Exercise: write <code>delegate()</code></summary><div class="ans">
+  <p>One listener on a table handles clicks on any button inside, also on rows added later. It must work when the user clicks an icon inside the button, and it must be easy to remove.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function delegate(root, type, selector, handler, options) {
+  root.addEventListener(type, e =&gt; {
+    const match = e.target.closest?.(selector);
+    if (match &amp;&amp; root.contains(match)) handler.call(match, e, match);
+  }, options);
+}
+
+const page = new AbortController();
+delegate(table, 'click', 'button[data-id]', (e, button) =&gt; remove(button.dataset.id), { signal: page.signal });
+page.abort();   // leaving the page: every listener added with this signal is gone</code></pre>
+  <p><code>closest</code> solves the icon, <code>contains</code> makes sure the match isn't above the root, and the signal removes the listener.</p></details></div></details>
+  <details class="qa"><summary>What is the difference between <code>target</code> and <code>currentTarget</code>?</summary><div class="ans">
+    <p><code>target</code> is the deepest element that was clicked, perhaps an icon. <code>currentTarget</code> is the element whose listener runs now. It becomes <code>null</code> after the event, so save it before an <code>await</code>.</p></div></details>
+  <details class="qa"><summary>How do DOM nodes leak memory?</summary><div class="ans">
+    <p>A node removed from the page stays in memory while something points to it: a variable, a closure in a timer, a listener on <code>window</code>, an observer. I register listeners with one <code>AbortController</code> signal and abort it on cleanup, disconnect observers and clear timers. To find a leak I take two heap snapshots and look for "Detached" nodes.</p></div></details>
+  <details class="qa"><summary>When would you build a web component instead of a React component?</summary><div class="ans">
+    <p>When the users are not all on one framework: a design system for React and Angular teams, or a widget on clients' pages. Inside one React app it only adds work: attributes are strings, server rendering needs declarative shadow DOM, and forms need <code>ElementInternals</code>.</p></div></details>
+  <details class="qa"><summary>How do you insert 10,000 rows without freezing the page?</summary><div class="ans">
+    <p>I don't: the user sees about 30, so I render only those (virtualization) or use pages. If all must be in the DOM, I build them in a <code>DocumentFragment</code>, insert in portions with a pause for the browser, and add <code>content-visibility: auto</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=NXXTLu2UnLE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript event propagation: bubbling and capturing<small>The three phases</small></span></a>
+    <a href="https://www.youtube.com/watch?v=aZ3JWv0ofuA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Event delegation in JavaScript, simplified<small>One listener, many elements</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=intersectionobserver+web+workers+javascript" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="dom"></div>
+</section>

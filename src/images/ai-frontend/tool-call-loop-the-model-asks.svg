@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Tool call loop: the model asks for a tool, the app runs it, sends back the result, and the model answers; the UI can render a component for the tool result">
+  <rect x="20" y="50" width="130" height="50" rx="10" class="d-acc"/><text x="85" y="80" text-anchor="middle" class="d-tb">User asks</text>
+  <rect x="190" y="50" width="150" height="50" rx="10" class="d-vio"/><text x="265" y="72" text-anchor="middle" class="d-tb">Model</text><text x="265" y="90" text-anchor="middle" class="d-code">getOrders(…)</text>
+  <rect x="380" y="50" width="160" height="50" rx="10" class="d-grn"/><text x="460" y="72" text-anchor="middle" class="d-tb">Your code runs it</text><text x="460" y="90" text-anchor="middle" class="d-m">with the user's permissions</text>
+  <rect x="580" y="50" width="160" height="50" rx="10" class="d-amb"/><text x="660" y="72" text-anchor="middle" class="d-tb">UI renders</text><text x="660" y="90" text-anchor="middle" class="d-m">&lt;OrdersTable/&gt; + answer</text>
+  <line x1="150" y1="75" x2="188" y2="75" class="d-line" marker-end="url(#arr)"/><line x1="340" y1="75" x2="378" y2="75" class="d-line" marker-end="url(#arr)"/><line x1="540" y1="75" x2="578" y2="75" class="d-line" marker-end="url(#arr)"/>
+  <path d="M460 100 V130 H265 V102" class="d-dash" marker-end="url(#arr)"/><text x="362" y="145" text-anchor="middle" class="d-m">result goes back to the model</text>
+</svg>

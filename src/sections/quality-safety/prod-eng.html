@@ -1,0 +1,138 @@
+<section class="topic" id="prod-eng" data-title="Production engineering" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Production engineering</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Senior signal</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="pe-git">Git workflow, pull requests and code review culture</label>
+    <label class="check"><input type="checkbox" id="pe-ci">CI/CD pipeline and quality gates</label>
+    <label class="check"><input type="checkbox" id="pe-release">Feature flags, canary releases, rollback</label>
+    <label class="check"><input type="checkbox" id="pe-monitor">Error tracking, source maps, real-user monitoring</label>
+    <label class="check"><input type="checkbox" id="pe-incident">Incidents and blameless postmortems</label>
+    <label class="check"><input type="checkbox" id="pe-debt">Tech debt, ADRs, estimating</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Pipeline: lint, types, tests, build with a size budget, staging, then the same build in production.</li>
+    <li>Release in small steps: a feature flag, a canary, then everyone.</li>
+    <li>In an incident first stop the damage (rollback or flag), then look for the cause.</li>
+    <li>Watch errors per release, with source maps uploaded to the tracker but not public.</li>
+    <li>A postmortem looks for causes in the process, not for someone to blame.</li>
+    <li>Explain tech debt in business terms: time, bugs, incidents.</li>
+  </ul>
+  </div>
+  <div class="key"><b>Why seniors get asked this:</b> anyone can write a component; a senior is trusted to change a live product safely. Connect each topic to a project you worked on: its pipeline, its releases, its monitoring.</div>
+
+  <h3>From commit to production</h3>
+  <figure class="diagram">
+    <!-- image: prod-eng/pipeline-commit-checks-lint-types-tests.svg -->
+  </figure>
+<pre><code># .gitlab-ci.yml (simplified)
+stages: [check, build, deploy]
+
+default:
+  image: node:24
+  cache: { key: { files: [pnpm-lock.yaml] }, paths: [.pnpm-store] }
+  before_script: [corepack enable, pnpm install --frozen-lockfile]
+
+lint_types_test:
+  stage: check
+  script: [pnpm lint, pnpm typecheck, pnpm test --coverage]
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+
+build:
+  stage: build
+  script: [pnpm build, pnpm size-limit]          # fail if the bundle grows past the budget
+  artifacts: { paths: [dist/] }
+
+deploy_staging:
+  stage: deploy
+  script: [./deploy.sh staging, pnpm e2e:smoke]
+  rules: [{ if: '$CI_COMMIT_BRANCH == "main"' }]
+
+deploy_production:
+  stage: deploy
+  script: [./deploy.sh production]
+  when: manual                                    # promote the same artifact
+  rules: [{ if: '$CI_COMMIT_BRANCH == "main"' }]</code></pre>
+
+  <h3>Releasing safely</h3>
+  <table>
+    <thead><tr><th>Technique</th><th>What it does</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td>Feature flags</td><td>ship code turned off; turn on per user, tenant or percentage without a deploy</td><td>big features, trunk-based development, quick kill switch</td></tr>
+      <tr><td>Canary release</td><td>send a small share of traffic to the new version, watch metrics, then increase</td><td>risky changes to the whole app</td></tr>
+      <tr><td>Blue-green</td><td>two environments; switch traffic at once, switch back to roll back</td><td>instant rollback</td></tr>
+      <tr><td>A/B test</td><td>a flag with measurement: which variant performs better</td><td>product decisions</td></tr>
+      <tr><td>Immutable, hashed assets</td><td>old and new JS files coexist on the CDN</td><td>no broken lazy chunks for users with an old tab open</td></tr>
+    </tbody>
+  </table>
+<pre><code>// A flag check: default to the safe path, and remove the flag once the feature is fully live
+const { isEnabled } = useFlags();
+return isEnabled('new-checkout', { tenantId }) ? &lt;NewCheckout /&gt; : &lt;Checkout /&gt;;
+
+// After a deploy, open tabs may request chunks that no longer exist
+window.addEventListener('vite:preloadError', () =&gt; window.location.reload());   // Vite; other bundlers: catch the dynamic import</code></pre>
+
+  <h3>Knowing what happens in production</h3>
+<pre><code>// Error tracking with releases and source maps (Sentry shown; others work the same way)
+Sentry.init({
+  dsn: import.meta.env.VITE_SENTRY_DSN,
+  release: import.meta.env.VITE_APP_VERSION,    // ties errors to a deploy
+  environment: import.meta.env.MODE,
+  tracesSampleRate: 0.1,                        // sample performance traces; 100% is costly
+  beforeSend(event) { return scrubPersonalData(event); },
+});
+// Upload source maps in CI and don't serve them publicly; readable stack traces without exposing code.
+
+// Real-user Web Vitals: lab scores (Lighthouse) aren't what users experience
+import { onCLS, onINP, onLCP } from 'web-vitals';
+const send = (metric) =&gt; navigator.sendBeacon('/rum', JSON.stringify({ ...metric, page: location.pathname }));
+onLCP(send); onINP(send); onCLS(send);</code></pre>
+  <div class="smells">
+    <div><b>What to monitor</b>
+      <ul>
+        <li>JS error rate per release, new error types</li>
+        <li>Core Web Vitals at the 75th percentile, by page and device</li>
+        <li>API error rate and latency seen from the browser</li>
+        <li>Business signals: sign-ups, checkouts, failed payments</li>
+        <li>Alerts on change, not on noise</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"We have tests, so we don't need monitoring." Tests prove the code does what you expected; monitoring shows what users actually hit: other browsers, slow networks, bad data, extensions.</p></div>
+  </div>
+
+  <h3>Incidents and postmortems</h3>
+  <ol>
+    <li><strong>Stabilize first:</strong> roll back or turn the flag off; investigate after users are safe.</li>
+    <li><strong>Communicate:</strong> one channel, regular short updates, one person coordinating.</li>
+    <li><strong>Find the cause:</strong> what changed (deploys, flags, dependencies, data), reproduce, fix.</li>
+    <li><strong>Blameless postmortem:</strong> timeline, impact, root cause, why it wasn't caught, and action items with owners (a test, an alert, a safer process). Systems fail; people aren't the root cause.</li>
+  </ol>
+
+  <h3>Code review, tech debt and decisions</h3>
+  <table>
+    <thead><tr><th>Practice</th><th>Good senior habits</th></tr></thead>
+    <tbody>
+      <tr><td>Pull requests</td><td>small (under ~400 lines), one purpose, a description of why and how to test, screenshots for UI</td></tr>
+      <tr><td>Reviewing</td><td>correctness, security and design first; leave style to linters and Prettier; ask questions instead of ordering; label nits; approve when it's better, not perfect</td></tr>
+      <tr><td>Tech debt</td><td>make it visible (tickets with impact), fix it next to feature work, tie it to business cost: "this slows every checkout change by two days"</td></tr>
+      <tr><td>ADRs</td><td>short Architecture Decision Records: context, decision, alternatives, consequences. New people see why things are the way they are</td></tr>
+      <tr><td>Estimating</td><td>break work down, give ranges, state assumptions and unknowns, spike risky parts first, re-estimate when you learn more</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>A release breaks checkout for some users. Walk me through it.</summary><div class="ans">
+    <p>Confirm impact in error tracking and dashboards (which release, browsers, share of users). Roll back or turn off the flag immediately. Tell stakeholders. Then reproduce with the release's source maps, find the change, fix with a test that would have caught it, and release through the pipeline. Finish with a blameless postmortem: why tests, review and the canary missed it, and what we change.</p></div></details>
+  <details class="qa"><summary>What quality gates would you put in a frontend pipeline?</summary><div class="ans">
+    <p>Lint and format, type check, unit and component tests with a coverage floor for critical code, a build with a bundle-size budget, static analysis (SonarQube), dependency audit, E2E smoke tests on staging, and accessibility checks (axe) on key pages. Fast checks first; everything must be reliable, or people learn to ignore failures.</p></div></details>
+  <details class="qa"><summary>How do you convince the business to spend time on tech debt?</summary><div class="ans">
+    <p>Talk in their terms: lead time, bugs, incidents, onboarding time. Show data ("30% of our bugs come from this module"), propose a small, time-boxed fix tied to an upcoming feature, and measure the effect afterwards. Ongoing: reserve a share of each sprint.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=sNlONeV765s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Safer releases with feature flags and error monitoring<small>Sentry + Split</small></span></a>
+    <a href="https://www.youtube.com/watch?v=FD5fX02QCmY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Feature flags: the toggle, the A/B test and the canary<small>NDC Oslo</small></span></a>
+    <a href="https://www.youtube.com/watch?v=mABvJyQquwE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Sentry: web application source maps<small>TypeScript, React</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=blameless+postmortem+software+engineering" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="prod-eng"></div>
+</section>

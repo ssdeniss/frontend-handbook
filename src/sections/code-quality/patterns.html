@@ -1,0 +1,165 @@
+<section class="topic" id="patterns" data-title="Design patterns" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>Design patterns</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="dp-creational">Creational: Singleton, Factory, Builder</label>
+    <label class="check"><input type="checkbox" id="dp-structural">Structural: Adapter, Decorator, Facade, Proxy</label>
+    <label class="check"><input type="checkbox" id="dp-behavioral">Behavioral: Observer, Strategy, Command, State</label>
+    <label class="check"><input type="checkbox" id="dp-react">React patterns</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li><b>Observer</b>: subscribers react to events. <b>Strategy</b>: the caller picks one algorithm from several.</li>
+    <li><b>Adapter</b> changes an interface, <b>Facade</b> simplifies several parts, <b>Decorator</b> adds behavior, <b>Proxy</b> controls access.</li>
+    <li><b>Command</b> turns an action into an object, which gives undo and redo.</li>
+    <li><b>State</b> allows only legal transitions between states.</li>
+    <li>Singleton is hidden global state: tests affect each other, and on a server all users share one instance.</li>
+    <li>Tell a pattern as problem → pattern → result, not as a definition.</li>
+  </ul>
+  </div>
+  <table>
+    <thead><tr><th>Pattern</th><th>Where you've already met it in frontend</th></tr></thead>
+    <tbody>
+      <tr><td>Singleton</td><td>An ES module instance (<code>export const api = new ApiClient()</code>), a store</td></tr>
+      <tr><td>Factory</td><td><code>createStore()</code>, building components from a CMS or config schema</td></tr>
+      <tr><td>Observer / pub-sub</td><td>DOM events, RxJS, Redux <code>subscribe</code>, signals</td></tr>
+      <tr><td>Strategy</td><td>Validation rules, sorting or pricing strategies kept in a map</td></tr>
+      <tr><td>Adapter</td><td>Mapping a backend DTO to a UI model; wrapping a third-party chart library</td></tr>
+      <tr><td>Decorator / HOC</td><td><code>withAuth(Component)</code>, TypeScript and Angular decorators</td></tr>
+      <tr><td>Facade</td><td>A simple <code>api.users.get()</code> over fetch, auth and retries</td></tr>
+      <tr><td>Proxy</td><td>Vue 3 and MobX reactivity, a JS <code>Proxy</code> for validation</td></tr>
+      <tr><td>Command</td><td>Undo/redo, Redux actions</td></tr>
+      <tr><td>State machine</td><td>XState, <code>useReducer</code> with explicit statuses</td></tr>
+      <tr><td>Compound components</td><td><code>&lt;Tabs&gt;&lt;Tabs.List /&gt;&lt;Tabs.Panel /&gt;&lt;/Tabs&gt;</code> sharing context</td></tr>
+      <tr><td>Custom hooks, render props, controlled vs uncontrolled</td><td>Reusing logic and separating it from the view</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Observer: write it from memory</h3>
+  <figure class="diagram">
+    <!-- image: patterns/observer-pattern-subject-emits-to-many.svg -->
+  </figure>
+<pre><code>class EventEmitter {
+  #listeners = new Map();
+  on(event, fn) {
+    if (!this.#listeners.has(event)) this.#listeners.set(event, new Set());
+    this.#listeners.get(event).add(fn);
+    return () =&gt; this.off(event, fn);              // return an unsubscribe function
+  }
+  off(event, fn) { this.#listeners.get(event)?.delete(fn); }
+  emit(event, ...args) { this.#listeners.get(event)?.forEach(fn =&gt; fn(...args)); }
+}</code></pre>
+
+  <h3>Strategy</h3>
+<pre><code>const validators = {
+  required: v =&gt; v.trim() !== '' || 'Required',
+  email:    v =&gt; /^\S+@\S+\.\S+$/.test(v) || 'Invalid email',
+  min8:     v =&gt; v.length &gt;= 8 || 'At least 8 characters',
+};
+const validate = (value, rules) =&gt;
+  rules.map(r =&gt; validators[r](value)).find(res =&gt; res !== true) ?? null;
+
+validate('ab', ['required', 'min8']);   // 'At least 8 characters'</code></pre>
+
+
+  <h3>Factory and Builder: creating things</h3>
+  <p>A factory hides <em>which</em> thing is created. A builder helps when there are many optional parts, and the steps matter.</p>
+<pre><code>// Factory: the form schema says "date", the caller never imports DateField
+const fields = { text: TextField, date: DateField, select: SelectField };
+function Field({ type, ...props }) {
+  const Component = fields[type];
+  if (!Component) throw new Error(`Unknown field type: ${type}`);
+  return &lt;Component {...props} /&gt;;
+}
+
+// Builder: each step returns this, so the steps chain; build() gives the result
+class UrlBuilder {
+  #path; #params = new URLSearchParams();
+  constructor(path) { this.#path = path; }
+  where(key, value) { if (value != null &amp;&amp; value !== '') this.#params.set(key, value); return this; }
+  page(n, size = 20) { this.#params.set('page', n); this.#params.set('size', size); return this; }
+  build() { const query = this.#params.toString(); return query ? `${this.#path}?${query}` : this.#path; }
+}
+new UrlBuilder('/orders').where('status', 'open').where('q', '').page(2).build();
+// '/orders?status=open&amp;page=2&amp;size=20'   (the empty filter was skipped)</code></pre>
+
+  <h3>Adapter, Facade, Decorator, Proxy: four wrappers</h3>
+  <p>All four wrap something, which is why interviewers like to ask for the difference. Look at what happens to the interface.</p>
+  <figure class="diagram">
+    <!-- image: patterns/four-wrapper-patterns-an-adapter-changes.svg -->
+  </figure>
+<pre><code>// Adapter: their shape in, your shape out, in exactly one place
+const toUser = dto =&gt; ({
+  id: String(dto.user_id),
+  name: `${dto.first_name} ${dto.last_name}`.trim(),
+  joined: new Date(dto.created_at),
+});
+
+// Facade: one simple door; callers know nothing about tokens, retries or DTOs
+const api = { users: { get: async id =&gt; toUser(await getJson(`/users/${id}`)) } };
+
+// Decorator: same signature as the original, plus a cache
+const memoize = fn =&gt; {
+  const cache = new Map();
+  return key =&gt; {
+    if (!cache.has(key)) cache.set(key, fn(key));
+    return cache.get(key);
+  };
+};
+const getCountry = memoize(code =&gt; api.countries.get(code));
+
+// Proxy: same object, but writes are stopped
+const readOnly = target =&gt; new Proxy(target, {
+  set(_, key) { throw new TypeError(`${String(key)} is read-only`); },
+});
+readOnly({ role: 'admin' }).role = 'user';    // TypeError: role is read-only</code></pre>
+
+  <h3>Command: undo and redo</h3>
+  <p>Each action becomes an object that knows how to do and undo itself. This is the pattern behind editors, and a common live-coding task.</p>
+<pre><code>class History {
+  #done = []; #undone = [];
+  run(command) { command.execute(); this.#done.push(command); this.#undone = []; }   // a new action clears redo
+  undo() { const c = this.#done.pop();   if (c) { c.undo();    this.#undone.push(c); } }
+  redo() { const c = this.#undone.pop(); if (c) { c.execute(); this.#done.push(c); } }
+}
+
+const moveNode = (node, to) =&gt; {
+  const from = node.x;                        // remember what is needed to go back
+  return { execute() { node.x = to; }, undo() { node.x = from; } };
+};
+
+const node = { x: 0 }, history = new History();
+history.run(moveNode(node, 50));              // x: 50
+history.run(moveNode(node, 90));              // x: 90
+history.undo();                               // x: 50
+history.redo();                               // x: 90</code></pre>
+
+  <h3>State: only legal moves</h3>
+  <p>Instead of several booleans that can contradict each other, write down the states and which event leads where. Everything not in the table is ignored.</p>
+<pre><code>const transitions = {
+  idle:    { SUBMIT: 'sending' },
+  sending: { OK: 'sent', FAIL: 'failed' },
+  failed:  { SUBMIT: 'sending' },
+  sent:    {},
+};
+const next = (state, event) =&gt; transitions[state][event] ?? state;
+
+next('idle', 'SUBMIT');      // 'sending'
+next('sending', 'SUBMIT');   // 'sending': a double click can't send the form twice</code></pre>
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Adapter, Facade, Decorator and Proxy: what's the difference?</summary><div class="ans">
+    <p>An adapter changes an interface so two things fit together: a backend DTO becomes my UI model. A facade gives one simple interface over several parts: <code>api.users.get()</code> hides fetch, auth and retries. A decorator keeps the same interface and adds behavior: a memoized function, <code>withAuth(Page)</code>. A proxy keeps the same interface and decides whether or when the real object is used: lazy loading, validation, reactivity in Vue.</p></div></details>
+  <details class="qa"><summary>Strategy or State?</summary><div class="ans">
+    <p>The code can look the same; the difference is who chooses. With Strategy the caller picks one algorithm, and the options know nothing about each other: sort by price or by date. With State the object moves between its own states, and each state decides which moves are legal: a form that is sending can't be submitted again.</p></div></details>
+  <details class="qa"><summary>Which patterns have you used in a real project?</summary><div class="ans">
+    <p>Pick two or three and tell each as problem → pattern → result. For example: "The backend renamed fields twice, so I put an adapter between the API and the components; the next rename touched one file." Or: "The process editor needed undo, so every change became a command." Naming ten patterns without a story is weaker than one you can defend.</p></div></details>
+  <details class="qa"><summary>What's wrong with Singleton?</summary><div class="ans">
+    <p>It is hidden global state: any code can use it, the dependency isn't visible in the signature, and tests affect each other. On a server it is worse: one instance is shared by all users, so a store created at module level can leak one user's data into another user's page. Use it for things without user state (a logger, config), and pass the rest in as a parameter or through context.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=tv-_1er1mWI" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>10 Design Patterns Explained in 10 Minutes<small>Fireship · JS/TS examples</small></span></a>
+    <a href="https://www.youtube.com/watch?v=0X1Ns2NRfks" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Dependency Injection basics<small>Fun Fun Function</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=react+design+patterns+compound+components" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="patterns"></div>
+</section>

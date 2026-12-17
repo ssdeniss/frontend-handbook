@@ -1,0 +1,694 @@
+<section class="topic" id="js" data-title="JavaScript core" data-group="Language">
+  <div class="topic-head">
+    <div><h2>JavaScript core</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="js-loop">Event loop, microtasks and macrotasks</label>
+    <label class="check"><input type="checkbox" id="js-scope">Scope, hoisting, closures, TDZ</label>
+    <label class="check"><input type="checkbox" id="js-this"><span><code>this</code>, call/apply/bind, arrow functions</span></label>
+    <label class="check"><input type="checkbox" id="js-proto">Prototypes, classes and inheritance</label>
+    <label class="check"><input type="checkbox" id="js-func">Functions: higher-order, currying, composition, pure</label>
+    <label class="check"><input type="checkbox" id="js-ref">Values vs references, mutation, equality</label>
+    <label class="check"><input type="checkbox" id="js-async">Promises, async/await, errors, AbortController</label>
+    <label class="check"><input type="checkbox" id="js-errors">Error handling: custom errors, cause, unhandled rejections</label>
+    <label class="check"><input type="checkbox" id="js-quiz">Output quiz: 12 out of 12 without running the code</label>
+    <label class="check"><input type="checkbox" id="js-poly">Write: debounce, throttle, Promise.all, deepClone, curry</label>
+    <label class="check"><input type="checkbox" id="js-poly2">Write: bind, deepEqual, EventEmitter, memoize, reduce, promisify</label>
+    <label class="check"><input type="checkbox" id="js-misc">== vs ===, immutability, memory leaks, WeakMap, modules</label>
+  </div>
+
+  <nav class="subnav" aria-label="JavaScript core sections">
+    <a href="#jsc-loop">Event loop</a><a href="#jsc-scope">Scope &amp; closures</a><a href="#jsc-this">this</a><a href="#jsc-proto">Prototypes</a><a href="#jsc-func">Functions</a><a href="#jsc-values">Values</a><a href="#jsc-errors">Errors</a><a href="#jsc-quiz">Output quiz</a><a href="#jsc-write">Write it yourself</a><a href="#jsc-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Order of execution: synchronous code, then all microtasks (promises), then one task (a timer, an event).</li>
+    <li>A closure keeps variables, not their values at that moment.</li>
+    <li><code>this</code> depends on the call: <code>new</code>, then bind/call/apply, then the object before the dot, then undefined. Arrow functions take it from outside.</li>
+    <li>Objects are compared by reference, and spread copies only the top level.</li>
+    <li><code>Promise.all</code> fails on the first error, <code>allSettled</code> never rejects, <code>any</code> needs one success.</li>
+    <li>Debounce waits for a pause; throttle runs at most once per interval.</li>
+  </ul>
+  </div>
+
+  <!-- ===== EVENT LOOP ===== -->
+  <h3 class="principle" id="jsc-loop"><span class="badge b-s">1</span>The event loop</h3>
+  <figure class="diagram">
+    <!-- image: js/event-loop-call-stack-runs-then.svg -->
+    <figcaption>One macrotask per loop, but every microtask, so a never-ending promise chain freezes rendering.</figcaption>
+  </figure>
+
+  <h3>Trace it step by step</h3>
+<pre><code>console.log('A');
+setTimeout(() =&gt; console.log('B'), 0);
+Promise.resolve().then(() =&gt; console.log('C')).then(() =&gt; console.log('D'));
+(async () =&gt; { console.log('E'); await null; console.log('F'); })();
+console.log('G');</code></pre>
+  <table>
+    <thead><tr><th>Step</th><th>Call stack runs</th><th>Microtask queue after</th><th>Macrotask queue after</th><th>Printed</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td><code>log('A')</code></td><td>—</td><td>—</td><td>A</td></tr>
+      <tr><td>2</td><td><code>setTimeout</code> registers the timer</td><td>—</td><td>B</td><td></td></tr>
+      <tr><td>3</td><td><code>.then(C)</code> on a resolved promise</td><td>C</td><td>B</td><td></td></tr>
+      <tr><td>4</td><td>async function runs until <code>await</code></td><td>C, F</td><td>B</td><td>E</td></tr>
+      <tr><td>5</td><td><code>log('G')</code>, the stack is now empty</td><td>C, F</td><td>B</td><td>G</td></tr>
+      <tr><td>6</td><td>drain microtasks: C (which queues D), F, D</td><td>—</td><td>B</td><td>C F D</td></tr>
+      <tr><td>7</td><td>one macrotask: the timer</td><td>—</td><td>—</td><td>B</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Result: <code>A E G C F D B</code>. Everything after an <code>await</code> is a microtask continuation, exactly like a <code>.then</code>.</p>
+
+  <h3>async/await is promises underneath</h3>
+  <div class="compare">
+    <div><span class="label good">What you write</span>
+<pre><code>async function load(id) {
+  const user = await getUser(id);
+  const orders = await getOrders(user.id);
+  return orders.length;
+}</code></pre></div>
+    <div><span class="label good">Roughly what runs</span>
+<pre><code>function load(id) {
+  return getUser(id)
+    .then(user =&gt; getOrders(user.id))
+    .then(orders =&gt; orders.length);
+}
+// an async function ALWAYS returns a promise;
+// a throw inside becomes a rejection</code></pre></div>
+  </div>
+
+  <h3>Promises: states and chaining</h3>
+  <figure class="diagram">
+    <!-- image: js/promise-states-pending-settles-once-into.svg -->
+  </figure>
+<pre><code>const wait = (ms: number) =&gt; new Promise&lt;void&gt;(resolve =&gt; setTimeout(resolve, ms));
+
+fetchUser(1)
+  .then(user =&gt; fetchOrders(user.id))   // returning a promise flattens the chain
+  .then(orders =&gt; render(orders))
+  .catch(showError)                     // catches errors from ANY step above
+  .finally(hideSpinner);
+
+// .then callbacks always run asynchronously (as microtasks), even for already-resolved promises
+Promise.resolve(1).then(console.log); console.log(2);   // 2, then 1</code></pre>
+
+  <h3>Rendering, long tasks and starvation</h3>
+<pre><code>// requestAnimationFrame: runs right before the next paint, ideal for visual updates
+function animate(el, x = 0) {
+  el.style.transform = `translateX(${x}px)`;
+  if (x &lt; 300) requestAnimationFrame(() =&gt; animate(el, x + 4));
+}
+
+// A long task (&gt; 50 ms) blocks clicks and paints. Split heavy work and yield between chunks.
+async function processAll(items, handle) {
+  for (let i = 0; i &lt; items.length; i++) {
+    handle(items[i]);
+    if (i % 500 === 0) await yieldToMain();        // let the browser paint and handle input
+  }
+}
+const yieldToMain = () =&gt;
+  globalThis.scheduler?.yield?.() ?? new Promise(r =&gt; setTimeout(r, 0));
+
+// Starvation: microtasks that keep queueing microtasks never let the page render
+function spin() { Promise.resolve().then(spin); }   // ✗ the tab freezes
+function poll() { setTimeout(poll, 0); }            // ✓ the page still renders between runs</code></pre>
+  <table>
+    <thead><tr><th>Scheduling API</th><th>Queue</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>Promise.then</code>, <code>await</code>, <code>queueMicrotask</code></td><td>microtask</td><td>continuations; runs before the next render</td></tr>
+      <tr><td><code>setTimeout</code>, <code>setInterval</code>, <code>MessageChannel</code></td><td>macrotask</td><td>deferring work; minimum ~4 ms after 5 nested timers</td></tr>
+      <tr><td><code>requestAnimationFrame</code></td><td>before paint</td><td>animations, reading/writing layout once per frame</td></tr>
+      <tr><td><code>requestIdleCallback</code></td><td>when idle</td><td>analytics, prefetching, low-priority work</td></tr>
+      <tr><td><code>scheduler.postTask</code> / <code>scheduler.yield</code></td><td>prioritized tasks</td><td>splitting long tasks (check browser support)</td></tr>
+      <tr><td>Node: <code>process.nextTick</code>, <code>setImmediate</code></td><td>before promises / after I/O</td><td>Node-only; <code>nextTick</code> runs even before promise microtasks</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== SCOPE ===== -->
+  <h3 class="principle" id="jsc-scope"><span class="badge b-o">2</span>Scope, hoisting and closures</h3>
+  <figure class="diagram">
+    <!-- image: js/scope-chain-block-scope-inside-function.svg -->
+    <figcaption>Scope is lexical: decided by where code is <em>written</em>, not where it's called. <code>let</code>/<code>const</code> are block-scoped, <code>var</code> is function-scoped.</figcaption>
+  </figure>
+  <table>
+    <thead><tr><th>Declaration</th><th>Scope</th><th>Hoisted?</th><th>Before the line</th><th>Re-assign</th></tr></thead>
+    <tbody>
+      <tr><td><code>var</code></td><td>function</td><td>yes, as <code>undefined</code></td><td><code>undefined</code></td><td>yes</td></tr>
+      <tr><td><code>let</code></td><td>block</td><td>yes, but uninitialized</td><td>ReferenceError (TDZ)</td><td>yes</td></tr>
+      <tr><td><code>const</code></td><td>block</td><td>yes, but uninitialized</td><td>ReferenceError (TDZ)</td><td>no (the object inside can still change)</td></tr>
+      <tr><td><code>function f() {}</code></td><td>function/block</td><td>fully, with its body</td><td>callable</td><td>yes</td></tr>
+      <tr><td><code>class C {}</code></td><td>block</td><td>yes, but uninitialized</td><td>ReferenceError (TDZ)</td><td>—</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Closures in depth</h3>
+  <figure class="diagram">
+    <!-- image: js/closure-the-returned-increment-function-keeps.svg -->
+  </figure>
+<pre><code>function createCounter() {
+  let count = 0;                          // private: nothing outside can touch it
+  return {
+    increment: () =&gt; ++count,
+    reset: () =&gt; { count = 0; },
+  };
+}
+const a = createCounter(), b = createCounter();
+a.increment(); a.increment(); b.increment();   // a: 2, b: 1 (each call creates a new scope)
+
+// Practical uses: once(), memoize(), debounce, module pattern, event handlers that remember data
+const once = &lt;T extends (...a: any[]) =&gt; any&gt;(fn: T) =&gt; {
+  let done = false, result: ReturnType&lt;T&gt;;
+  return (...args: Parameters&lt;T&gt;) =&gt; (done ? result : (done = true, result = fn(...args)));
+};
+
+const memoize = (fn: (n: number) =&gt; number) =&gt; {
+  const cache = new Map&lt;number, number&gt;();
+  return (n: number) =&gt; cache.get(n) ?? (cache.set(n, fn(n)), cache.get(n)!);
+};
+
+// Pitfalls: stale values in React hooks, and memory held by closures that outlive their use</code></pre>
+
+<pre><code>// Closures in loops: the classic fix before let existed
+for (var i = 0; i &lt; 3; i++) {
+  ((j) =&gt; setTimeout(() =&gt; console.log(j)))(i);   // IIFE captures a copy: 0 1 2
+}
+
+// Module pattern: closure-based privacy (before ES modules and #private fields)
+const cart = (() =&gt; {
+  const items = [];                                  // private
+  return { add: item =&gt; items.push(item), count: () =&gt; items.length };
+})();
+
+// Today the same privacy with a class
+class Cart {
+  #items = [];                                       // truly private, enforced by the engine
+  add(item) { this.#items.push(item); }
+  get count() { return this.#items.length; }
+}</code></pre>
+  <div class="smells">
+    <div><b>Remember</b>
+      <ul>
+        <li>A closure captures the <em>variable</em>, not its value at that moment</li>
+        <li>Each function call creates a new scope, so each closure gets its own copy</li>
+        <li>Closures keep their whole outer scope alive: watch memory in long-lived handlers</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"Closures are created only when you return a function." No: <em>every</em> function closes over its scope. Returning it just makes the effect visible.</p></div>
+  </div>
+
+  <!-- ===== THIS ===== -->
+  <h3 class="principle" id="jsc-this"><span class="badge b-l">3</span><code>this</code></h3>
+  <p><code>this</code> is decided at <strong>call time</strong> by how the function is called. Check these rules from top to bottom:</p>
+  <table>
+    <thead><tr><th>#</th><th>Call</th><th><code>this</code> is</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>arrow function</td><td>whatever <code>this</code> was where it was defined (rules below don't apply)</td><td><code>() =&gt; this.name</code></td></tr>
+      <tr><td>1</td><td><code>new Fn()</code></td><td>the new object</td><td><code>new User('Ana')</code></td></tr>
+      <tr><td>2</td><td><code>call</code> / <code>apply</code> / <code>bind</code></td><td>the first argument</td><td><code>greet.call(admin)</code></td></tr>
+      <tr><td>3</td><td>method call <code>obj.fn()</code></td><td>the object before the dot</td><td><code>user.greet()</code></td></tr>
+      <tr><td>4</td><td>plain call <code>fn()</code></td><td><code>undefined</code> in strict mode and modules; <code>globalThis</code> in sloppy scripts</td><td><code>const g = user.greet; g()</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>class Timer {
+  seconds = 0;
+  start() {
+    setInterval(function () { this.seconds++; }, 1000);   // ✗ plain call: this is undefined → TypeError
+    setInterval(() =&gt; { this.seconds++; }, 1000);        // ✓ arrow takes this from start()
+  }
+}
+
+class Button {
+  label = 'Save';
+  handleClick() { console.log(this.label); }
+  handleClickArrow = () =&gt; console.log(this.label);    // class-field arrow: bound per instance
+}
+const b = new Button();
+el.addEventListener('click', b.handleClick);            // ✗ this is the element, not b
+el.addEventListener('click', b.handleClick.bind(b));    // ✓
+el.addEventListener('click', b.handleClickArrow);       // ✓
+
+// call vs apply vs bind
+function intro(greeting, punct) { return `${greeting}, I'm ${this.name}${punct}`; }
+intro.call({ name: 'Ana' }, 'Hi', '!');        // arguments one by one
+intro.apply({ name: 'Ana' }, ['Hi', '!']);     // arguments as an array
+const bound = intro.bind({ name: 'Ana' }, 'Hi'); bound('?');   // returns a new function, can preset args</code></pre>
+  <div class="smells">
+    <div><b>Remember</b>
+      <ul>
+        <li>Arrow functions can't be used with <code>new</code> and ignore <code>call</code>/<code>bind</code> for <code>this</code></li>
+        <li>Don't use arrows as object methods that need the object (<code>this</code> would be the outer scope)</li>
+        <li>A bound function can't be re-bound</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"<code>this</code> refers to the function itself" or "to where the function is defined". Both wrong for regular functions: it's the call site. Only arrows use the definition site.</p></div>
+  </div>
+
+  <!-- ===== PROTOTYPES ===== -->
+  <h3 class="principle" id="jsc-proto"><span class="badge b-i">4</span>Prototypes and classes</h3>
+  <figure class="diagram">
+    <!-- image: js/prototype-chain-rex-object-links-to.svg -->
+  </figure>
+  <div class="compare">
+    <div><span class="label good">class syntax</span>
+<pre><code>class Animal {
+  constructor(name) { this.name = name; }
+  eat() { return `${this.name} eats`; }
+}
+class Dog extends Animal {
+  bark() { return 'woof'; }
+}
+const rex = new Dog('Rex');</code></pre></div>
+    <div><span class="label good">What it does underneath</span>
+<pre><code>function Animal(name) { this.name = name; }
+Animal.prototype.eat = function () {
+  return `${this.name} eats`;
+};
+function Dog(name) { Animal.call(this, name); }
+Object.setPrototypeOf(Dog.prototype, Animal.prototype);
+Dog.prototype.bark = function () { return 'woof'; };
+const rex = new Dog('Rex');</code></pre></div>
+  </div>
+<pre><code>// What new does, in four steps
+function myNew(Ctor, ...args) {
+  const obj = Object.create(Ctor.prototype);       // 1. new object linked to the prototype
+  const result = Ctor.apply(obj, args);            // 2. run the constructor with this = obj
+  return result !== null &amp;&amp; typeof result === 'object' ? result : obj;   // 3–4. return it
+}
+
+// instanceof walks the chain
+rex instanceof Animal;                              // true: Animal.prototype is in rex's chain
+Object.hasOwn(rex, 'name');                         // true: own property
+Object.hasOwn(rex, 'eat');                          // false: inherited
+const bare = Object.create(null);                   // no prototype: a safe dictionary</code></pre>
+  <div class="smells">
+    <div><b>Remember</b>
+      <ul>
+        <li>Methods live once on the prototype and are shared; data lives on each instance</li>
+        <li><code>Fn.prototype</code> is the object instances link to; <code>obj.__proto__</code> is the link itself</li>
+        <li>Never extend built-in prototypes (<code>Array.prototype.x = …</code>) in app code</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"JavaScript classes work like Java classes." They're syntax over prototypes: methods are looked up at runtime through the chain, and changing a prototype affects existing instances.</p></div>
+  </div>
+
+  <!-- ===== FUNCTIONS ===== -->
+  <h3 class="principle" id="jsc-func"><span class="badge b-d">5</span>Functions as values</h3>
+<pre><code>// Higher-order functions: take or return functions
+const withLogging = fn =&gt; (...args) =&gt; { console.time(fn.name); try { return fn(...args); } finally { console.timeEnd(fn.name); } };
+
+// Pure function: same input → same output, no side effects. Easy to test, cache and reason about.
+const total = items =&gt; items.reduce((sum, i) =&gt; sum + i.price * i.qty, 0);   // ✓ pure
+let discount = 0.1;
+const totalWithDiscount = items =&gt; total(items) * (1 - discount);           // ✗ depends on outer state
+
+// Currying and partial application
+const formatPrice = currency =&gt; amount =&gt; new Intl.NumberFormat('en', { style: 'currency', currency }).format(amount);
+const toEur = formatPrice('EUR');      // reuse a preset argument
+toEur(12.5);                            // "€12.50"
+
+// Composition: build behavior from small functions
+const pipe = (...fns) =&gt; x =&gt; fns.reduce((acc, fn) =&gt; fn(acc), x);
+const slugify = pipe(s =&gt; s.trim(), s =&gt; s.toLowerCase(), s =&gt; s.replace(/[^a-z0-9]+/g, '-'));
+slugify('  Hello World! ');             // "hello-world-"
+
+// Function declarations vs expressions vs arrows
+function declared() {}                  // hoisted, has its own this and arguments
+const expressed = function () {};       // not hoisted (TDZ / undefined)
+const arrow = () =&gt; {};                 // no own this, arguments, prototype; can't be called with new
+
+// Default and rest parameters, and the arguments object
+function sum(first = 0, ...rest) { return rest.reduce((a, b) =&gt; a + b, first); }
+sum.length;                             // 0: parameters before the first default</code></pre>
+
+  <!-- ===== VALUES ===== -->
+  <h3 class="principle" id="jsc-values"><span class="badge b-s">6</span>Values, references and equality</h3>
+  <h3>Data types in JavaScript</h3>
+  <table>
+    <thead><tr><th>Type</th><th><code>typeof</code></th><th>Example</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>string</td><td><code>'string'</code></td><td><code>'hi'</code>, <code>`${x}`</code></td><td>immutable</td></tr>
+      <tr><td>number</td><td><code>'number'</code></td><td><code>42</code>, <code>3.14</code>, <code>NaN</code>, <code>Infinity</code></td><td>64-bit float; safe integers up to 2<sup>53</sup>−1</td></tr>
+      <tr><td>bigint</td><td><code>'bigint'</code></td><td><code>9007199254740993n</code></td><td>arbitrary precision; can't mix with number</td></tr>
+      <tr><td>boolean</td><td><code>'boolean'</code></td><td><code>true</code></td><td>falsy values: <code>false 0 -0 0n '' null undefined NaN</code></td></tr>
+      <tr><td>undefined</td><td><code>'undefined'</code></td><td>missing value</td><td>"not assigned yet"</td></tr>
+      <tr><td>null</td><td><code>'object'</code> (bug)</td><td><code>null</code></td><td>"intentionally empty"; check with <code>=== null</code></td></tr>
+      <tr><td>symbol</td><td><code>'symbol'</code></td><td><code>Symbol('id')</code></td><td>unique keys, <code>Symbol.iterator</code></td></tr>
+      <tr><td>object</td><td><code>'object'</code> / <code>'function'</code></td><td><code>{}</code>, <code>[]</code>, <code>new Map()</code>, functions, dates</td><td>passed as a reference; <code>Array.isArray</code> to detect arrays</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">The first seven are primitives: compared and copied by value. Everything else is an object.</p>
+  <figure class="diagram">
+    <!-- image: js/primitives-are-copied-by-value-objects.svg -->
+  </figure>
+<pre><code>// Functions receive a copy of the reference: mutating works, re-assigning doesn't leak out
+function rename(user) { user.name = 'Bo'; user = { name: 'Cy' }; }
+const u = { name: 'Ana' }; rename(u); u.name;    // 'Bo'
+
+// const freezes the binding, not the value. Object.freeze is shallow.
+const settings = Object.freeze({ theme: 'dark', tags: ['a'] });
+settings.theme = 'light';       // ignored (TypeError in strict mode)
+settings.tags.push('b');        // works: the inner array isn't frozen
+
+// Spread and Object.assign are shallow copies
+const copy = { ...state, user: { ...state.user, name: 'Bo' } };   // copy each level you change
+
+// Equality
+0.1 + 0.2 === 0.3;                     // false: floating point. Compare with Math.abs(a - b) &lt; Number.EPSILON
+NaN === NaN;                           // false. Use Number.isNaN(x) or Object.is(x, NaN)
+Object.is(0, -0);                      // false, while 0 === -0 is true
+[1, 2] === [1, 2];                     // false: different references
+null == undefined;                     // true, and == null is the one acceptable use of ==</code></pre>
+  <table>
+    <thead><tr><th>Mutates the array</th><th>Returns a new array instead</th></tr></thead>
+    <tbody>
+      <tr><td><code>push</code>, <code>pop</code>, <code>shift</code>, <code>unshift</code></td><td><code>[...arr, x]</code>, <code>arr.slice(1)</code></td></tr>
+      <tr><td><code>sort</code>, <code>reverse</code></td><td><code>toSorted</code>, <code>toReversed</code> (ES2023)</td></tr>
+      <tr><td><code>splice</code></td><td><code>toSpliced</code>, <code>filter</code></td></tr>
+      <tr><td><code>arr[i] = x</code></td><td><code>arr.with(i, x)</code></td></tr>
+      <tr><td><code>fill</code>, <code>copyWithin</code></td><td><code>map</code></td></tr>
+    </tbody>
+  </table>
+  <p class="hint">In React and Redux state, use the right-hand column: a mutated array keeps the same reference, so nothing re-renders.</p>
+
+  <!-- ===== ERRORS ===== -->
+  <h3 class="principle" id="jsc-errors"><span class="badge b-o">7</span>Error handling</h3>
+<pre><code>// Custom error classes carry meaning; cause keeps the original error
+class HttpError extends Error {
+  constructor(status, message, options) {
+    super(message, options);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+async function getJson(url) {
+  let res;
+  try { res = await fetch(url); }
+  catch (err) { throw new Error(`Network error for ${url}`, { cause: err }); }
+  if (!res.ok) throw new HttpError(res.status, `GET ${url} failed`);
+  return res.json();
+}
+try { await getJson('/api/me'); }
+catch (err) {
+  if (err instanceof HttpError &amp;&amp; err.status === 401) redirectToLogin();
+  else throw err;                         // don't swallow errors you can't handle
+}
+
+// try/catch only catches a promise you await
+try { fetchData(); } catch { }            // ✗ rejection escapes: becomes an unhandled rejection
+try { await fetchData(); } catch { }      // ✓
+
+// async callbacks in forEach aren't awaited and their errors aren't caught
+items.forEach(async item =&gt; await save(item));                 // ✗ fire and forget
+for (const item of items) await save(item);                     // ✓ one by one
+await Promise.all(items.map(save));                             // ✓ in parallel
+
+// finally always runs; a return inside finally overrides the try's return (avoid it)
+
+// Last line of defense: report, don't crash silently
+window.addEventListener('unhandledrejection', e =&gt; report(e.reason));
+window.addEventListener('error', e =&gt; report(e.error));</code></pre>
+  <table>
+    <thead><tr><th>Built-in error</th><th>Typical cause</th></tr></thead>
+    <tbody>
+      <tr><td><code>TypeError</code></td><td>calling something that isn't a function, reading a property of <code>undefined</code></td></tr>
+      <tr><td><code>ReferenceError</code></td><td>undeclared variable, or using <code>let</code>/<code>const</code> in the TDZ</td></tr>
+      <tr><td><code>SyntaxError</code></td><td>invalid code, or <code>JSON.parse</code> of invalid JSON</td></tr>
+      <tr><td><code>RangeError</code></td><td>too much recursion, invalid array length</td></tr>
+      <tr><td><code>AggregateError</code></td><td><code>Promise.any</code> when every promise rejects</td></tr>
+      <tr><td><code>DOMException</code> (<code>AbortError</code>)</td><td>an aborted <code>fetch</code>: usually ignore it, don't show it to the user</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== QUIZ ===== -->
+  <h3 class="principle" id="jsc-quiz"><span class="badge b-l">?</span>Output quiz</h3>
+  <p>Say the answer out loud before opening each one. All answers were checked by running the code (as an ES module unless noted).</p>
+  <details class="qa" data-quiz="code"><summary>1 · async function and a promise</summary><div class="ans">
+<pre><code>async function a() { console.log('a1'); await null; console.log('a2'); }
+console.log('s'); a();
+Promise.resolve().then(() =&gt; console.log('p'));
+console.log('e');</code></pre>
+    <p><strong><code>s a1 e a2 p</code></strong>. The async function runs synchronously until the first <code>await</code>. Its continuation (a2) was queued before p.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>2 · Timers and a microtask in between</summary><div class="ans">
+<pre><code>setTimeout(() =&gt; console.log('t1'));
+setTimeout(() =&gt; { console.log('t2'); Promise.resolve().then(() =&gt; console.log('p2')); });
+setTimeout(() =&gt; console.log('t3'));</code></pre>
+    <p><strong><code>t1 t2 p2 t3</code></strong>. After each macrotask, all microtasks drain before the next one.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>3 · The promise executor</summary><div class="ans">
+<pre><code>const p = new Promise(resolve =&gt; { console.log(1); resolve(); console.log(2); });
+p.then(() =&gt; console.log(3));
+console.log(4);</code></pre>
+    <p><strong><code>1 2 4 3</code></strong>. The executor runs synchronously; <code>resolve()</code> doesn't stop it.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>4 · A missing return</summary><div class="ans">
+<pre><code>Promise.resolve(1).then(x =&gt; { x + 1 }).then(x =&gt; console.log(x));</code></pre>
+    <p><strong><code>undefined</code></strong>. Braces make a function body; without <code>return</code> it returns <code>undefined</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>5 · catch, then, finally</summary><div class="ans">
+<pre><code>Promise.reject(new Error('a'))
+  .catch(e =&gt; e.message)
+  .then(v =&gt; console.log('then', v))
+  .finally(() =&gt; console.log('finally'));</code></pre>
+    <p><strong><code>then a</code>, then <code>finally</code></strong>. <code>catch</code> returns a value, so the chain is fulfilled again.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>6 · Hoisting (script, not module)</summary><div class="ans">
+<pre><code>var x = 1;
+function f() { console.log(x); var x = 2; }
+f();
+console.log(typeof g, typeof h);
+function g() {}
+var h = function () {};</code></pre>
+    <p><strong><code>undefined</code></strong>, then <strong><code>function undefined</code></strong>. The inner <code>var x</code> is hoisted to the top of <code>f</code> and shadows the outer one. Function declarations are hoisted with their body; function expressions in <code>var</code> are not.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>7 · Losing this</summary><div class="ans">
+<pre><code>const user = { name: 'Ana', greet() { return this.name; } };
+const greet = user.greet;
+greet();</code></pre>
+    <p><strong>TypeError</strong> (in a module or strict mode): <code>this</code> is <code>undefined</code> in a plain call. In a sloppy script it returns <code>window.name</code>, usually an empty string.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>8 · Arrow as an object method</summary><div class="ans">
+<pre><code>const obj = { name: 'A', arrow: () =&gt; this?.name, regular() { return this.name; } };
+console.log(obj.arrow(), obj.regular());</code></pre>
+    <p><strong><code>undefined A</code></strong>. The arrow takes <code>this</code> from the module's top level, which is <code>undefined</code>. Object literals don't create a scope for <code>this</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>9 · this inside timers</summary><div class="ans">
+<pre><code>const timer = {
+  start() {
+    setTimeout(function () { console.log(this === timer); });
+    setTimeout(() =&gt; console.log(this === timer));
+  },
+};
+timer.start();</code></pre>
+    <p><strong><code>false true</code></strong>. The regular function is called by the timer without an object; the arrow keeps <code>start</code>'s <code>this</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>10 · Spread is shallow</summary><div class="ans">
+<pre><code>const a = { list: [1] };
+const b = { ...a };
+b.list.push(2); b.x = 1;
+console.log(a.list, a.x);</code></pre>
+    <p><strong><code>[1, 2] undefined</code></strong>. The top-level object is new, but <code>list</code> is still the same array.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>11 · Changing a prototype</summary><div class="ans">
+<pre><code>function Dog() {}
+Dog.prototype.sound = 'woof';
+const d = new Dog();
+Dog.prototype.sound = 'wuf';
+console.log(d.sound);
+Dog.prototype = { sound: 'meow' };
+console.log(d.sound, new Dog().sound);</code></pre>
+    <p><strong><code>wuf</code></strong>, then <strong><code>wuf meow</code></strong>. Mutating the prototype object affects existing instances; replacing it only affects instances created afterwards, because <code>d</code> still links to the old object.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>12 · async forEach and default sort</summary><div class="ans">
+<pre><code>const seen = [];
+[30, 10].forEach(async ms =&gt; { await sleep(ms); seen.push(ms); });
+seen.push('done');
+// later: console.log(seen)
+console.log([10, 1, 2].sort());</code></pre>
+    <p><strong><code>['done', 10, 30]</code></strong> and <strong><code>[1, 10, 2]</code></strong>. <code>forEach</code> doesn't wait for async callbacks. <code>sort()</code> without a comparator compares strings.</p></div></details>
+
+  <!-- ===== WRITE IT ===== -->
+  <h3 class="principle" id="jsc-write"><span class="badge b-d">✎</span>Write it yourself</h3>
+  <p>The most common "implement this" tasks. Write each one in a blank file with a timer (10–15 min), then compare. All solutions are tested.</p>
+
+  <details class="qa ex"><summary>Polyfill <code>Function.prototype.bind</code></summary><div class="ans">
+    <p>Support a preset <code>this</code> and preset arguments.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>Function.prototype.myBind = function (ctx, ...preset) {
+  const fn = this;                               // the function bind was called on
+  return function (...args) {
+    return fn.apply(ctx, [...preset, ...args]);
+  };
+};
+// Follow-up: real bind also works with new (this is then the new object, not ctx).</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>curry(fn)</code> for any number of arguments</summary><div class="ans">
+    <p><code>add(1)(2)(3)</code>, <code>add(1, 2)(3)</code> and <code>add(1)(2, 3)</code> should all work.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function curry(fn) {
+  return function curried(...args) {
+    return args.length &gt;= fn.length
+      ? fn.apply(this, args)
+      : (...more) =&gt; curried.apply(this, [...args, ...more]);
+  };
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>deepClone</code> with Date, Map, Set and circular references</summary><div class="ans">
+    <p>Then say when you'd use <code>structuredClone</code> instead (almost always, unless you need functions, class prototypes or DOM nodes).</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function deepClone(value, seen = new WeakMap()) {
+  if (value === null || typeof value !== 'object') return value;
+  if (seen.has(value)) return seen.get(value);              // circular reference
+  if (value instanceof Date) return new Date(value);
+  if (value instanceof RegExp) return new RegExp(value.source, value.flags);
+  if (value instanceof Map) {
+    const m = new Map(); seen.set(value, m);
+    value.forEach((v, k) =&gt; m.set(deepClone(k, seen), deepClone(v, seen)));
+    return m;
+  }
+  if (value instanceof Set) {
+    const s = new Set(); seen.set(value, s);
+    value.forEach(v =&gt; s.add(deepClone(v, seen)));
+    return s;
+  }
+  const copy = Array.isArray(value) ? [] : Object.create(Object.getPrototypeOf(value));
+  seen.set(value, copy);
+  for (const key of Reflect.ownKeys(value)) copy[key] = deepClone(value[key], seen);
+  return copy;
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>deepEqual(a, b)</code></summary><div class="ans">
+    <p>Handle <code>NaN</code>, arrays vs objects, Dates and different key counts.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function deepEqual(a, b) {
+  if (Object.is(a, b)) return true;                         // also NaN === NaN
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;   // [] vs {}
+  if (a instanceof Date) return a.getTime() === b.getTime();
+  const keysA = Object.keys(a), keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) return false;
+  return keysA.every(k =&gt; Object.hasOwn(b, k) &amp;&amp; deepEqual(a[k], b[k]));
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>EventEmitter</code> with on, off, once, emit</summary><div class="ans">
+    <p><code>on</code> should return an unsubscribe function. A listener that removes itself during <code>emit</code> must not break the loop.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>class EventEmitter {
+  #listeners = new Map();
+  on(event, fn) {
+    if (!this.#listeners.has(event)) this.#listeners.set(event, new Set());
+    this.#listeners.get(event).add(fn);
+    return () =&gt; this.off(event, fn);
+  }
+  off(event, fn) { this.#listeners.get(event)?.delete(fn); }
+  once(event, fn) {
+    const off = this.on(event, (...args) =&gt; { off(); fn(...args); });
+    return off;
+  }
+  emit(event, ...args) {
+    for (const fn of [...(this.#listeners.get(event) ?? [])]) fn(...args);   // copy: safe if a listener unsubscribes
+  }
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>memoize</code> for functions with several arguments</summary><div class="ans">
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function memoize(fn, key = (...args) =&gt; JSON.stringify(args)) {
+  const cache = new Map();
+  return function (...args) {
+    const k = key(...args);
+    if (!cache.has(k)) cache.set(k, fn.apply(this, args));
+    return cache.get(k);
+  };
+}
+// Discuss: JSON keys fail for objects with the same content but different identity, functions,
+// and key order; the cache grows forever (add an LRU limit); only memoize pure functions.</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>pipe</code> and <code>compose</code></summary><div class="ans">
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const pipe = (...fns) =&gt; input =&gt; fns.reduce((acc, fn) =&gt; fn(acc), input);         // left to right
+const compose = (...fns) =&gt; input =&gt; fns.reduceRight((acc, fn) =&gt; fn(acc), input); // right to left
+pipe(x =&gt; x + 1, x =&gt; x * 2)(3);      // 8
+compose(x =&gt; x + 1, x =&gt; x * 2)(3);   // 7</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>Polyfill <code>Array.prototype.reduce</code></summary><div class="ans">
+    <p>Edge cases: no initial value, empty array, sparse arrays (<code>[, 5]</code>).</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>Array.prototype.myReduce = function (callback, ...initial) {
+  if (typeof callback !== 'function') throw new TypeError(callback + ' is not a function');
+  let i = 0, acc;
+  if (initial.length) acc = initial[0];                     // initial value may be undefined on purpose
+  else {
+    while (i &lt; this.length &amp;&amp; !(i in this)) i++;            // skip holes
+    if (i &gt;= this.length) throw new TypeError('Reduce of empty array with no initial value');
+    acc = this[i++];
+  }
+  for (; i &lt; this.length; i++) if (i in this) acc = callback(acc, this[i], i, this);
+  return acc;
+};</code></pre></details></div></details>
+
+  <details class="qa ex"><summary><code>promisify</code> a Node-style callback function</summary><div class="ans">
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const promisify = fn =&gt; (...args) =&gt;
+  new Promise((resolve, reject) =&gt;
+    fn(...args, (err, result) =&gt; (err ? reject(err) : resolve(result))));
+
+const readFileAsync = promisify(fs.readFile);
+const text = await readFileAsync('a.txt', 'utf8');</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>Implement <code>Promise.allSettled</code></summary><div class="ans">
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const allSettled = items =&gt;
+  Promise.all([...items].map(p =&gt; Promise.resolve(p).then(
+    value =&gt; ({ status: 'fulfilled', value }),
+    reason =&gt; ({ status: 'rejected', reason }),
+  )));
+// Turning every rejection into a value means Promise.all can never reject.</code></pre></details></div></details>
+
+  <div id="jsc-qa"></div>
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa" data-quiz="code"><summary>What's the output, and why?</summary><div class="ans">
+<pre><code>console.log(1);
+setTimeout(() =&gt; console.log(2));
+Promise.resolve().then(() =&gt; console.log(3));
+queueMicrotask(() =&gt; console.log(4));
+console.log(5);
+// 1 5 3 4 2</code></pre>
+    <p>Synchronous code runs first (1, 5). Then <strong>all</strong> microtasks drain in order (3, 4). Then one macrotask runs: the timer (2).</p></div></details>
+  <details class="qa"><summary>What is a closure? Give a practical use.</summary><div class="ans">
+    <p>A function keeps access to the scope it was created in, even after that scope has returned. Uses: private data, factories, memoization, debounce. Closures also cause "stale closure" bugs in React hooks.</p>
+<pre><code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 3 3 3
+for (let i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 0 1 2 (new binding each loop)</code></pre></div></details>
+  <details class="qa"><summary>How is <code>this</code> determined?</summary><div class="ans">
+    <p>By how the function is called, in this order of priority: <code>new</code> → explicit binding (<code>call</code>, <code>apply</code>, <code>bind</code>) → method call (<code>obj.fn()</code>) → default (<code>undefined</code> in strict mode, the global object otherwise). Arrow functions have no <code>this</code> of their own; they take it from the surrounding scope.</p></div></details>
+  <details class="qa"><summary>Write debounce and throttle.</summary><div class="ans">
+<pre><code>function debounce(fn, ms) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() =&gt; fn.apply(this, args), ms);
+  };
+}
+function throttle(fn, ms) {
+  let last = 0;
+  return function (...args) {
+    const now = Date.now();
+    if (now - last &gt;= ms) { last = now; fn.apply(this, args); }
+  };
+}</code></pre>
+    <p class="hint">Debounce: search-as-you-type (wait for a pause). Throttle: scroll and resize handlers (at most once per interval).</p></div></details>
+  <details class="qa"><summary>Implement <code>Promise.all</code>.</summary><div class="ans">
+<pre><code>function promiseAll(items) {
+  return new Promise((resolve, reject) =&gt; {
+    const results = [];
+    let done = 0;
+    if (items.length === 0) return resolve(results);
+    items.forEach((p, i) =&gt; Promise.resolve(p).then(value =&gt; {
+      results[i] = value;                        // keep the original order
+      if (++done === items.length) resolve(results);
+    }, reject));                                 // first rejection wins
+  });
+}</code></pre>
+    <p class="hint">Know the siblings: <code>allSettled</code> never rejects, <code>race</code> settles with the first to finish, <code>any</code> resolves with the first success.</p></div></details>
+  <details class="qa"><summary>What are common memory leaks in single-page apps?</summary><div class="ans">
+    <p>Event listeners, intervals and subscriptions that are never removed (a missing effect cleanup), detached DOM nodes that are still referenced, caches and global maps that only grow (use a WeakMap or an LRU), and closures holding large objects. Find them in DevTools → Memory by comparing heap snapshots.</p></div></details>
+
+  
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=8aGhZQkoFbQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What the heck is the event loop anyway?<small>Philip Roberts · JSConf EU · a classic</small></span></a>
+    <a href="https://www.youtube.com/watch?v=cCOL7MC4Pl0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>In The Loop<small>Jake Archibald · microtasks, rAF, rendering</small></span></a>
+    <a href="https://www.youtube.com/watch?v=vKJpN5FAeF4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Closures Explained in 100 Seconds<small>Interview-prep format</small></span></a>
+    <a href="https://www.youtube.com/watch?v=rpSRRB2VZ2A" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The "this" keyword<small>JavaScript In Depth</small></span></a>
+    <a href="https://www.youtube.com/watch?v=GhJTy5-X3kA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Understanding the JavaScript prototype chain<small>Lookup, Object.create, inheritance</small></span></a>
+    <a href="https://www.youtube.com/watch?v=ke_y6z0xRpk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Polyfill for bind<small>A classic interview task</small></span></a>
+    <a href="https://www.youtube.com/watch?v=wrv1MglHEcg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Polyfill for Promise.all<small>Step by step</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+interview+questions+senior" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="js"></div>
+</section>

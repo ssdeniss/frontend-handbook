@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 206" role="img" aria-label="The layout is static, the product is cached, the stock is fresh and streams in later">
+  <rect x="10" y="14" width="236" height="72" rx="8" class="d-grn"/><text x="128" y="46" text-anchor="middle" class="d-tb">Static</text><text x="128" y="64" text-anchor="middle" class="d-m">layout, built once</text>
+  <rect x="262" y="14" width="236" height="72" rx="8" class="d-acc"/><text x="380" y="46" text-anchor="middle" class="d-tb">Cached</text><text x="380" y="64" text-anchor="middle" class="d-m">product, for hours</text>
+  <rect x="514" y="14" width="236" height="72" rx="8" class="d-amb"/><text x="632" y="46" text-anchor="middle" class="d-tb">Fresh data</text><text x="632" y="64" text-anchor="middle" class="d-m">stock, on every request</text>
+  <line x1="128" y1="90" x2="200" y2="128" class="d-line" marker-end="url(#arr)"/>
+  <line x1="380" y1="90" x2="320" y2="128" class="d-line" marker-end="url(#arr)"/>
+  <line x1="632" y1="90" x2="632" y2="128" class="d-line" marker-end="url(#arr)"/>
+  <rect x="10" y="132" width="488" height="54" rx="8" class="d-box"/><text x="254" y="164" text-anchor="middle" class="d-tb">Arrives first: about 55 ms</text>
+  <rect x="514" y="132" width="236" height="54" rx="8" class="d-box"/><text x="632" y="164" text-anchor="middle" class="d-tb">Streams in: about 740 ms</text>
+</svg>

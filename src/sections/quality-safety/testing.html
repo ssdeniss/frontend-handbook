@@ -1,0 +1,131 @@
+<section class="topic" id="testing" data-title="Testing" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Testing</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="t-pyramid">Pyramid vs trophy; unit, integration, E2E</label>
+    <label class="check"><input type="checkbox" id="t-rtl">Testing Library philosophy, mocking with MSW</label>
+    <label class="check"><input type="checkbox" id="t-tdd">TDD, what to test, flaky tests</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Most value comes from integration tests: a real component, real clicks, a fake network (MSW).</li>
+    <li>Find elements by role and label, as a person does.</li>
+    <li><code>getBy</code>: must be there. <code>findBy</code>: will appear. <code>queryBy</code>: must not be there.</li>
+    <li>Mock the network, time and randomness, not your own components.</li>
+    <li>A flaky test is usually about timing or shared state. Never fix it with a sleep.</li>
+    <li>A few E2E tests for the paths that earn money.</li>
+  </ul>
+  </div>
+
+  <figure class="diagram">
+    <!-- image: testing/testing-trophy-static-at-the-base.svg -->
+    <figcaption>The testing trophy (Kent C. Dodds): integration tests give the best confidence for the cost.</figcaption>
+  </figure>
+
+  <h3>A component test</h3>
+<pre><code>test('shows an error when the email is invalid', async () =&gt; {
+  render(&lt;SignupForm /&gt;);
+  await userEvent.type(screen.getByLabelText(/email/i), 'nope');
+  await userEvent.click(screen.getByRole('button', { name: /sign up/i }));
+  expect(screen.getByRole('alert')).toHaveTextContent(/valid email/i);
+});
+// Query the way a user finds things: role, label, text. Not class names or test IDs.</code></pre>
+
+  <h3>Which query to use</h3>
+  <table>
+    <thead><tr><th>Query</th><th>If nothing is found</th><th>Use it when</th></tr></thead>
+    <tbody>
+      <tr><td><code>getBy…</code></td><td>throws at once</td><td>the element must already be there</td></tr>
+      <tr><td><code>findBy…</code></td><td>waits up to 1 second, then throws</td><td>it appears after loading</td></tr>
+      <tr><td><code>queryBy…</code></td><td>returns <code>null</code></td><td>you check that it is <em>not</em> there</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The network: MSW instead of mocking fetch</h3>
+  <p>MSW answers at the network level, so the test runs your real code: the fetch, the error check, the parsing. Changing fetch to axios doesn't break a single test.</p>
+<pre><code>import { http, HttpResponse } from 'msw';
+import { setupServer } from 'msw/node';
+
+const server = setupServer(http.get('/api/orders', () =&gt; HttpResponse.json([{ id: 1, title: 'Laptop' }])));
+beforeAll(() =&gt; server.listen({ onUnhandledRequest: 'error' }));   // a forgotten mock fails loudly
+afterEach(() =&gt; server.resetHandlers());
+afterAll(() =&gt; server.close());
+
+test('shows an error, then loads after "Try again"', async () =&gt; {
+  server.use(http.get('/api/orders', () =&gt; new HttpResponse(null, { status: 500 }), { once: true }));
+  render(&lt;Orders /&gt;);
+  await userEvent.click(await screen.findByRole('button', { name: /try again/i }));
+  expect(await screen.findByText('Laptop')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});</code></pre>
+
+  <h3>Hooks and timers</h3>
+<pre><code>test('gives the new value only after the delay', () =&gt; {
+  vi.useFakeTimers();
+  const { result, rerender } = renderHook(({ value }) =&gt; useDebounced(value, 300), { initialProps: { value: 'a' } });
+
+  rerender({ value: 'ab' });
+  expect(result.current).toBe('a');                 // not yet
+
+  act(() =&gt; vi.advanceTimersByTime(300));           // no real waiting
+  expect(result.current).toBe('ab');
+  vi.useRealTimers();
+});</code></pre>
+
+  <h3>Test what people see, not how it is built</h3>
+  <div class="compare">
+    <div><span class="label bad">Breaks on every refactoring</span>
+<pre><code>const { container } = render(&lt;Counter /&gt;);
+container.querySelector('.btn-primary').click();
+expect(useState).toHaveBeenCalled();
+expect(container.innerHTML).toMatchSnapshot();</code></pre></div>
+    <div><span class="label good">Breaks only when the user is affected</span>
+<pre><code>render(&lt;Counter /&gt;);
+await userEvent.click(
+  screen.getByRole('button', { name: 'Add one' }));
+expect(screen.getByText('Count: 1')).toBeInTheDocument();</code></pre></div>
+  </div>
+
+  <h3>TDD in four small steps</h3>
+<pre><code>// 1. Red: one failing test for the simplest case
+test('joins words with a dash', () =&gt; expect(slugify('Hello World')).toBe('hello-world'));
+
+// 2. Green: the simplest code that passes
+const slugify = text =&gt; text.toLowerCase().replaceAll(' ', '-');
+
+// 3. Red again: the next test shows a gap ('hi,-ana!')
+test('drops punctuation', () =&gt; expect(slugify('Hi, Ana!')).toBe('hi-ana'));
+
+// 4. Green, then refactor while the tests protect you
+const slugify = text =&gt; (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).join('-');</code></pre>
+
+  <h3>One E2E test for the path that earns money</h3>
+<pre><code>import { test, expect } from '@playwright/test';
+
+test('a customer can pay for an order', async ({ page }) =&gt; {
+  await page.goto('/cart');
+  await page.getByRole('button', { name: 'Checkout' }).click();
+  await page.getByLabel('Card number').fill('4242 4242 4242 4242');
+  await page.getByRole('button', { name: 'Pay' }).click();
+  await expect(page.getByRole('heading', { name: 'Thank you' })).toBeVisible();   // retries by itself, no sleep
+});</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What's your testing strategy for a frontend app?</summary><div class="ans">
+    <p>The testing trophy: static checks (TypeScript, ESLint) at the base; many integration tests (components and hooks rendered with Testing Library, network mocked with MSW); a few unit tests for pure logic; a handful of Playwright E2E tests for critical flows like login and checkout. Test behavior the user can see, not implementation details. Add visual regression tests for a design system.</p></div></details>
+  <details class="qa"><summary>How do you deal with flaky tests?</summary><div class="ans">
+    <p>Quarantine the test so it doesn't block the team, then find the cause: usually timing (use <code>findBy</code> or <code>waitFor</code> instead of sleeps), shared state between tests, real network calls, or dates and randomness (fake timers, seeded data). Never just add retries and move on.</p></div></details>
+  <details class="qa"><summary>What do you mock, and what do you never mock?</summary><div class="ans">
+    <p>I mock what I don't control or what isn't repeatable: the network (with MSW), time, randomness, payment widgets. I don't mock my own components, hooks or the store: then the test only proves that my mocks agree with each other. If something is hard to test without many mocks, the code usually has too many responsibilities.</p></div></details>
+  <details class="qa"><summary>Is 100% coverage a good goal?</summary><div class="ans">
+    <p>No. Coverage shows which lines ran, not whether anything was checked. It is useful to find code nobody tested, and the last 15% usually costs more than it protects. I look for risk: money, permissions, data loss and complex logic get careful tests; a static page gets none. A better rule for a team: every fixed bug leaves a test that would have caught it.</p></div></details>
+  <details class="qa"><summary>What is TDD, and do you use it?</summary><div class="ans">
+    <p>Write a failing test, make it pass with the simplest code, then clean up: red, green, refactor. It works best when the expected result is clear: pure functions, validation, parsing, and bug fixes, where the test reproduces the bug first. For a screen whose design is still changing I write tests after the first version. An honest answer about where it helped you is better than "always".</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=sVMv3H7x8ew" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React All-Day: Testing Library<small>Kent C. Dodds</small></span></a>
+    <a href="https://www.youtube.com/watch?v=kCR3JAR7CHE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Test-driven development with react-testing-library<small>Kent C. Dodds</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=testing+trophy+kent+c+dodds" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="testing"></div>
+</section>

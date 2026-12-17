@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="News feed architecture: the server renders the first page; the feed page reads posts from the query cache, the list renders post cards, the composer and likes write to the cache first and then call the API">
+  <rect x="10" y="60" width="130" height="64" rx="8" class="d-box"/><text x="75" y="88" text-anchor="middle" class="d-tb">Server</text><text x="75" y="106" text-anchor="middle" class="d-m">first page as HTML</text>
+  <line x1="144" y1="92" x2="176" y2="92" class="d-line" marker-end="url(#arr)"/>
+  <rect x="182" y="60" width="150" height="64" rx="8" class="d-vio"/><text x="257" y="88" text-anchor="middle" class="d-tb">API layer</text><text x="257" y="106" text-anchor="middle" class="d-m">cursor, retry, abort</text>
+  <line x1="336" y1="92" x2="368" y2="92" class="d-line" marker-end="url(#arr)"/>
+  <rect x="374" y="60" width="150" height="64" rx="8" class="d-grn"/><text x="449" y="88" text-anchor="middle" class="d-tb">Query cache</text><text x="449" y="106" text-anchor="middle" class="d-m">posts by id</text>
+  <line x1="528" y1="76" x2="580" y2="46" class="d-line" marker-end="url(#arr)"/>
+  <line x1="528" y1="108" x2="580" y2="142" class="d-line" marker-end="url(#arr)"/>
+  <rect x="586" y="14" width="164" height="60" rx="8" class="d-acc"/><text x="668" y="40" text-anchor="middle" class="d-tb">Feed list</text><text x="668" y="58" text-anchor="middle" class="d-m">only visible cards</text>
+  <rect x="586" y="116" width="164" height="60" rx="8" class="d-acc"/><text x="668" y="142" text-anchor="middle" class="d-tb">Composer, likes</text><text x="668" y="160" text-anchor="middle" class="d-m">optimistic</text>
+  <path d="M 668 178 V 196 H 449 V 130" class="d-dash" marker-end="url(#arr)"/>
+  <text x="556" y="190" text-anchor="middle" class="d-m">writes go to the cache first</text>
+</svg>

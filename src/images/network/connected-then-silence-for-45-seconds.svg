@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Connected, then silence for 45 seconds, then a random pause, then reconnect and ask for missed messages">
+  <rect x="10" y="34" width="160" height="66" rx="8" class="d-grn"/><text x="90" y="63" text-anchor="middle" class="d-tb">Connected</text><text x="90" y="81" text-anchor="middle" class="d-m">last id: 41</text>
+  <line x1="173" y1="67" x2="200" y2="67" class="d-line" marker-end="url(#arr)"/>
+  <rect x="204" y="34" width="160" height="66" rx="8" class="d-red"/><text x="284" y="63" text-anchor="middle" class="d-tb">45 s of silence</text><text x="284" y="81" text-anchor="middle" class="d-m">close it</text>
+  <line x1="367" y1="67" x2="394" y2="67" class="d-line" marker-end="url(#arr)"/>
+  <rect x="398" y="34" width="160" height="66" rx="8" class="d-amb"/><text x="478" y="63" text-anchor="middle" class="d-tb">Random pause</text><text x="478" y="81" text-anchor="middle" class="d-m">0.5 s → 30 s</text>
+  <line x1="561" y1="67" x2="588" y2="67" class="d-line" marker-end="url(#arr)"/>
+  <rect x="592" y="34" width="160" height="66" rx="8" class="d-acc"/><text x="672" y="63" text-anchor="middle" class="d-tb">Reconnect</text><text x="672" y="81" text-anchor="middle" class="d-m">?after=41</text>
+  <text x="380" y="132" text-anchor="middle" class="d-m">the server sends 42, 43… and nothing is lost</text>
+</svg>

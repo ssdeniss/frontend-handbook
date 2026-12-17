@@ -1,0 +1,14 @@
+<svg viewBox="0 0 760 190" role="img" aria-label="Four wrapper patterns: an adapter changes the interface, a facade puts one simple interface over several parts, a decorator keeps the interface and adds behavior, a proxy keeps the interface and controls access">
+  <rect x="10" y="20" width="175" height="64" rx="8" class="d-acc"/><text x="97" y="48" text-anchor="middle" class="d-tb">Adapter</text><text x="97" y="66" text-anchor="middle" class="d-m">changes the shape</text>
+  <rect x="200" y="20" width="175" height="64" rx="8" class="d-grn"/><text x="287" y="48" text-anchor="middle" class="d-tb">Facade</text><text x="287" y="66" text-anchor="middle" class="d-m">simplifies many parts</text>
+  <rect x="390" y="20" width="175" height="64" rx="8" class="d-vio"/><text x="477" y="48" text-anchor="middle" class="d-tb">Decorator</text><text x="477" y="66" text-anchor="middle" class="d-m">adds behavior</text>
+  <rect x="580" y="20" width="170" height="64" rx="8" class="d-amb"/><text x="665" y="48" text-anchor="middle" class="d-tb">Proxy</text><text x="665" y="66" text-anchor="middle" class="d-m">controls access</text>
+  <line x1="97" y1="88" x2="97" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <line x1="287" y1="88" x2="287" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <line x1="477" y1="88" x2="477" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <line x1="665" y1="88" x2="665" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <rect x="10" y="118" width="175" height="52" rx="8" class="d-box"/><text x="97" y="149" text-anchor="middle" class="d-tb">DTO → User</text>
+  <rect x="200" y="118" width="175" height="52" rx="8" class="d-box"/><text x="287" y="149" text-anchor="middle" class="d-tb">fetch + auth + retry</text>
+  <rect x="390" y="118" width="175" height="52" rx="8" class="d-box"/><text x="477" y="149" text-anchor="middle" class="d-tb">same function</text>
+  <rect x="580" y="118" width="170" height="52" rx="8" class="d-box"/><text x="665" y="149" text-anchor="middle" class="d-tb">same object</text>
+</svg>

@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="Virtual DOM update cycle: state changes, components render a new virtual tree, it is diffed against the previous tree, and only the differences are committed to the real DOM">
+  <rect x="20" y="40" width="140" height="70" rx="10" class="d-amb"/><text x="90" y="70" text-anchor="middle" class="d-tb">State change</text><text x="90" y="92" text-anchor="middle" class="d-m">setState, props</text>
+  <rect x="200" y="40" width="160" height="70" rx="10" class="d-acc"/><text x="280" y="70" text-anchor="middle" class="d-tb">Render</text><text x="280" y="92" text-anchor="middle" class="d-m">new virtual tree</text>
+  <rect x="400" y="40" width="160" height="70" rx="10" class="d-vio"/><text x="480" y="70" text-anchor="middle" class="d-tb">Diff</text><text x="480" y="92" text-anchor="middle" class="d-m">old tree vs new tree</text>
+  <rect x="600" y="40" width="140" height="70" rx="10" class="d-grn"/><text x="670" y="70" text-anchor="middle" class="d-tb">Commit</text><text x="670" y="92" text-anchor="middle" class="d-m">patch real DOM</text>
+  <line x1="160" y1="75" x2="198" y2="75" class="d-line" marker-end="url(#arr)"/>
+  <line x1="360" y1="75" x2="398" y2="75" class="d-line" marker-end="url(#arr)"/>
+  <line x1="560" y1="75" x2="598" y2="75" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="150" text-anchor="middle" class="d-m">render + diff = "reconciliation" (pure, in memory) · commit = the only step that touches the DOM</text>
+</svg>

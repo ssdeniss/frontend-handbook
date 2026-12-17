@@ -1,0 +1,136 @@
+<section class="topic" id="ts" data-title="TypeScript" data-group="Language">
+  <div class="topic-head">
+    <div><h2>TypeScript</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ts-basics"><span><code>type</code> vs <code>interface</code>; <code>unknown</code>, <code>any</code>, <code>never</code></span></label>
+    <label class="check"><input type="checkbox" id="ts-generics">Generics and constraints</label>
+    <label class="check"><input type="checkbox" id="ts-util"><span>Utility, mapped and conditional types; <code>infer</code></span></label>
+    <label class="check"><input type="checkbox" id="ts-narrow">Narrowing, discriminated unions, exhaustiveness</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Types disappear at runtime: validate outside data at the border, for example with zod.</li>
+    <li><code>unknown</code> must be narrowed before use; <code>any</code> switches checking off.</li>
+    <li>A discriminated union makes impossible states impossible: one <code>status</code> field decides which data exists.</li>
+    <li><code>never</code> in the default branch turns a forgotten case into a compile error.</li>
+    <li>A generic keeps the link between input and output types; <code>extends</code> limits it.</li>
+    <li><code>interface</code> can be merged and extended; <code>type</code> also does unions and mapped types.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>TypeScript 7.0. The compiler is rewritten in Go, and full builds are about 8–12 times faster. <code>strict</code> is on by default. There is no API for other tools until 7.1, so typescript-eslint, Vue and Svelte still use 6.0 next to it. <a href="https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/" target="_blank" rel="noopener">TypeScript blog</a></p></div>
+
+  <h3>Discriminated unions: model states that can't contradict each other</h3>
+  <div class="compare">
+    <div><span class="label bad">Impossible states are possible</span>
+<pre><code>type State = {
+  loading: boolean;
+  data?: User[];
+  error?: Error;
+};
+// { loading: true, error: e, data: [...] }
+// compiles fine, and is nonsense</code></pre></div>
+    <div><span class="label good">Only valid states exist</span>
+<pre><code>type State =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; data: User[] }
+  | { status: 'error'; error: Error };</code></pre></div>
+  </div>
+<pre><code>function render(s: State) {
+  switch (s.status) {
+    case 'idle':    return null;
+    case 'loading': return 'Loading…';
+    case 'success': return s.data.length;       // narrowed: data exists here
+    case 'error':   return s.error.message;
+    default: { const _exhaustive: never = s; return _exhaustive; }   // compile error if a case is missing
+  }
+}</code></pre>
+
+  <h3>Generics and utility types</h3>
+<pre><code>// A generic keeps the link between input and output types
+function first&lt;T&gt;(items: T[]): T | undefined { return items[0]; }
+
+// A constraint: T must have an id
+function byId&lt;T extends { id: string }&gt;(items: T[], id: string) { return items.find(i =&gt; i.id === id); }
+
+// Rebuild the built-in utility types
+type MyPartial&lt;T&gt; = { [K in keyof T]?: T[K] };
+type MyPick&lt;T, K extends keyof T&gt; = { [P in K]: T[P] };
+type MyOmit&lt;T, K extends keyof any&gt; = MyPick&lt;T, Exclude&lt;keyof T, K&gt;&gt;;
+type MyReturnType&lt;F&gt; = F extends (...args: any[]) =&gt; infer R ? R : never;</code></pre>
+
+  
+  <h3>TypeScript types at a glance</h3>
+  <table>
+    <thead><tr><th>Type</th><th>Example</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td>Primitives</td><td><code>string</code>, <code>number</code>, <code>boolean</code>, <code>bigint</code>, <code>symbol</code>, <code>null</code>, <code>undefined</code></td><td>same as JS</td></tr>
+      <tr><td>Literal</td><td><code>'admin' | 'user'</code>, <code>42</code>, <code>true</code></td><td>exact values; with unions they replace most enums</td></tr>
+      <tr><td>Union / intersection</td><td><code>A | B</code>, <code>A &amp; B</code></td><td>either one / both combined</td></tr>
+      <tr><td>Array / tuple</td><td><code>string[]</code>, <code>[lat: number, lng: number]</code></td><td>lists / fixed-length positions (<code>useState</code> returns a tuple)</td></tr>
+      <tr><td>Object</td><td><code>{ id: string; name?: string; readonly createdAt: Date }</code></td><td>optional and readonly members</td></tr>
+      <tr><td>Index signature / Record</td><td><code>{ [key: string]: number }</code>, <code>Record&lt;string, number&gt;</code></td><td>dictionaries</td></tr>
+      <tr><td>Function</td><td><code>(id: string) =&gt; Promise&lt;User&gt;</code></td><td>callbacks, props</td></tr>
+      <tr><td><code>any</code></td><td>—</td><td>turns checking off: avoid</td></tr>
+      <tr><td><code>unknown</code></td><td>—</td><td>safe "anything": narrow before use</td></tr>
+      <tr><td><code>never</code></td><td>—</td><td>impossible: exhaustive checks, functions that always throw</td></tr>
+      <tr><td><code>void</code></td><td><code>() =&gt; void</code></td><td>return value is ignored</td></tr>
+      <tr><td><code>enum</code> / <code>as const</code></td><td><code>const Role = { Admin: 'admin' } as const</code></td><td>prefer <code>as const</code> objects or unions; enums emit runtime code</td></tr>
+      <tr><td>Template literal</td><td><code>`on${Capitalize&lt;E&gt;}`</code></td><td>typed string patterns (event names, CSS units)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>All the built-in utility types</h3>
+  <table>
+    <thead><tr><th>Utility</th><th>Does</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td><code>Partial&lt;T&gt;</code></td><td>all properties optional</td><td>update payloads: <code>Partial&lt;User&gt;</code></td></tr>
+      <tr><td><code>Required&lt;T&gt;</code></td><td>all properties required</td><td>config after defaults are applied</td></tr>
+      <tr><td><code>Readonly&lt;T&gt;</code></td><td>all properties readonly</td><td>immutable state, props</td></tr>
+      <tr><td><code>Pick&lt;T, K&gt;</code></td><td>keep some keys</td><td><code>Pick&lt;User, 'id' | 'name'&gt;</code></td></tr>
+      <tr><td><code>Omit&lt;T, K&gt;</code></td><td>drop some keys</td><td><code>Omit&lt;User, 'password'&gt;</code></td></tr>
+      <tr><td><code>Record&lt;K, V&gt;</code></td><td>object with keys K and values V</td><td><code>Record&lt;Status, string&gt;</code> label maps</td></tr>
+      <tr><td><code>Exclude&lt;U, M&gt;</code></td><td>remove members from a union</td><td><code>Exclude&lt;Status, 'deleted'&gt;</code></td></tr>
+      <tr><td><code>Extract&lt;U, M&gt;</code></td><td>keep matching union members</td><td><code>Extract&lt;Event, { type: 'click' }&gt;</code></td></tr>
+      <tr><td><code>NonNullable&lt;T&gt;</code></td><td>remove <code>null</code> and <code>undefined</code></td><td>after a guard</td></tr>
+      <tr><td><code>ReturnType&lt;F&gt;</code></td><td>a function's return type</td><td><code>ReturnType&lt;typeof useCart&gt;</code></td></tr>
+      <tr><td><code>Parameters&lt;F&gt;</code></td><td>a function's parameter tuple</td><td>wrapping a function with the same arguments</td></tr>
+      <tr><td><code>Awaited&lt;T&gt;</code></td><td>unwraps a promise</td><td><code>Awaited&lt;ReturnType&lt;typeof fetchUser&gt;&gt;</code></td></tr>
+      <tr><td><code>InstanceType&lt;C&gt;</code></td><td>type of <code>new C()</code></td><td>factories</td></tr>
+      <tr><td><code>NoInfer&lt;T&gt;</code></td><td>stops inference from this position</td><td>default values that shouldn't widen a generic</td></tr>
+      <tr><td><code>Uppercase</code>, <code>Lowercase</code>, <code>Capitalize</code>, <code>Uncapitalize</code></td><td>string literal transforms</td><td><code>`on${Capitalize&lt;'click'&gt;}`</code> → <code>'onClick'</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>// Combining them: a real-world form type
+type User = { id: string; name: string; email: string; password: string; createdAt: Date };
+
+type UserForm = Omit&lt;User, 'id' | 'createdAt'&gt;;                     // what the user types
+type UserUpdate = Partial&lt;UserForm&gt; &amp; Pick&lt;User, 'id'&gt;;              // PATCH payload
+type PublicUser = Readonly&lt;Omit&lt;User, 'password'&gt;&gt;;                  // safe to send to the client
+type FieldErrors = Partial&lt;Record&lt;keyof UserForm, string&gt;&gt;;           // { email?: string, … }
+
+// A custom utility: make only some keys optional
+type Optional&lt;T, K extends keyof T&gt; = Omit&lt;T, K&gt; &amp; Partial&lt;Pick&lt;T, K&gt;&gt;;
+type NewUser = Optional&lt;User, 'id' | 'createdAt'&gt;;
+
+// DeepPartial: recursive mapped type
+type DeepPartial&lt;T&gt; = { [K in keyof T]?: T[K] extends object ? DeepPartial&lt;T[K]&gt; : T[K] };</code></pre>
+<div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary><code>type</code> or <code>interface</code>?</summary><div class="ans">
+    <p>For object shapes they're mostly interchangeable. Interfaces support declaration merging and <code>extends</code>, and give slightly clearer error messages. Types support unions, intersections, mapped and conditional types, and tuples. A common convention: interfaces for public object contracts, types for everything else. Being consistent matters more than which you pick.</p></div></details>
+  <details class="qa"><summary><code>any</code> vs <code>unknown</code>?</summary><div class="ans">
+    <p><code>any</code> switches type checking off. <code>unknown</code> is the type-safe top type: you must narrow it before using it. Use <code>unknown</code> for external data (API responses, <code>JSON.parse</code>, <code>catch</code>) and validate it with a schema such as Zod at that boundary.</p></div></details>
+  <details class="qa"><summary>What is <code>never</code> used for?</summary><div class="ans">
+    <p>It's the type with no values: the return type of functions that always throw, the result of an impossible intersection, and the tool for exhaustiveness checks (see the <code>switch</code> above). In conditional types it filters members out of a union.</p></div></details>
+  <details class="qa"><summary>What are the downsides of TypeScript?</summary><div class="ans">
+    <p>Types disappear at runtime, so a wrong API response still gets through: validate at the boundary. The type system is deliberately unsound in places (<code>any</code>, <code>as</code>, array access without <code>noUncheckedIndexedAccess</code>), which can give false confidence. It adds a build step, slower checks in big repos, and complex types that few people can read. My view: worth it on any project that lives longer than a few weeks, with <code>strict</code> on and types kept simple.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=xk_PbxR7G8A" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Advanced TypeScript: let's learn generics<small>CodeTV</small></span></a>
+    <a href="https://www.youtube.com/watch?v=dLPgQRbVquo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Generics: the most intimidating TypeScript feature<small>Matt Pocock</small></span></a>
+    <a href="https://www.youtube.com/watch?v=p6dO9u0M7MQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TypeScript Crash Course<small>Matt Pocock · refresher</small></span></a>
+      <a href="https://www.youtube.com/watch?v=MvdJBfbOorY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TypeScript utility types explained<small>Partial, Pick, Omit and more</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/@mattpocockuk/videos" target="_blank" rel="noopener">Matt Pocock's channel →</a></div>
+  <div class="review" data-review="ts"></div>
+</section>

@@ -1,0 +1,93 @@
+<section class="topic" id="behavioral" data-title="Senior & behavioral" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Senior and behavioral</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="bh-star">Six STAR stories written down</label>
+    <label class="check"><input type="checkbox" id="bh-questions">Questions to ask the interviewer</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Prepare six stories; one good story answers several questions.</li>
+    <li>STAR: situation, task, action, result. Most of the time goes to the action.</li>
+    <li>A strong story has numbers, one clear "I", a decision under pressure and a lesson.</li>
+    <li>A failure must be a real one, yours, with what you changed afterwards.</li>
+    <li>Senior means: makes an unclear problem clear, knows the price of a solution, finishes in production.</li>
+  </ul>
+  </div>
+
+  <figure class="diagram">
+    <!-- image: behavioral/star-method-situation-task-action-result.svg -->
+  </figure>
+
+  <h3>Prepare one story for each</h3>
+  <ul>
+    <li>The hardest technical problem you solved</li>
+    <li>A disagreement with a colleague or PM, and how it was resolved</li>
+    <li>Mentoring a junior or raising team quality (reviews, standards, docs)</li>
+    <li>A failure or production incident, and what you changed afterwards</li>
+    <li>A technical decision you drove (a library, a migration, an architecture), with its trade-offs</li>
+    <li>Delivering under a tight deadline: what you cut, and why</li>
+  </ul>
+  <h3>Questions to ask them</h3>
+  <ul>
+    <li>How are technical decisions made, and who makes them?</li>
+    <li>What does the release process look like, from merge to production?</li>
+    <li>What's the biggest piece of technical debt right now?</li>
+    <li>How will you measure success in this role after six months?</li>
+  </ul>
+
+
+  <h3>One story, told badly and told well</h3>
+  <p>Question: "Tell me about a production incident." The example is invented; replace every detail with your own.</p>
+  <table>
+    <thead><tr><th>Part</th><th>Weak</th><th>Strong</th></tr></thead>
+    <tbody>
+      <tr><td>Situation</td><td>"We had some problems with the payment page."</td><td>"On a Friday evening, 20 minutes after a release, payments on Safari started to fail. About one in eight customers couldn't pay."</td></tr>
+      <tr><td>Task</td><td>"We had to fix it."</td><td>"I was on duty, so stopping the losses and finding the cause was on me."</td></tr>
+      <tr><td>Action</td><td>"The team looked into it and we fixed the bug."</td><td>"I rolled back in 6 minutes before looking for the cause, and wrote to support what to tell customers. Then I reproduced it: a date format Safari can't parse. I fixed it, added a Safari run to our E2E tests, and wrote a short report without names."</td></tr>
+      <tr><td>Result</td><td>"After that everything worked."</td><td>"26 minutes of impact in total. The Safari run caught two more bugs in the next three months. I learned to roll back first and be curious later."</td></tr>
+    </tbody>
+  </table>
+  <p><strong>Why the strong version works:</strong> numbers, one clear "I", a decision under pressure, and something that changed afterwards.</p>
+
+  <h3>What each question really checks</h3>
+  <table>
+    <thead><tr><th>They ask</th><th>They want to know</th><th>Don't say</th></tr></thead>
+    <tbody>
+      <tr><td>A conflict with a colleague</td><td>can you disagree about ideas and keep the relationship</td><td>"I never have conflicts", or a story where everything was the other person's fault</td></tr>
+      <tr><td>Your biggest failure</td><td>do you own it and learn</td><td>a hidden compliment: "I work too much"</td></tr>
+      <tr><td>A tight deadline</td><td>how you choose what to cut and whom you tell</td><td>"We worked nights and weekends"</td></tr>
+      <tr><td>Mentoring</td><td>do people grow next to you</td><td>"I answer their questions"</td></tr>
+      <tr><td>A decision you regret</td><td>can you judge your own work</td><td>a decision that somebody else made</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Story card to fill in</h3>
+  <p>Copy it six times. One good story often answers three different questions.</p>
+  <ul>
+    <li><strong>Title:</strong> two words you will remember under stress</li>
+    <li><strong>Situation:</strong> project, team size, what was at stake [one number]</li>
+    <li><strong>My task:</strong> what exactly depended on me</li>
+    <li><strong>Action:</strong> three steps, and the option I rejected and why</li>
+    <li><strong>Result:</strong> what changed [number, before and after]</li>
+    <li><strong>Lesson:</strong> what I do differently today</li>
+    <li><strong>Also answers:</strong> conflict, deadline, leadership, failure</li>
+  </ul>
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Tell me about a time you disagreed with a decision.</summary><div class="ans">
+    <p>Structure: the decision, why I saw a risk, how I showed it (data, a small prototype, a customer example), how it ended, and that I supported the result either way. For example: "The team wanted to rewrite the form library. I asked for two days to try one screen; the prototype showed that the real problem was validation, so we replaced only that." It is fine if you lost the argument, as long as you then helped it succeed.</p></div></details>
+  <details class="qa"><summary>Tell me about a time you failed.</summary><div class="ans">
+    <p>Choose a real mistake that was yours, with a cost, and spend half of the answer on what you changed. For example: "I estimated a migration at two weeks without checking the old data; it took six. I told the manager in week two, not in week six, and we cut the scope. Since then I start every migration with one day on the worst records." Avoid disasters about honesty or carelessness with users' data.</p></div></details>
+  <details class="qa"><summary>How do you help a junior grow?</summary><div class="ans">
+    <p>With a concrete person and a concrete change. I give a task slightly above their level and agree when to ask for help: after 30 minutes stuck, not after two days. In review I ask questions and explain why, and I mark what is optional. We pair on the first hard piece, and they lead the second one. The result to name: what they do alone now that they couldn't do before.</p></div></details>
+  <details class="qa"><summary>What makes someone senior, in your opinion?</summary><div class="ans">
+    <p>Not years and not the number of libraries. A senior takes an unclear problem and makes it clear, knows the price of each solution, finishes things in production and not just in a pull request, says "no" or "not now" with a reason, and makes the people around them faster. Then give one example of yours for one of these.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=ktUHzfvCNs8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Software engineer behavioral questions with STAR answers<small>Sample answers</small></span></a>
+    <a href="https://www.youtube.com/watch?v=TUHqrsyQkJ4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>"Tell me about a time you disagreed with a senior developer"<small>One question, step by step</small></span></a>
+    <a href="https://www.youtube.com/watch?v=1yNs7vkZy1o" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Mastering STAR for principal engineers and managers<small>Senior-level framing</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=senior+software+engineer+behavioral+interview" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="behavioral"></div>
+</section>

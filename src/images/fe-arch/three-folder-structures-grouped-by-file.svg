@@ -1,0 +1,16 @@
+<svg viewBox="0 0 760 250" role="img" aria-label="Three folder structures: grouped by file type, grouped by feature, and layered like Feature-Sliced Design">
+  <rect x="20" y="16" width="220" height="220" rx="10" class="d-red"/>
+  <text x="130" y="42" text-anchor="middle" class="d-tb">By type</text>
+  <text x="40" y="74" class="d-code">components/</text><text x="40" y="98" class="d-code">hooks/</text><text x="40" y="122" class="d-code">services/</text><text x="40" y="146" class="d-code">utils/</text><text x="40" y="170" class="d-code">store/</text>
+  <text x="130" y="210" text-anchor="middle" class="d-m">one feature = 5 folders</text>
+
+  <rect x="270" y="16" width="220" height="220" rx="10" class="d-amb"/>
+  <text x="380" y="42" text-anchor="middle" class="d-tb">By feature</text>
+  <text x="290" y="74" class="d-code">features/cart/</text><text x="290" y="98" class="d-code">features/auth/</text><text x="290" y="122" class="d-code">features/catalog/</text><text x="290" y="146" class="d-code">shared/</text>
+  <text x="380" y="210" text-anchor="middle" class="d-m">rules between features?</text>
+
+  <rect x="520" y="16" width="220" height="220" rx="10" class="d-grn"/>
+  <text x="630" y="42" text-anchor="middle" class="d-tb">Layered (FSD)</text>
+  <text x="540" y="74" class="d-code">app/</text><text x="540" y="98" class="d-code">pages/</text><text x="540" y="122" class="d-code">widgets/</text><text x="540" y="146" class="d-code">features/</text><text x="540" y="170" class="d-code">entities/</text><text x="540" y="194" class="d-code">shared/</text>
+  <text x="630" y="222" text-anchor="middle" class="d-m">explicit import rule</text>
+</svg>

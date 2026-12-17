@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 120" role="img" aria-label="STAR method: situation, task, action, result">
+  <rect x="5"   y="20" width="175" height="70" rx="8" class="d-box"/><text x="92"  y="50" text-anchor="middle" class="d-tb">Situation</text><text x="92"  y="72" text-anchor="middle" class="d-m">context in 2 sentences</text>
+  <rect x="195" y="20" width="175" height="70" rx="8" class="d-box"/><text x="282" y="50" text-anchor="middle" class="d-tb">Task</text><text x="282" y="72" text-anchor="middle" class="d-m">your responsibility</text>
+  <rect x="385" y="20" width="175" height="70" rx="8" class="d-acc"/><text x="472" y="50" text-anchor="middle" class="d-tb">Action</text><text x="472" y="72" text-anchor="middle" class="d-m">what YOU did · ~60%</text>
+  <rect x="575" y="20" width="180" height="70" rx="8" class="d-grn"/><text x="665" y="50" text-anchor="middle" class="d-tb">Result</text><text x="665" y="72" text-anchor="middle" class="d-m">numbers + lesson</text>
+  <line x1="180" y1="55" x2="193" y2="55" class="d-line" marker-end="url(#arr)"/><line x1="370" y1="55" x2="383" y2="55" class="d-line" marker-end="url(#arr)"/><line x1="560" y1="55" x2="573" y2="55" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="112" text-anchor="middle" class="d-m">Say "I", not "we". Aim for about 2 minutes per story.</text>
+</svg>

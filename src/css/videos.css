@@ -1,0 +1,10 @@
+/* Videos */
+.videos { margin:36px 0 0; }
+.videos h3 { margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+.vlist { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:8px; }
+.vlist a { display:flex; gap:12px; align-items:center; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--fg); text-decoration:none; font-size:14px; line-height:1.35; }
+.vlist a:hover { border-color:var(--red); }
+.vlist .play { flex:none; display:grid; place-items:center; width:34px; height:24px; border-radius:6px; background:var(--red); color:var(--bg); }
+.vlist .play svg { width:12px; height:12px; fill:currentColor; stroke:none; }
+.vlist small { display:block; color:var(--muted); font-size:12px; margin-top:2px; }
+.vmore { display:inline-flex; margin-top:8px; font-size:13.5px; }

@@ -1,0 +1,30 @@
+<svg viewBox="0 0 760 330" role="img" aria-label="Choosing a structure: a few screens, by type; one team, by feature; several developers and a long life, layers; several apps, monorepo; teams that release separately, microfrontends">
+  <rect x="20" y="10" width="330" height="44" rx="8" class="d-box"/><text x="185" y="37" text-anchor="middle" class="d-tb">Only a few screens?</text>
+  <line x1="354" y1="32" x2="452" y2="32" class="d-line" marker-end="url(#arr)"/>
+  <text x="400" y="26" text-anchor="middle" class="d-m">yes</text>
+  <rect x="458" y="10" width="282" height="44" rx="8" class="d-grn"/><text x="599" y="37" text-anchor="middle" class="d-tb">Flat or by type</text>
+  <text x="200" y="69" text-anchor="middle" class="d-m">no</text>
+  <line x1="185" y1="56" x2="185" y2="72" class="d-line" marker-end="url(#arr)"/>
+  <rect x="20" y="76" width="330" height="44" rx="8" class="d-box"/><text x="185" y="103" text-anchor="middle" class="d-tb">One app, one team?</text>
+  <line x1="354" y1="98" x2="452" y2="98" class="d-line" marker-end="url(#arr)"/>
+  <text x="400" y="92" text-anchor="middle" class="d-m">yes</text>
+  <rect x="458" y="76" width="282" height="44" rx="8" class="d-grn"/><text x="599" y="103" text-anchor="middle" class="d-tb">By feature</text>
+  <text x="200" y="135" text-anchor="middle" class="d-m">no</text>
+  <line x1="185" y1="122" x2="185" y2="138" class="d-line" marker-end="url(#arr)"/>
+  <rect x="20" y="142" width="330" height="44" rx="8" class="d-box"/><text x="185" y="169" text-anchor="middle" class="d-tb">One big app for years?</text>
+  <line x1="354" y1="164" x2="452" y2="164" class="d-line" marker-end="url(#arr)"/>
+  <text x="400" y="158" text-anchor="middle" class="d-m">yes</text>
+  <rect x="458" y="142" width="282" height="44" rx="8" class="d-acc"/><text x="599" y="169" text-anchor="middle" class="d-tb">Layers: FSD or Clean</text>
+  <text x="200" y="201" text-anchor="middle" class="d-m">no</text>
+  <line x1="185" y1="188" x2="185" y2="204" class="d-line" marker-end="url(#arr)"/>
+  <rect x="20" y="208" width="330" height="44" rx="8" class="d-box"/><text x="185" y="235" text-anchor="middle" class="d-tb">Several apps, shared code?</text>
+  <line x1="354" y1="230" x2="452" y2="230" class="d-line" marker-end="url(#arr)"/>
+  <text x="400" y="224" text-anchor="middle" class="d-m">yes</text>
+  <rect x="458" y="208" width="282" height="44" rx="8" class="d-vio"/><text x="599" y="235" text-anchor="middle" class="d-tb">Monorepo</text>
+  <text x="200" y="267" text-anchor="middle" class="d-m">no</text>
+  <line x1="185" y1="254" x2="185" y2="270" class="d-line" marker-end="url(#arr)"/>
+  <rect x="20" y="274" width="330" height="44" rx="8" class="d-box"/><text x="185" y="301" text-anchor="middle" class="d-tb">Teams release separately?</text>
+  <line x1="354" y1="296" x2="452" y2="296" class="d-line" marker-end="url(#arr)"/>
+  <text x="400" y="290" text-anchor="middle" class="d-m">yes</text>
+  <rect x="458" y="274" width="282" height="44" rx="8" class="d-amb"/><text x="599" y="301" text-anchor="middle" class="d-tb">Microfrontends</text>
+</svg>

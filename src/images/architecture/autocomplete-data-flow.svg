@@ -1,0 +1,9 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Autocomplete data flow">
+  <rect x="10" y="40" width="120" height="50" rx="8" class="d-box"/><text x="70" y="70" text-anchor="middle" class="d-t">Input</text>
+  <rect x="160" y="40" width="130" height="50" rx="8" class="d-amb"/><text x="225" y="62" text-anchor="middle" class="d-tb">Debounce</text><text x="225" y="80" text-anchor="middle" class="d-m">~250 ms</text>
+  <rect x="320" y="40" width="130" height="50" rx="8" class="d-grn"/><text x="385" y="62" text-anchor="middle" class="d-tb">Cache</text><text x="385" y="80" text-anchor="middle" class="d-m">Map / LRU by query</text>
+  <rect x="480" y="40" width="130" height="50" rx="8" class="d-acc"/><text x="545" y="62" text-anchor="middle" class="d-tb">Fetch</text><text x="545" y="80" text-anchor="middle" class="d-m">abort the previous</text>
+  <rect x="640" y="40" width="115" height="50" rx="8" class="d-vio"/><text x="697" y="62" text-anchor="middle" class="d-tb">Listbox</text><text x="697" y="80" text-anchor="middle" class="d-m">ARIA combobox</text>
+  <line x1="130" y1="65" x2="158" y2="65" class="d-line" marker-end="url(#arr)"/><line x1="290" y1="65" x2="318" y2="65" class="d-line" marker-end="url(#arr)"/><line x1="450" y1="65" x2="478" y2="65" class="d-line" marker-end="url(#arr)"/><line x1="610" y1="65" x2="638" y2="65" class="d-line" marker-end="url(#arr)"/>
+  <path d="M385 90 V120 H697 V92" class="d-dash" marker-end="url(#arr)"/><text x="540" y="138" text-anchor="middle" class="d-m">cache hit: skip the network</text>
+</svg>

@@ -1,0 +1,335 @@
+<section class="topic" id="event-loop" data-title="Sync, async & event loop" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Sync vs async and the event loop, in depth</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Every interview</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="el-sync">Sync vs async, blocking, concurrency vs parallelism</label>
+    <label class="check"><input type="checkbox" id="el-model">The runtime: stack, heap, Web APIs, queues</label>
+    <label class="check"><input type="checkbox" id="el-iter">One loop iteration step by step, where each callback runs</label>
+    <label class="check"><input type="checkbox" id="el-micro">Microtasks, await ticks, starvation</label>
+    <label class="check"><input type="checkbox" id="el-timers">Timers: clamping, throttling, drift</label>
+    <label class="check"><input type="checkbox" id="el-render">Rendering, requestAnimationFrame, yielding, Web Workers</label>
+    <label class="check"><input type="checkbox" id="el-node">The Node.js event loop: phases, nextTick, setImmediate</label>
+    <label class="check"><input type="checkbox" id="el-quiz">Output quiz: 10 out of 10</label>
+  </div>
+
+  <nav class="subnav" aria-label="Event loop sections">
+    <a href="#el-s-sync">Sync vs async</a><a href="#el-s-model">Runtime model</a><a href="#el-s-iter">One iteration</a><a href="#el-s-micro">Microtasks</a><a href="#el-s-timers">Timers</a><a href="#el-s-render">Rendering &amp; yielding</a><a href="#el-s-workers">Workers</a><a href="#el-s-node">Node.js</a><a href="#el-s-quiz">Output quiz</a><a href="#el-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Your code runs on one thread, always to completion. The browser or Node waits for timers and the network elsewhere.</li>
+    <li>One turn: one task, then all microtasks, then maybe a render.</li>
+    <li>A microtask that keeps adding microtasks blocks rendering.</li>
+    <li><code>setTimeout(fn, 0)</code> means "not before", never "right now".</li>
+    <li>Split heavy work into chunks under 50 ms, or move it to a Web Worker.</li>
+    <li>Node: <code>process.nextTick</code> runs before promises in CommonJS; after I/O <code>setImmediate</code> comes before a timer.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p><code>scheduler.yield()</code> works in Chrome and Firefox, not in Safari, so keep the <code>setTimeout</code> fallback. The Node examples were run in Node 24. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield" target="_blank" rel="noopener">MDN</a></p></div>
+
+  <div class="key"><b>The one-sentence model:</b> JavaScript runs your code on <strong>one thread</strong>, one piece at a time and always to completion; the browser or Node does the waiting (timers, network, I/O) elsewhere and queues a callback when it's done; the <strong>event loop</strong> picks the next callback when the call stack is empty, always draining <strong>all microtasks</strong> first and letting the browser <strong>render</strong> between tasks. The basics are in <a href="#js">JavaScript core</a>; this section covers what senior interviews dig into.</div>
+
+  <!-- ===== SYNC VS ASYNC ===== -->
+  <h3 class="principle" id="el-s-sync"><span class="badge b-s">1</span>Synchronous vs asynchronous</h3>
+  <table>
+    <thead><tr><th></th><th>Synchronous</th><th>Asynchronous</th></tr></thead>
+    <tbody>
+      <tr><td>Meaning</td><td>runs now, line by line; the next line waits until it finishes</td><td>starts now, finishes later; your code continues and a callback, promise or event delivers the result</td></tr>
+      <tr><td>While it waits</td><td>the thread is busy: no clicks, no rendering, no other code</td><td>the thread is free: the host (browser, Node) does the waiting</td></tr>
+      <tr><td>Examples</td><td>loops, <code>JSON.parse</code>, <code>array.map</code>, <code>localStorage.getItem</code>, reading <code>offsetHeight</code>, <code>alert</code></td><td><code>fetch</code>, timers, events, <code>FileReader</code>, IndexedDB, <code>await</code>, Node <code>fs.readFile</code></td></tr>
+      <tr><td>Result delivery</td><td>return value or thrown error</td><td>callback, promise, event, async iterator</td></tr>
+    </tbody>
+  </table>
+  <figure class="diagram">
+    <!-- image: event-loop/timeline-synchronous-code-blocks-the-thread.svg -->
+  </figure>
+  <div class="smells">
+    <div><b>Remember</b>
+      <ul>
+        <li>A callback doesn't make code async: <code>[1, 2].forEach(cb)</code> runs <code>cb</code> synchronously</li>
+        <li>Async doesn't mean parallel: your callbacks still run one at a time on the same thread</li>
+        <li>Promise executors run synchronously; only <code>.then</code> callbacks are async</li>
+        <li>Making a CPU-heavy function <code>async</code> doesn't help: it still blocks while it runs</li>
+      </ul></div>
+    <div><b>Concurrency vs parallelism</b>
+      <p><strong>Concurrency</strong>: many things in progress at once, interleaved on one thread (a timer, three fetches and user input). <strong>Parallelism</strong>: things literally running at the same time on several threads or cores. JavaScript gives you concurrency through the event loop; for parallelism you need <a href="#el-s-workers">Web Workers</a> (or worker threads in Node).</p></div>
+  </div>
+
+  <!-- ===== MODEL ===== -->
+  <h3 class="principle" id="el-s-model"><span class="badge b-o">2</span>The runtime model</h3>
+  <figure class="diagram">
+    <!-- image: event-loop/runtime-model-the-javascript-engine-has.svg -->
+  </figure>
+  <p class="hint">The engine (V8, SpiderMonkey, JavaScriptCore) only knows the stack and the heap; it has no timers or network. Those come from the <strong>host</strong>: the browser, or Node with libuv. That's why the event loop is defined in the HTML spec and in Node's docs, not in the JavaScript spec (which only defines jobs: the microtasks).</p>
+
+  <!-- ===== ITERATION ===== -->
+  <h3 class="principle" id="el-s-iter"><span class="badge b-l">3</span>One turn of the browser's event loop</h3>
+  <figure class="diagram">
+    <!-- image: event-loop/one-event-loop-iteration-take-one.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>API</th><th>Where its callback runs</th></tr></thead>
+    <tbody>
+      <tr><td><code>setTimeout</code>, <code>setInterval</code></td><td>task (timer queue)</td></tr>
+      <tr><td>DOM events (click, input, keydown)</td><td>task (user-interaction queue, usually prioritized by the browser)</td></tr>
+      <tr><td><code>fetch</code> / XHR response, WebSocket message</td><td>task (networking); <code>fetch</code>'s promise resolves in that task, so your <code>.then</code> is a microtask after it</td></tr>
+      <tr><td><code>postMessage</code>, <code>MessageChannel</code></td><td>task (no 4 ms clamp: used by schedulers to yield quickly)</td></tr>
+      <tr><td><code>Promise.then/catch/finally</code>, code after <code>await</code>, <code>queueMicrotask</code></td><td>microtask</td></tr>
+      <tr><td><code>MutationObserver</code></td><td>microtask</td></tr>
+      <tr><td><code>requestAnimationFrame</code></td><td>render step, right before style and layout of the next frame</td></tr>
+      <tr><td><code>ResizeObserver</code>, <code>IntersectionObserver</code></td><td>render step, after layout</td></tr>
+      <tr><td><code>requestIdleCallback</code></td><td>idle time after a frame, if any (with a deadline)</td></tr>
+      <tr><td>Node: <code>process.nextTick</code> / <code>setImmediate</code></td><td>nextTick queue / check phase (see <a href="#el-s-node">Node.js</a>)</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Two consequences: a task can never be interrupted by another task, a render or a click; and rendering happens only <em>between</em> tasks, never in the middle of your code. If a handler sets <code>el.style.color</code> ten times, the user sees only the last value.</p>
+
+  <!-- ===== MICROTASKS ===== -->
+  <h3 class="principle" id="el-s-micro"><span class="badge b-i">4</span>Microtasks in depth</h3>
+<pre><code>// Microtasks queued by microtasks run in the SAME checkpoint, before any timer or render
+setTimeout(() =&gt; log('A'));
+Promise.resolve().then(() =&gt; {
+  log('B');
+  Promise.resolve().then(() =&gt; log('C'));   // queued during the drain: still runs before A
+});
+queueMicrotask(() =&gt; log('D'));
+log('E');
+// E B D C A   (checked in Node and Chrome)
+
+// Each await is at least one microtask tick
+async function f() { log(1); await null; log(2); await null; log(3); }
+f();
+Promise.resolve().then(() =&gt; log('a')).then(() =&gt; log('b')).then(() =&gt; log('c'));
+log(0);
+// 1 0 2 a 3 b c   (the two chains interleave tick by tick)</code></pre>
+  <div class="compare">
+    <div><span class="label bad">Microtask starvation: the page freezes</span>
+<pre><code>// Each microtask queues another one: the queue never empties,
+// so no timer, click or render ever happens
+function spin() { Promise.resolve().then(spin); }
+spin();</code></pre></div>
+    <div><span class="label good">Yield with a task instead</span>
+<pre><code>// Each step is a new task: clicks and rendering
+// get a turn between steps
+function step() {
+  doSomeWork();
+  if (moreWork()) setTimeout(step, 0);
+}
+step();</code></pre></div>
+  </div>
+  <table>
+    <thead><tr><th>Detail</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Returning a promise from an <code>async</code> function costs 2 extra ticks</td><td><code>async () =&gt; Promise.resolve(x)</code> settles later than <code>async () =&gt; x</code>; only visible in output puzzles</td></tr>
+      <tr><td><code>return await</code> inside <code>try/catch</code></td><td>without <code>await</code>, a rejected promise is returned past your <code>catch</code>; with <code>await</code> the <code>catch</code> runs (quiz 8)</td></tr>
+      <tr><td>Unhandled rejections</td><td>the browser fires <code>unhandledrejection</code>; Node crashes the process by default (since v15). Always attach <code>.catch</code> or <code>await</code> inside <code>try</code></td></tr>
+      <tr><td>Microtasks run between event listeners</td><td>after each listener callback returns (when the stack is empty), microtasks drain before the next listener, for real user clicks</td></tr>
+    </tbody>
+  </table>
+<pre><code>// What await does, roughly
+async function load() {
+  const user = await getUser();      // 1. call getUser() synchronously, get a promise
+  return user.name;                  // 2. pause; the rest is a .then continuation (microtask)
+}
+// ≈
+function load() {
+  return Promise.resolve(getUser()).then(user =&gt; user.name);
+}</code></pre>
+
+  <!-- ===== TIMERS ===== -->
+  <h3 class="principle" id="el-s-timers"><span class="badge b-d">5</span>Timers are "not before", not "exactly at"</h3>
+  <table>
+    <thead><tr><th>Fact</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td><code>setTimeout(fn, 0)</code> isn't immediate</td><td>it queues a task; it runs after the current code, all microtasks and possibly a render</td></tr>
+      <tr><td>Minimum delay</td><td>browsers clamp nested timers to about 4 ms (measured in Chrome: ~4 ms per level for a chain of <code>setTimeout(…, 0)</code>)</td></tr>
+      <tr><td>Busy thread = late timer</td><td>a timer can't interrupt running code: a 100 ms loop delays a 0 ms timer by 100 ms (quiz 6)</td></tr>
+      <tr><td>Background tabs</td><td>timers in hidden tabs run at most about once per second; Chrome throttles long chains further (down to once per minute); <code>requestAnimationFrame</code> stops entirely</td></tr>
+      <tr><td><code>setInterval</code> drifts</td><td>it doesn't account for time spent in callbacks; for clocks and countdowns compute from <code>Date.now()</code> or <code>performance.now()</code> each tick</td></tr>
+      <tr><td>Maximum delay</td><td>delays above 2<sup>31</sup>−1 ms (~24.8 days) overflow and fire immediately</td></tr>
+    </tbody>
+  </table>
+<pre><code>// A countdown that stays accurate even if ticks arrive late or the tab was hidden
+function startCountdown(seconds, onTick) {
+  const end = Date.now() + seconds * 1000;
+  const id = setInterval(() =&gt; {
+    const left = Math.max(0, Math.round((end - Date.now()) / 1000));
+    onTick(left);
+    if (left === 0) clearInterval(id);
+  }, 250);                      // tick often, derive the value from the clock
+  return () =&gt; clearInterval(id);
+}</code></pre>
+
+  <!-- ===== RENDER ===== -->
+  <h3 class="principle" id="el-s-render"><span class="badge b-s">6</span>Rendering, requestAnimationFrame and yielding</h3>
+  <p>At 60 Hz the browser has about 16.7 ms per frame. Any task longer than <strong>50 ms</strong> is a "long task": clicks wait behind it and the INP metric suffers (see <a href="#perf">Performance</a>). The fix is to <strong>yield</strong>: split work into pieces and let the browser handle input and render between them.</p>
+  <div class="compare">
+    <div><span class="label bad">setInterval animation</span>
+<pre><code>// not synced with frames: can run twice per
+// frame or skip frames, and keeps running
+// in hidden tabs
+setInterval(() =&gt; { x += 2; box.style.transform = `translateX(${x}px)`; }, 16);</code></pre></div>
+    <div><span class="label good">requestAnimationFrame</span>
+<pre><code>// runs once per frame, right before paint;
+// pauses in hidden tabs
+function frame(time) {
+  box.style.transform = `translateX(${(time / 10) % 500}px)`;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);</code></pre></div>
+  </div>
+<pre><code>// Yield to the browser between chunks of heavy work
+const yieldToMain = () =&gt;
+  globalThis.scheduler?.yield
+    ? scheduler.yield()                              // continues with priority (check browser support)
+    : new Promise(resolve =&gt; setTimeout(resolve, 0)); // fallback: a new task
+
+async function processAll(items) {
+  let lastYield = performance.now();
+  for (const item of items) {
+    process(item);
+    if (performance.now() - lastYield &gt; 40) {        // stay under the 50 ms long-task limit
+      await yieldToMain();
+      lastYield = performance.now();
+    }
+  }
+}</code></pre>
+  <table>
+    <thead><tr><th>Tool</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>requestAnimationFrame</code></td><td>visual updates and animations; reading then writing layout once per frame</td></tr>
+      <tr><td><code>scheduler.yield()</code> / <code>setTimeout(0)</code></td><td>splitting long work so input stays responsive</td></tr>
+      <tr><td><code>scheduler.postTask(fn, { priority })</code></td><td>scheduling work with <code>user-blocking</code>, <code>user-visible</code> or <code>background</code> priority (check support)</td></tr>
+      <tr><td><code>requestIdleCallback</code></td><td>low-priority work: analytics, prefetching; not for anything the user waits for</td></tr>
+      <tr><td><code>useTransition</code> / <code>useDeferredValue</code></td><td>the React way to keep typing responsive during heavy renders</td></tr>
+      <tr><td>Web Worker</td><td>CPU-heavy work that shouldn't touch the main thread at all</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== WORKERS ===== -->
+  <h3 class="principle" id="el-s-workers"><span class="badge b-o">7</span>Real parallelism: Web Workers</h3>
+  <p>A Web Worker runs JavaScript on a <strong>separate thread</strong> with its own event loop and heap. It can't touch the DOM; it talks to the page by message passing. Use it for parsing big files, image processing, diffing, search indexes, crypto.</p>
+<pre><code>// main.js
+const worker = new Worker(new URL('./search.worker.js', import.meta.url), { type: 'module' });
+worker.onmessage = e =&gt; renderResults(e.data);
+worker.onerror = e =&gt; console.error('Worker failed', e.message);
+input.addEventListener('input', () =&gt; worker.postMessage({ query: input.value }));
+
+// search.worker.js: runs in parallel, the UI stays smooth
+let index = null;
+self.onmessage = async ({ data }) =&gt; {
+  index ??= buildIndex(await (await fetch('/products.json')).json());   // heavy work happens here
+  self.postMessage(index.search(data.query).slice(0, 50));
+};
+
+// Big binary data: transfer instead of copy (the sender loses access, no copying cost)
+worker.postMessage(buffer, [buffer]);</code></pre>
+  <p class="hint">Messages are copied with the structured clone algorithm, which is slow for huge objects: transfer <code>ArrayBuffer</code>s, or use <code>SharedArrayBuffer</code> with <code>Atomics</code> (requires cross-origin isolation headers). Libraries like Comlink make a worker feel like an async function call. Service Workers are a different thing: a network proxy for offline and caching, not for computation.</p>
+
+  <!-- ===== NODE ===== -->
+  <h3 class="principle" id="el-s-node"><span class="badge b-l">8</span>The Node.js event loop</h3>
+  <figure class="diagram">
+    <!-- image: event-loop/node-js-event-loop-phases-in.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td><code>setTimeout(fn, 0)</code> or <code>setImmediate(fn)</code> first?</td><td>in the main script: not guaranteed (depends on timing). Inside an I/O callback: <code>setImmediate</code> always first, because check comes right after poll (quiz 9)</td></tr>
+      <tr><td><code>process.nextTick</code> or <code>Promise.then</code> first?</td><td>in CommonJS: <code>nextTick</code> first. In an ES module: promises first, because module code already runs inside a microtask (quiz 10)</td></tr>
+      <tr><td>Can nextTick starve the loop?</td><td>yes, recursive <code>nextTick</code> blocks I/O forever, like recursive microtasks in the browser; prefer <code>setImmediate</code> or <code>queueMicrotask</code></td></tr>
+      <tr><td>Is Node single-threaded?</td><td>your JavaScript is; libuv uses a thread pool (default 4 threads) for file system, DNS, crypto and zlib, and the OS for network I/O. <code>worker_threads</code> give you parallel JavaScript</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== QUIZ ===== -->
+  <h3 class="principle" id="el-s-quiz"><span class="badge b-l">?</span>Output quiz</h3>
+  <p>Say the order out loud before opening. Quizzes 1–8 were checked in Node and Chrome, 9–10 in Node, all as ES modules unless noted. <code>log</code> means <code>console.log</code>.</p>
+  <details class="qa" data-quiz="code"><summary>1 · A microtask queued by a microtask</summary><div class="ans">
+<pre><code>setTimeout(() =&gt; log('A'));
+Promise.resolve().then(() =&gt; { log('B'); Promise.resolve().then(() =&gt; log('C')); });
+queueMicrotask(() =&gt; log('D'));
+log('E');</code></pre>
+    <p><strong><code>E B D C A</code></strong>. The microtask queue is drained completely, including C, which was added during the drain, before the timer task.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>2 · await on an async function</summary><div class="ans">
+<pre><code>async function a() { log('a1'); await b(); log('a2'); }
+async function b() { log('b'); }
+a();
+Promise.resolve().then(() =&gt; log('p1')).then(() =&gt; log('p2'));
+log('sync');</code></pre>
+    <p><strong><code>a1 b sync a2 p1 p2</code></strong>. <code>b()</code> runs synchronously inside <code>a</code>; <code>a2</code> is queued before <code>p1</code> because <code>a()</code> was called first.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>3 · Returning a promise from an async function</summary><div class="ans">
+<pre><code>async function x() { return Promise.resolve('x'); }
+async function y() { return 'y'; }
+x().then(log); y().then(log);
+Promise.resolve().then(() =&gt; log('p1')).then(() =&gt; log('p2')).then(() =&gt; log('p3'));</code></pre>
+    <p><strong><code>y p1 p2 x p3</code></strong>. Resolving an async function's result with another promise takes two extra microtask ticks, so <code>x</code> arrives late.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>4 · Two awaits vs a promise chain</summary><div class="ans">
+<pre><code>async function f() { log(1); await null; log(2); await null; log(3); }
+f();
+Promise.resolve().then(() =&gt; log('a')).then(() =&gt; log('b')).then(() =&gt; log('c'));
+log(0);</code></pre>
+    <p><strong><code>1 0 2 a 3 b c</code></strong>. Each <code>await</code> and each <code>.then</code> step is one tick, so the two sequences interleave.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>5 · requestAnimationFrame vs setTimeout (browser)</summary><div class="ans">
+<pre><code>setTimeout(() =&gt; log('timeout'));
+requestAnimationFrame(() =&gt; log('raf'));
+Promise.resolve().then(() =&gt; log('micro'));
+log('sync');</code></pre>
+    <p><strong><code>sync micro</code></strong>, then <strong>it depends</strong>: rAF runs at the next frame, the timeout at the next task. In 20 runs in Chrome, rAF came first 19 times and the timeout once. The right interview answer is "the order of those two isn't guaranteed".</p></div></details>
+  <details class="qa" data-quiz="code"><summary>6 · A busy loop and a 0 ms timer</summary><div class="ans">
+<pre><code>const t0 = Date.now();
+setTimeout(() =&gt; log('timer', Date.now() - t0 &gt;= 100), 0);
+const end = Date.now() + 100;
+while (Date.now() &lt; end) {}
+log('loop done');</code></pre>
+    <p><strong><code>loop done</code></strong>, then <strong><code>timer true</code></strong>. A timer can't interrupt running code; the "0 ms" timer runs after at least 100 ms.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>7 · Microtask order across sources</summary><div class="ans">
+<pre><code>const p = new Promise(resolve =&gt; { log(1); resolve(); log(2); });
+p.then(() =&gt; log(3));
+queueMicrotask(() =&gt; log(4));
+setTimeout(() =&gt; log(5));
+log(6);</code></pre>
+    <p><strong><code>1 2 6 3 4 5</code></strong>. The executor is synchronous; microtasks run in the order they were queued (<code>then</code> before <code>queueMicrotask</code>); the timer comes last.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>8 · return vs return await in try/catch</summary><div class="ans">
+<pre><code>async function noAwait() { try { return Promise.reject(new Error('x')); } catch { log('caught inside (noAwait)'); } }
+async function withAwait() { try { return await Promise.reject(new Error('x')); } catch { log('caught inside (withAwait)'); return 'recovered'; } }
+noAwait().catch(() =&gt; log('caught by caller (noAwait)'));
+withAwait().then(v =&gt; log('value: ' + v));</code></pre>
+    <p><strong><code>caught inside (withAwait)</code>, <code>value: recovered</code>, <code>caught by caller (noAwait)</code></strong>. Without <code>await</code>, the rejected promise is returned past the <code>try/catch</code> and only the caller sees the error.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>9 · Node: setTimeout vs setImmediate inside I/O (CommonJS)</summary><div class="ans">
+<pre><code>const fs = require('fs');
+fs.readFile(__filename, () =&gt; {
+  setTimeout(() =&gt; log('timeout'), 0);
+  setImmediate(() =&gt; log('immediate'));
+});</code></pre>
+    <p><strong><code>immediate timeout</code></strong>, every time. The I/O callback runs in the poll phase; the check phase (<code>setImmediate</code>) comes next, the timers phase only in the following loop turn.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>10 · Node: nextTick vs promise, CommonJS vs ES module</summary><div class="ans">
+<pre><code>Promise.resolve().then(() =&gt; log('promise'));
+process.nextTick(() =&gt; log('nextTick'));
+log('sync');</code></pre>
+    <p>As a CommonJS file: <strong><code>sync nextTick promise</code></strong>. As an ES module (<code>.mjs</code>): <strong><code>sync promise nextTick</code></strong>. Module code runs inside a microtask, so the promise queue is drained before Node gets to the nextTick queue. Checked in Node 24.</p></div></details>
+
+  <div class="qa-title" id="el-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What's the difference between synchronous and asynchronous code?</summary><div class="ans">
+    <p>Synchronous code runs immediately and the next line waits for it; while it runs the thread can do nothing else. Asynchronous code starts an operation and returns right away; the host (browser or Node) does the waiting, and the result comes back later through a callback, promise or event, queued for the event loop. Async keeps the UI responsive during I/O, but it isn't parallel: callbacks still run one at a time on the same thread.</p></div></details>
+  <details class="qa"><summary>If JavaScript is single-threaded, how can it do several things at once?</summary><div class="ans">
+    <p>Your JavaScript runs on one thread, but the host isn't single-threaded: the browser handles timers, network and parsing on its own threads, and Node uses the OS and a libuv thread pool. JavaScript only starts the operation and later handles the result. That's concurrency through the event loop. For real parallel JavaScript you use Web Workers or Node's <code>worker_threads</code>, each with its own thread and event loop.</p></div></details>
+  <details class="qa"><summary>Explain the event loop.</summary><div class="ans">
+    <p>The loop that decides what runs next on the main thread. Each turn it takes one task (a timer, an event, a network callback) and runs it to completion; then it drains the microtask queue completely (promise callbacks, code after <code>await</code>, <code>queueMicrotask</code>); then, about once per frame and only if needed, the browser renders: <code>requestAnimationFrame</code> callbacks, style, layout, observers, paint. Idle callbacks run if time is left. Because a task can't be interrupted, long tasks block clicks and rendering.</p></div></details>
+  <details class="qa"><summary>Microtasks vs macrotasks?</summary><div class="ans">
+    <p>Tasks (macrotasks) are timers, events, network callbacks and messages; the loop runs <em>one</em> per turn. Microtasks are promise reactions, <code>await</code> continuations, <code>queueMicrotask</code> and <code>MutationObserver</code>; after each task <em>all</em> of them run, including ones queued meanwhile, before any rendering or the next task. That's why a promise callback beats a <code>setTimeout(0)</code>, and why an endless microtask chain freezes the page.</p></div></details>
+  <details class="qa"><summary>Why doesn't setTimeout(fn, 0) run immediately?</summary><div class="ans">
+    <p>It doesn't run code, it schedules a task. The callback waits for the current code to finish, then all microtasks, possibly a render, and any tasks already queued. Browsers also clamp nested timers to about 4 ms, throttle timers in background tabs, and a busy thread delays timers further. The delay is a minimum, not a guarantee.</p></div></details>
+  <details class="qa"><summary>How do you keep the UI responsive during heavy work?</summary><div class="ans">
+    <p>First avoid the work (server-side filtering, pagination, memoization). Then split it into chunks under ~50 ms and yield between them with <code>scheduler.yield()</code> or <code>setTimeout</code>; in React use <code>useTransition</code> or <code>useDeferredValue</code>; move CPU-heavy work to a Web Worker; and use <code>requestAnimationFrame</code> for visual updates. Measure long tasks and INP in the DevTools Performance panel.</p></div></details>
+  <details class="qa"><summary>When would you use requestAnimationFrame?</summary><div class="ans">
+    <p>For anything visual that should update once per frame: JavaScript animations, scroll-linked effects, drag positions, batching DOM reads and writes. The callback runs right before the browser computes style and layout for the next frame, gets a high-resolution timestamp, matches the display's refresh rate, and pauses in background tabs. For non-visual delays, use timers.</p></div></details>
+  <details class="qa"><summary>How is the Node.js event loop different from the browser's?</summary><div class="ans">
+    <p>Node's loop (libuv) has phases: timers, pending callbacks, poll (I/O, where it waits), check (<code>setImmediate</code>) and close callbacks, and after every callback it drains <code>process.nextTick</code> and then promise microtasks (in CommonJS; in ES modules promises can come first). There's no rendering step. <code>setImmediate</code> runs after I/O in the same turn; inside an I/O callback it always beats <code>setTimeout(0)</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=cCOL7MC4Pl0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>In The Loop<small>Jake Archibald · JSConf · tasks, microtasks, rendering</small></span></a>
+    <a href="https://www.youtube.com/watch?v=8aGhZQkoFbQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What the heck is the event loop anyway?<small>Philip Roberts · JSConf EU</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=node.js+event+loop+phases+explained" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="event-loop"></div>
+</section>

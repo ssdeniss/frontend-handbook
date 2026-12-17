@@ -1,0 +1,127 @@
+<section class="topic" id="microfrontends" data-title="Microfrontends" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Microfrontends</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="mf-why">When microfrontends are worth it, and when not</label>
+    <label class="check"><input type="checkbox" id="mf-how">Integration options: build-time, runtime, iframes, Web Components</label>
+    <label class="check"><input type="checkbox" id="mf-federation">Module Federation: remotes, shared singletons</label>
+    <label class="check"><input type="checkbox" id="mf-comm">Communication, routing, styling, shared packages</label>
+    <label class="check"><input type="checkbox" id="mf-mixed">Mixing React and Angular</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>They solve a team problem: independent releases. For one team they are only extra cost.</li>
+    <li>Options: npm packages, Module Federation, Web Components, iframes, separate routes.</li>
+    <li>Share React as a singleton, or hooks break.</li>
+    <li>Parts talk through small contracts: events, the URL, props. No shared global store.</li>
+    <li>One design system and one owner of navigation keep the product looking whole.</li>
+    <li>If one part fails to load, the rest must keep working.</li>
+  </ul>
+  </div>
+  <div class="key"><b>If microfrontends are on your CV,</b> expect deep follow-up questions: "How did the parts talk to each other?", "How did you share navigation?", "What went wrong?" Prepare concrete answers (see <a href="#experience">Your experience</a>).</div>
+
+  <h3>Architecture</h3>
+  <figure class="diagram">
+    <!-- image: microfrontends/shell-application-hosting-react-and-angular.svg -->
+    <figcaption>Each microfrontend is owned by one team, deployed independently, and talks to the others only through explicit contracts.</figcaption>
+  </figure>
+
+  <h3>Integration options</h3>
+  <table>
+    <thead><tr><th>Approach</th><th>How</th><th>Pros</th><th>Cons</th></tr></thead>
+    <tbody>
+      <tr><td>Build-time packages</td><td>each part is an npm package the shell installs</td><td>simple, type-safe, one bundle</td><td>no independent deploys: every change needs a shell release</td></tr>
+      <tr><td>Module Federation</td><td>the shell loads <code>remoteEntry.js</code> from each remote at runtime (webpack, Rspack, Vite plugin; Native Federation for Angular)</td><td>independent deploys, shared dependencies</td><td>version mismatches surface at runtime, more complex build</td></tr>
+      <tr><td>Web Components</td><td>each part exposes a custom element (<code>&lt;docs-app&gt;</code>)</td><td>framework-agnostic: React shell can host Angular (Angular Elements)</td><td>props are strings/properties, SSR is hard</td></tr>
+      <tr><td>iframes</td><td>each part on its own URL</td><td>total isolation (CSS, JS, crashes), simple</td><td>slow, awkward routing, focus and accessibility issues, duplicate downloads</td></tr>
+      <tr><td>Multi-zones / route split</td><td>different apps own different paths behind one domain (Next.js multi-zones, reverse proxy)</td><td>simplest runtime split</td><td>full page loads between zones</td></tr>
+      <tr><td>single-spa</td><td>an orchestrator mounts/unmounts apps per route</td><td>mature, supports many frameworks</td><td>another layer to learn and maintain</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Module Federation in practice</h3>
+<pre><code>// remote (documents app): rspack / webpack config
+new ModuleFederationPlugin({
+  name: 'documents',
+  filename: 'remoteEntry.js',
+  exposes: { './App': './src/bootstrap' },
+  shared: { react: { singleton: true, requiredVersion: '^19.0.0' }, 'react-dom': { singleton: true } },
+});
+
+// host (shell)
+new ModuleFederationPlugin({
+  name: 'shell',
+  remotes: { documents: 'documents@https://cdn.example.com/documents/remoteEntry.js' },
+  shared: { react: { singleton: true }, 'react-dom': { singleton: true } },
+});
+
+// shell code: lazy-load the remote, isolate its failures
+const DocumentsApp = lazy(() =&gt; import('documents/App'));
+&lt;ErrorBoundary fallback={&lt;ModuleUnavailable name="Documents" /&gt;}&gt;
+  &lt;Suspense fallback={&lt;PageSkeleton /&gt;}&gt;&lt;DocumentsApp basePath="/documents" /&gt;&lt;/Suspense&gt;
+&lt;/ErrorBoundary&gt;</code></pre>
+
+  <h3>Mixing React and Angular</h3>
+<pre><code>// Angular side: expose a framework-agnostic mount API (or an Angular Element / Web Component)
+export async function mount(el: HTMLElement, props: { basePath: string; token: string }) {
+  const appRef = await createApplication({ providers: [provideRouter(routes), { provide: CONFIG, useValue: props }] });
+  const ref = appRef.bootstrap(DocumentsRootComponent, el);
+  return () =&gt; appRef.destroy();                     // unmount: cleanup is part of the contract
+}
+
+// React shell: a generic wrapper for any framework's mount()
+function RemoteMount({ mount, ...props }: { mount: MountFn } &amp; MountProps) {
+  const ref = useRef&lt;HTMLDivElement&gt;(null);
+  useEffect(() =&gt; {
+    let unmount: (() =&gt; void) | undefined, gone = false;
+    Promise.resolve(mount(ref.current!, props)).then(fn =&gt; { if (gone) fn(); else unmount = fn; });
+    return () =&gt; { gone = true; unmount?.(); };       // also covers leaving before mount() has finished
+  }, [mount]);
+  return &lt;div ref={ref} /&gt;;
+}</code></pre>
+
+  <h3>Communication and shared concerns</h3>
+  <table>
+    <thead><tr><th>Concern</th><th>Good practice</th></tr></thead>
+    <tbody>
+      <tr><td>Communication</td><td>the URL first; then browser <code>CustomEvent</code>s with a typed, versioned payload schema in a shared package. Avoid sharing a global store between apps.</td></tr>
+      <tr><td>Routing</td><td>the shell owns top-level routes; each app owns the routes under its base path</td></tr>
+      <tr><td>Auth</td><td>the shell holds the session; apps get a token or an auth client from a shared package</td></tr>
+      <tr><td>Styling</td><td>shared design tokens (CSS variables); scope each app's CSS (prefixes, CSS Modules, Shadow DOM) to avoid leaks</td></tr>
+      <tr><td>Shared UI and navigation</td><td>versioned npm packages (semver, changelog); keep them small and stable</td></tr>
+      <tr><td>Dependencies</td><td>React, Angular core, RxJS as singletons; agree on major versions across teams</td></tr>
+      <tr><td>Failure</td><td>each remote behind an error boundary; the shell keeps working if one app is down</td></tr>
+      <tr><td>Observability</td><td>tag errors and metrics with the microfrontend's name and version</td></tr>
+    </tbody>
+  </table>
+<pre><code>// shared package: one typed event contract
+export type AppEvents = {
+  'user:selected': { userId: string };
+  'document:approved': { documentId: string; by: string };
+};
+export function emit&lt;K extends keyof AppEvents&gt;(type: K, detail: AppEvents[K]) {
+  window.dispatchEvent(new CustomEvent(type, { detail }));
+}
+export function on&lt;K extends keyof AppEvents&gt;(type: K, fn: (d: AppEvents[K]) =&gt; void) {
+  const handler = (e: Event) =&gt; fn((e as CustomEvent&lt;AppEvents[K]&gt;).detail);
+  window.addEventListener(type, handler);
+  return () =&gt; window.removeEventListener(type, handler);
+}</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Why microfrontends? What are the downsides?</summary><div class="ans">
+    <p>The reasons are organizational: several teams that need to build and release independently, different tech stacks (React and Angular in one product), or a gradual migration away from a legacy app. The costs: more infrastructure, duplicated dependencies and bigger bundles if sharing isn't managed, inconsistent UX without a shared design system, and harder end-to-end testing and debugging. For one team, a well-structured monorepo is almost always better.</p></div></details>
+  <details class="qa"><summary>How do you keep the UX consistent across microfrontends?</summary><div class="ans">
+    <p>A shared design system (tokens and components, ideally framework-agnostic or with React and Angular versions built from the same tokens), shared navigation and layout owned by the shell, shared npm packages for common behavior, visual regression tests, and a review step for UX across teams.</p></div></details>
+  <details class="qa"><summary>Two microfrontends need different React versions. What happens?</summary><div class="ans">
+    <p>With <code>singleton: true</code>, Module Federation loads one copy and warns about the version mismatch; if versions are truly incompatible, hooks break. Options: align versions (best), don't share React and let each app bundle its own (bigger, and they can't share components or context), or isolate one app behind a Web Component or iframe. This is why teams agree on major versions.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=-8dhb9dvUPg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Micro frontends with Module Federation in React and Angular<small>Emanuel Oladejo</small></span></a>
+    <a href="https://www.youtube.com/watch?v=libbOCJH6pc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Building a multi-framework microfrontend app with Module Federation<small>Angular, Vue, React together</small></span></a>
+    <a href="https://www.youtube.com/watch?v=H7e0DURQL0s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Modular Angular apps with micro frontends and Native Federation<small>The Angular approach without webpack</small></span></a>
+    <a href="https://www.youtube.com/watch?v=4CQEPBLxU_g" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Microfrontends with Module Federation, Rspack and React<small>Getting started</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=microfrontends+architecture+pros+cons" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="microfrontends"></div>
+</section>

@@ -1,0 +1,17 @@
+<svg viewBox="0 0 760 214" role="img" aria-label="A ready component owns everything; compound components share the markup; a headless hook gives only behavior">
+  <text x="250" y="24" text-anchor="middle" class="d-tb">State</text>
+  <text x="440" y="24" text-anchor="middle" class="d-tb">Behavior, ARIA</text>
+  <text x="640" y="24" text-anchor="middle" class="d-tb">Markup, styles</text>
+  <text x="10" y="68" text-anchor="start" class="d-tb">Ready component</text>
+  <rect x="165" y="40" width="170" height="46" rx="8" class="d-acc"/><text x="250" y="68" text-anchor="middle" class="d-tb">library</text>
+  <rect x="355" y="40" width="170" height="46" rx="8" class="d-acc"/><text x="440" y="68" text-anchor="middle" class="d-tb">library</text>
+  <rect x="555" y="40" width="170" height="46" rx="8" class="d-acc"/><text x="640" y="68" text-anchor="middle" class="d-tb">library</text>
+  <text x="10" y="126" text-anchor="start" class="d-tb">Compound</text>
+  <rect x="165" y="98" width="170" height="46" rx="8" class="d-acc"/><text x="250" y="126" text-anchor="middle" class="d-tb">library</text>
+  <rect x="355" y="98" width="170" height="46" rx="8" class="d-acc"/><text x="440" y="126" text-anchor="middle" class="d-tb">library</text>
+  <rect x="555" y="98" width="170" height="46" rx="8" class="d-grn"/><text x="640" y="126" text-anchor="middle" class="d-tb">you</text>
+  <text x="10" y="184" text-anchor="start" class="d-tb">Headless hook</text>
+  <rect x="165" y="156" width="170" height="46" rx="8" class="d-acc"/><text x="250" y="184" text-anchor="middle" class="d-tb">library</text>
+  <rect x="355" y="156" width="170" height="46" rx="8" class="d-acc"/><text x="440" y="184" text-anchor="middle" class="d-tb">library</text>
+  <rect x="555" y="156" width="170" height="46" rx="8" class="d-grn"/><text x="640" y="184" text-anchor="middle" class="d-tb">you</text>
+</svg>

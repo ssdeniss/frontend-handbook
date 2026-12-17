@@ -1,0 +1,468 @@
+<section class="topic" id="live-coding" data-title="Live coding round" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>The live coding round</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Almost every loop</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="lc-process">I follow the time plan and think out loud</label>
+    <label class="check"><input type="checkbox" id="lc-autocomplete">Built the autocomplete in under 45 minutes</label>
+    <label class="check"><input type="checkbox" id="lc-modal">Built the modal and the star rating with full keyboard support</label>
+    <label class="check"><input type="checkbox" id="lc-lists">Built the infinite list and the nested comments</label>
+    <label class="check"><input type="checkbox" id="lc-forms">Built the validated form and the file upload</label>
+    <label class="check"><input type="checkbox" id="lc-timer">Built the countdown timer without drift or leaks</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Ask first, code second: data, size, required features, libraries.</li>
+    <li>Order: the simple working version, then loading, empty and error states, then keyboard, then polish.</li>
+    <li>Think out loud. Silence is the most expensive mistake.</li>
+    <li>Stuck? Say it, simplify, move on, come back.</li>
+    <li>At the end list what you would do with more time.</li>
+  </ul>
+  </div>
+  <div class="key"><b>What's being tested:</b> not whether you finish everything, but whether a team would trust your code. Working core first, then edge cases, accessibility and clean structure, while you explain your choices. A senior who ships 70% with clear trade-offs beats one who ships 100% in silence.</div>
+
+  <h3>The time plan (45–60 minutes)</h3>
+  <figure class="diagram">
+    <!-- image: live-coding/time-plan-clarify-5-minutes-plan.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Phase</th><th>Do</th><th>Say</th></tr></thead>
+    <tbody>
+      <tr><td>Clarify</td><td>Ask about data shape, API, scale, required features, browser support, styling expectations, whether libraries are allowed</td><td>"Before I start: where does the data come from? Should I handle thousands of results? Is keyboard support expected?"</td></tr>
+      <tr><td>Plan</td><td>Sketch components, state and data flow in a comment block</td><td>"I'll keep the input state here, derive the filtered list, and put fetching in a hook so it's testable."</td></tr>
+      <tr><td>Core</td><td>The happy path end to end, hardcoded data first if the API is slow to set up</td><td>"Let me get it working first, then I'll handle race conditions."</td></tr>
+      <tr><td>Edge cases</td><td>Loading, empty, error, fast typing, double clicks, keyboard, focus, screen readers, cleanup</td><td>"What happens if the user types faster than the API answers? The old response could win, so…"</td></tr>
+      <tr><td>Wrap-up</td><td>Walk through the code; list what you'd do with more time</td><td>"With more time I'd add tests for the keyboard handling, cache results and virtualize the list."</td></tr>
+    </tbody>
+  </table>
+  <div class="smells">
+    <div><b>Scored well</b>
+      <ul>
+        <li>Clear component and state boundaries; derived state not duplicated</li>
+        <li>Handles loading, error, empty, and races</li>
+        <li>Semantic HTML, keyboard support, focus management</li>
+        <li>Effects that clean up; no leaked timers or listeners</li>
+        <li>Names that explain intent; small functions</li>
+        <li>Explains trade-offs and listed next steps</li>
+      </ul></div>
+    <div><b>Common ways to lose points</b>
+      <ul>
+        <li>Coding for 10 minutes before asking anything</li>
+        <li>Silence while stuck: say what you're trying instead</li>
+        <li>Spending 15 minutes on CSS before anything works</li>
+        <li><code>div</code> with <code>onClick</code> instead of a <code>button</code></li>
+        <li>Index as key in a list that changes</li>
+        <li>Pretending to know an API: say "I'd check MDN; I believe it's…"</li>
+      </ul></div>
+  </div>
+  <p class="hint">Practice in the setting you'll get: a blank CodeSandbox or StackBlitz, a timer, no AI assistant, and talk out loud as if someone is listening. Do each task below twice: once in React, once in plain JS and DOM APIs (some companies ask for vanilla).</p>
+
+  <h3>Practice tasks</h3>
+
+  <details class="qa ex"><summary>1 · Autocomplete / typeahead</summary><div class="ans">
+    <p>An input that searches an API as you type and shows suggestions. Requirements to raise yourself: debounce, cancel stale requests, keyboard navigation (↑ ↓ Enter Escape), loading/empty/error states, accessible combobox roles, highlight the match.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function useDebounced&lt;T&gt;(value: T, ms = 300) {
+  const [debounced, setDebounced] = useState(value);
+  useEffect(() =&gt; {
+    const t = setTimeout(() =&gt; setDebounced(value), ms);
+    return () =&gt; clearTimeout(t);
+  }, [value, ms]);
+  return debounced;
+}
+
+type Status = 'idle' | 'loading' | 'error' | 'done';
+
+export function Autocomplete({ onSelect }: { onSelect: (item: Item) =&gt; void }) {
+  const [query, setQuery] = useState('');
+  const [items, setItems] = useState&lt;Item[]&gt;([]);
+  const [status, setStatus] = useState&lt;Status&gt;('idle');
+  const [active, setActive] = useState(-1);
+  const [open, setOpen] = useState(false);
+  const debounced = useDebounced(query.trim());
+  const listId = useId();
+
+  useEffect(() =&gt; {
+    if (!debounced) { setItems([]); setStatus('idle'); return; }
+    const controller = new AbortController();                 // cancels the stale request
+    setStatus('loading');
+    fetch(`/api/search?q=${encodeURIComponent(debounced)}`, { signal: controller.signal })
+      .then(res =&gt; { if (!res.ok) throw new Error(String(res.status)); return res.json(); })
+      .then((data: Item[]) =&gt; { setItems(data); setStatus('done'); setActive(-1); })
+      .catch(err =&gt; { if (err.name !== 'AbortError') setStatus('error'); });
+    return () =&gt; controller.abort();
+  }, [debounced]);
+
+  function choose(item: Item) {
+    onSelect(item); setQuery(item.name); setOpen(false);
+  }
+
+  function onKeyDown(e: React.KeyboardEvent) {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive(i =&gt; Math.min(i + 1, items.length - 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setActive(i =&gt; Math.max(i - 1, 0)); }
+    else if (e.key === 'Enter' &amp;&amp; active &gt;= 0) { e.preventDefault(); choose(items[active]); }
+    else if (e.key === 'Escape') setOpen(false);
+  }
+
+  const showList = open &amp;&amp; debounced !== '';
+  return (
+    &lt;div className="autocomplete"&gt;
+      &lt;input
+        role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
+        aria-activedescendant={active &gt;= 0 ? `${listId}-${active}` : undefined}
+        value={query}
+        onChange={e =&gt; { setQuery(e.target.value); setOpen(true); }}
+        onKeyDown={onKeyDown}
+        onBlur={() =&gt; setOpen(false)}
+      /&gt;
+      {showList &amp;&amp; (
+        &lt;ul id={listId} role="listbox"&gt;
+          {status === 'loading' &amp;&amp; &lt;li aria-live="polite"&gt;Searching…&lt;/li&gt;}
+          {status === 'error' &amp;&amp; &lt;li role="alert"&gt;Something went wrong. Try again.&lt;/li&gt;}
+          {status === 'done' &amp;&amp; items.length === 0 &amp;&amp; &lt;li&gt;No results for "{debounced}"&lt;/li&gt;}
+          {items.map((item, i) =&gt; (
+            &lt;li key={item.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}
+                onMouseDown={e =&gt; { e.preventDefault(); choose(item); }}&gt;   {/* mousedown fires before the input's blur */}
+              &lt;Highlight text={item.name} match={debounced} /&gt;
+            &lt;/li&gt;
+          ))}
+        &lt;/ul&gt;
+      )}
+    &lt;/div&gt;
+  );
+}
+
+function Highlight({ text, match }: { text: string; match: string }) {
+  const i = text.toLowerCase().indexOf(match.toLowerCase());
+  if (i &lt; 0) return &lt;&gt;{text}&lt;/&gt;;
+  return &lt;&gt;{text.slice(0, i)}&lt;mark&gt;{text.slice(i, i + match.length)}&lt;/mark&gt;{text.slice(i + match.length)}&lt;/&gt;;
+}</code></pre>
+    <p class="hint">Follow-ups to expect: cache results per query (a <code>Map</code>), minimum query length, TanStack Query instead of the effect, virtualizing 10,000 local options, and how you'd test it (fake timers + MSW).</p></details></div></details>
+
+  <details class="qa ex"><summary>2 · Modal dialog</summary><div class="ans">
+    <p>Opens from a button, closes on Escape, backdrop click and a close button, traps focus, returns focus to the trigger, blocks page scroll, accessible name.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// The native &lt;dialog&gt; with showModal() gives you focus trapping, Escape, the backdrop,
+// inert background and top-layer rendering for free. Say that first.
+export function Modal({ open, onClose, title, children }: {
+  open: boolean; onClose: () =&gt; void; title: string; children: React.ReactNode;
+}) {
+  const ref = useRef&lt;HTMLDialogElement&gt;(null);
+  const titleId = useId();
+
+  useEffect(() =&gt; {
+    const dialog = ref.current!;
+    if (open &amp;&amp; !dialog.open) dialog.showModal();          // returns focus to the opener on close
+    if (!open &amp;&amp; dialog.open) dialog.close();
+  }, [open]);
+
+  useEffect(() =&gt; {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';               // scroll lock
+    return () =&gt; { document.body.style.overflow = prev; };
+  }, [open]);
+
+  return (
+    &lt;dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}                                      // Escape triggers the native close event
+      onClick={e =&gt; { if (e.target === ref.current) onClose(); }}   // a click on the backdrop targets the dialog itself
+    &gt;
+      &lt;div className="modal-body"&gt;
+        &lt;h2 id={titleId}&gt;{title}&lt;/h2&gt;
+        {children}
+        &lt;button type="button" onClick={onClose} aria-label="Close"&gt;×&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/dialog&gt;
+  );
+}
+// Note: put the padding on .modal-body (and none on the dialog), so clicks on the
+// padding aren't mistaken for backdrop clicks.</code></pre>
+    <p class="hint">If asked to build it without <code>&lt;dialog&gt;</code>: render through a portal, save <code>document.activeElement</code> on open, focus the first focusable element, on Tab/Shift+Tab wrap between the first and last focusable elements, set <code>inert</code> on the app root, and restore focus on close.</p></details></div></details>
+
+  <details class="qa ex"><summary>3 · Star rating</summary><div class="ans">
+    <p>Five stars, hover preview, click to set, keyboard accessible, works as a form field, read-only mode.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// Semantics: a rating is a radio group, so use real radio inputs and get keyboard support for free
+export function StarRating({ name, value, onChange, max = 5 }: {
+  name: string; value: number; onChange: (v: number) =&gt; void; max?: number;
+}) {
+  const [hover, setHover] = useState(0);
+  const shown = hover || value;
+  return (
+    &lt;fieldset className="stars" onMouseLeave={() =&gt; setHover(0)}&gt;
+      &lt;legend className="sr-only"&gt;Rating&lt;/legend&gt;
+      {Array.from({ length: max }, (_, i) =&gt; i + 1).map(n =&gt; (
+        &lt;label key={n} onMouseEnter={() =&gt; setHover(n)}&gt;
+          &lt;input type="radio" name={name} value={n} checked={value === n}
+                 onChange={() =&gt; onChange(n)} className="sr-only" /&gt;
+          &lt;span aria-hidden="true" className={n &lt;= shown ? 'star on' : 'star'}&gt;★&lt;/span&gt;
+          &lt;span className="sr-only"&gt;{n} {n === 1 ? 'star' : 'stars'}&lt;/span&gt;
+        &lt;/label&gt;
+      ))}
+    &lt;/fieldset&gt;
+  );
+}
+// Arrow keys move between radios natively. Show focus with :focus-visible on the label (via :has()).</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>4 · Infinite scroll list</summary><div class="ans">
+    <p>Load the next page when the user nears the bottom; no duplicate requests; end of list; error with retry.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>export function InfiniteList() {
+  const [items, setItems] = useState&lt;Post[]&gt;([]);
+  const [cursor, setCursor] = useState&lt;string | null&gt;(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [status, setStatus] = useState&lt;'idle' | 'loading' | 'error'&gt;('idle');
+  const sentinel = useRef&lt;HTMLLIElement&gt;(null);
+  const loading = useRef(false);                              // sync guard against double triggers
+
+  const loadMore = useCallback(async () =&gt; {
+    if (loading.current || !hasMore) return;
+    loading.current = true; setStatus('loading');
+    try {
+      const res = await fetch(`/api/posts?cursor=${cursor ?? ''}`);
+      if (!res.ok) throw new Error();
+      const page: { items: Post[]; next: string | null } = await res.json();
+      setItems(prev =&gt; [...prev, ...page.items]);
+      setCursor(page.next); setHasMore(page.next !== null); setStatus('idle');
+    } catch { setStatus('error'); }
+    finally { loading.current = false; }
+  }, [cursor, hasMore]);
+
+  useEffect(() =&gt; {
+    const el = sentinel.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([entry]) =&gt; { if (entry.isIntersecting) loadMore(); },
+      { rootMargin: '400px' });                               // start before the user hits the bottom
+    io.observe(el);
+    return () =&gt; io.disconnect();
+  }, [loadMore]);
+
+  return (
+    &lt;ul&gt;
+      {items.map(p =&gt; &lt;li key={p.id}&gt;{p.title}&lt;/li&gt;)}
+      {status === 'error' &amp;&amp; &lt;li&gt;&lt;button onClick={loadMore}&gt;Couldn't load more. Retry&lt;/button&gt;&lt;/li&gt;}
+      {hasMore ? &lt;li ref={sentinel} aria-live="polite"&gt;{status === 'loading' ? 'Loading…' : ''}&lt;/li&gt;
+               : &lt;li&gt;You've reached the end&lt;/li&gt;}
+    &lt;/ul&gt;
+  );
+}
+// Follow-ups: useInfiniteQuery, virtualization for long lists, keeping scroll position on back
+// navigation, and offering a "Load more" button for accessibility and a reachable footer.</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>5 · Nested comments</summary><div class="ans">
+    <p>Render a comment tree of any depth, reply to any comment, collapse a thread.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>type Comment = { id: string; author: string; text: string; replies: Comment[] };
+
+function addReply(list: Comment[], parentId: string, reply: Comment): Comment[] {
+  return list.map(c =&gt; c.id === parentId
+    ? { ...c, replies: [...c.replies, reply] }
+    : { ...c, replies: addReply(c.replies, parentId, reply) });   // immutable update down the tree
+}
+
+export function Thread({ initial }: { initial: Comment[] }) {
+  const [comments, setComments] = useState(initial);
+  const reply = (parentId: string, text: string) =&gt;
+    setComments(list =&gt; addReply(list, parentId, { id: crypto.randomUUID(), author: 'You', text, replies: [] }));
+  return &lt;CommentList comments={comments} onReply={reply} /&gt;;
+}
+
+function CommentList({ comments, onReply }: { comments: Comment[]; onReply: (id: string, text: string) =&gt; void }) {
+  return &lt;ul&gt;{comments.map(c =&gt; &lt;CommentItem key={c.id} comment={c} onReply={onReply} /&gt;)}&lt;/ul&gt;;
+}
+
+function CommentItem({ comment, onReply }: { comment: Comment; onReply: (id: string, text: string) =&gt; void }) {
+  const [collapsed, setCollapsed] = useState(false);
+  const [draft, setDraft] = useState&lt;string | null&gt;(null);
+  return (
+    &lt;li&gt;
+      &lt;p&gt;&lt;b&gt;{comment.author}&lt;/b&gt; {comment.text}&lt;/p&gt;
+      &lt;button onClick={() =&gt; setDraft('')}&gt;Reply&lt;/button&gt;
+      {comment.replies.length &gt; 0 &amp;&amp; (
+        &lt;button aria-expanded={!collapsed} onClick={() =&gt; setCollapsed(c =&gt; !c)}&gt;
+          {collapsed ? `Show ${comment.replies.length} replies` : 'Hide replies'}
+        &lt;/button&gt;
+      )}
+      {draft !== null &amp;&amp; (
+        &lt;form onSubmit={e =&gt; { e.preventDefault(); if (draft.trim()) { onReply(comment.id, draft.trim()); setDraft(null); } }}&gt;
+          &lt;textarea autoFocus value={draft} onChange={e =&gt; setDraft(e.target.value)} aria-label="Your reply" /&gt;
+          &lt;button type="submit"&gt;Post&lt;/button&gt;&lt;button type="button" onClick={() =&gt; setDraft(null)}&gt;Cancel&lt;/button&gt;
+        &lt;/form&gt;
+      )}
+      {!collapsed &amp;&amp; comment.replies.length &gt; 0 &amp;&amp; &lt;CommentList comments={comment.replies} onReply={onReply} /&gt;}
+    &lt;/li&gt;
+  );
+}
+// Scale follow-up: normalize to a Map by id with childIds so a reply updates one node,
+// not the whole path; load deep replies lazily.</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>6 · Form with validation</summary><div class="ans">
+    <p>Sign-up form: email, password with rules, confirm password. Errors on blur and on submit, submit disabled while sending, server errors shown, accessible error messages.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>type Values = { email: string; password: string; confirm: string };
+type Errors = Partial&lt;Record&lt;keyof Values, string&gt;&gt;;
+
+function validate(v: Values): Errors {                     // pure: unit-test it alone
+  const e: Errors = {};
+  if (!/^\S+@\S+\.\S+$/.test(v.email)) e.email = 'Enter a valid email address';
+  if (v.password.length &lt; 8) e.password = 'Use at least 8 characters';
+  else if (!/\d/.test(v.password)) e.password = 'Include at least one number';
+  if (v.confirm !== v.password) e.confirm = 'Passwords don\'t match';
+  return e;
+}
+
+export function SignupForm({ submit }: { submit: (v: Values) =&gt; Promise&lt;void&gt; }) {
+  const [values, setValues] = useState&lt;Values&gt;({ email: '', password: '', confirm: '' });
+  const [touched, setTouched] = useState&lt;Partial&lt;Record&lt;keyof Values, boolean&gt;&gt;&gt;({});
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState('');
+  const errors = validate(values);                          // derived, not stored
+
+  const field = (name: keyof Values, label: string, type = 'text') =&gt; {
+    const error = touched[name] ? errors[name] : undefined;
+    return (
+      &lt;div&gt;
+        &lt;label htmlFor={name}&gt;{label}&lt;/label&gt;
+        &lt;input id={name} name={name} type={type} value={values[name]}
+          aria-invalid={!!error} aria-describedby={error ? `${name}-error` : undefined}
+          onChange={e =&gt; setValues(v =&gt; ({ ...v, [name]: e.target.value }))}
+          onBlur={() =&gt; setTouched(t =&gt; ({ ...t, [name]: true }))} /&gt;
+        {error &amp;&amp; &lt;p id={`${name}-error`} className="error"&gt;{error}&lt;/p&gt;}
+      &lt;/div&gt;
+    );
+  };
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setTouched({ email: true, password: true, confirm: true });
+    if (Object.keys(errors).length) return;                 // then focus the first invalid field
+    setSending(true); setServerError('');
+    try { await submit(values); }
+    catch (err) { setServerError((err as Error).message || 'Sign-up failed'); }
+    finally { setSending(false); }
+  }
+
+  return (
+    &lt;form onSubmit={onSubmit} noValidate&gt;
+      {field('email', 'Email', 'email')}
+      {field('password', 'Password', 'password')}
+      {field('confirm', 'Confirm password', 'password')}
+      {serverError &amp;&amp; &lt;p role="alert"&gt;{serverError}&lt;/p&gt;}
+      &lt;button type="submit" disabled={sending}&gt;{sending ? 'Creating account…' : 'Create account'}&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}
+// In a real app: React Hook Form + a Zod schema shared with the server. Say so, then write it by hand.</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>7 · File upload with progress</summary><div class="ans">
+    <p>Choose or drop files, validate type and size, show progress per file, cancel an upload.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// fetch has no upload progress events, so use XMLHttpRequest for this
+function uploadFile(file: File, onProgress: (pct: number) =&gt; void) {
+  const xhr = new XMLHttpRequest();
+  const done = new Promise&lt;void&gt;((resolve, reject) =&gt; {
+    xhr.upload.onprogress = e =&gt; { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
+    xhr.onload = () =&gt; (xhr.status &lt; 300 ? resolve() : reject(new Error(`Upload failed (${xhr.status})`)));
+    xhr.onerror = () =&gt; reject(new Error('Network error'));
+    xhr.onabort = () =&gt; reject(new DOMException('Cancelled', 'AbortError'));
+  });
+  const body = new FormData(); body.append('file', file);
+  xhr.open('POST', '/api/upload'); xhr.send(body);
+  return { done, cancel: () =&gt; xhr.abort() };
+}
+
+type Upload = { id: string; file: File; progress: number; status: 'uploading' | 'done' | 'error' | 'cancelled'; cancel?: () =&gt; void };
+const MAX = 10 * 1024 * 1024, TYPES = ['image/png', 'image/jpeg', 'application/pdf'];
+
+export function Uploader() {
+  const [uploads, setUploads] = useState&lt;Upload[]&gt;([]);
+  const patch = (id: string, p: Partial&lt;Upload&gt;) =&gt; setUploads(list =&gt; list.map(u =&gt; (u.id === id ? { ...u, ...p } : u)));
+
+  function addFiles(files: FileList) {
+    for (const file of files) {
+      if (!TYPES.includes(file.type) || file.size &gt; MAX) { alertUser(`${file.name}: PNG, JPEG or PDF up to 10 MB`); continue; }
+      const id = crypto.randomUUID();
+      const { done, cancel } = uploadFile(file, progress =&gt; patch(id, { progress }));
+      setUploads(list =&gt; [...list, { id, file, progress: 0, status: 'uploading', cancel }]);
+      done.then(() =&gt; patch(id, { status: 'done', progress: 100 }))
+          .catch(err =&gt; patch(id, { status: err.name === 'AbortError' ? 'cancelled' : 'error' }));
+    }
+  }
+
+  return (
+    &lt;div onDragOver={e =&gt; e.preventDefault()} onDrop={e =&gt; { e.preventDefault(); addFiles(e.dataTransfer.files); }}&gt;
+      &lt;label&gt;Choose files or drop them here
+        &lt;input type="file" multiple accept={TYPES.join(',')} onChange={e =&gt; e.target.files &amp;&amp; addFiles(e.target.files)} /&gt;
+      &lt;/label&gt;
+      &lt;ul&gt;{uploads.map(u =&gt; (
+        &lt;li key={u.id}&gt;
+          {u.file.name} &lt;progress value={u.progress} max={100} aria-label={`${u.file.name} upload`} /&gt; {u.status}
+          {u.status === 'uploading' &amp;&amp; &lt;button onClick={u.cancel}&gt;Cancel&lt;/button&gt;}
+        &lt;/li&gt;
+      ))}&lt;/ul&gt;
+    &lt;/div&gt;
+  );
+}
+// Follow-ups: the server must validate type and size again; limit concurrent uploads (a pool);
+// chunked or resumable uploads for large files; pre-signed URLs to upload straight to storage.</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>8 · Countdown timer</summary><div class="ans">
+    <p>Start, pause, resume and reset a countdown; accurate even when the tab is in the background; no leaked intervals.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// Store the deadline, not a counter: setInterval drifts and is throttled in background tabs
+export function useCountdown(totalMs: number) {
+  const [remaining, setRemaining] = useState(totalMs);
+  const [endsAt, setEndsAt] = useState&lt;number | null&gt;(null);   // null = paused
+
+  useEffect(() =&gt; {
+    if (endsAt === null) return;
+    const tick = () =&gt; {
+      const left = Math.max(0, endsAt - Date.now());
+      setRemaining(left);
+      if (left === 0) setEndsAt(null);
+    };
+    tick();
+    const id = setInterval(tick, 250);                       // re-computed from the clock each time
+    return () =&gt; clearInterval(id);
+  }, [endsAt]);
+
+  return {
+    remaining,
+    running: endsAt !== null,
+    start: () =&gt; remaining &gt; 0 &amp;&amp; setEndsAt(Date.now() + remaining),
+    pause: () =&gt; setEndsAt(null),
+    reset: () =&gt; { setEndsAt(null); setRemaining(totalMs); },
+  };
+}
+
+export function Countdown() {
+  const { remaining, running, start, pause, reset } = useCountdown(5 * 60_000);
+  const s = Math.ceil(remaining / 1000);
+  const label = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  return (
+    &lt;div&gt;
+      &lt;time role="timer" aria-live="off"&gt;{label}&lt;/time&gt;
+      {running ? &lt;button onClick={pause}&gt;Pause&lt;/button&gt; : &lt;button onClick={start} disabled={remaining === 0}&gt;Start&lt;/button&gt;}
+      &lt;button onClick={reset}&gt;Reset&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre></details></div></details>
+
+  <p class="hint">More tasks to practice the same way: tabs, accordion, OTP input (auto-advance, backspace, paste), image carousel, data table with sort/filter/pagination, nested checkboxes (indeterminate state), kanban drag and drop, toast notifications, and a todo list with local storage.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>You're stuck in the middle of the task. What do you do?</summary><div class="ans">
+    <p>Say it: "I'm stuck on how to keep the active option in view. I'll skip it for now and come back." Simplify (hardcode, then generalize), move on to what you can finish, or ask a targeted question. Interviewers expect hints to be used; silence is what fails people.</p></div></details>
+  <details class="qa"><summary>Can you use a library here?</summary><div class="ans">
+    <p>Ask. Usually the point is to see you build it, so write it by hand but mention what you'd use in production (Downshift or Headless UI for a combobox, React Hook Form + Zod for forms, TanStack Query for fetching) and why.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/playlist?list=PLlasXeu85E9cciv04MYWscodnbRFqACsH" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Frontend machine coding interview questions in React<small>Playlist: autocomplete, tabs, pagination, nested checkboxes</small></span></a>
+    <a href="https://www.youtube.com/watch?v=fUFQL-OWPxE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React search bar autocomplete tutorial<small>Bekzat Kali</small></span></a>
+    <a href="https://www.youtube.com/watch?v=MgLrnWTza80" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Build an OTP component in React in 18 minutes<small>Focus, backspace, paste</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=frontend+machine+coding+interview+react" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="live-coding"></div>
+</section>

@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="Prototype chain: rex object links to Dog.prototype, which links to Animal.prototype, then Object.prototype, then null">
+  <rect x="20" y="70" width="140" height="64" rx="10" class="d-acc"/><text x="90" y="96" text-anchor="middle" class="d-tb">rex</text><text x="90" y="118" text-anchor="middle" class="d-code">name: 'Rex'</text>
+  <rect x="200" y="70" width="150" height="64" rx="10" class="d-grn"/><text x="275" y="96" text-anchor="middle" class="d-tb">Dog.prototype</text><text x="275" y="118" text-anchor="middle" class="d-code">bark()</text>
+  <rect x="390" y="70" width="160" height="64" rx="10" class="d-vio"/><text x="470" y="96" text-anchor="middle" class="d-tb">Animal.prototype</text><text x="470" y="118" text-anchor="middle" class="d-code">eat()</text>
+  <rect x="590" y="70" width="150" height="64" rx="10" class="d-box"/><text x="665" y="96" text-anchor="middle" class="d-tb">Object.prototype</text><text x="665" y="118" text-anchor="middle" class="d-code">toString()</text>
+  <line x1="160" y1="102" x2="198" y2="102" class="d-line" marker-end="url(#arr)"/><line x1="350" y1="102" x2="388" y2="102" class="d-line" marker-end="url(#arr)"/><line x1="550" y1="102" x2="588" y2="102" class="d-line" marker-end="url(#arr)"/>
+  <text x="665" y="160" text-anchor="middle" class="d-code">→ null</text>
+  <text x="380" y="40" text-anchor="middle" class="d-m">rex.eat(): not on rex → not on Dog.prototype → found on Animal.prototype</text>
+  <text x="380" y="186" text-anchor="middle" class="d-m">each arrow is [[Prototype]] (Object.getPrototypeOf, or __proto__)</text>
+</svg>

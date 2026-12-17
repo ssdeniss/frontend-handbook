@@ -1,0 +1,136 @@
+<section class="topic" id="web-attacks" data-title="XSS, CSRF & web attacks" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>XSS, CSRF and other web attacks in depth</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="wa-xss">Stored, reflected and DOM XSS, with the fix for each</label>
+    <label class="check"><input type="checkbox" id="wa-csrf">How CSRF works, step by step, and four defenses</label>
+    <label class="check"><input type="checkbox" id="wa-csp">Reading and writing a strict CSP</label>
+    <label class="check"><input type="checkbox" id="wa-other">Open redirect, postMessage, IDOR, SSRF, prototype pollution</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>XSS runs foreign code on your site. CSRF sends a request with the victim's cookies from another site.</li>
+    <li>Three kinds of XSS: stored, reflected, DOM-based.</li>
+    <li>Against XSS: escape output, sanitize HTML, and CSP as the second line.</li>
+    <li>Against CSRF: <code>SameSite</code>, a token, a check of <code>Origin</code>.</li>
+    <li>CORS is not a defense against CSRF: a form POST is sent anyway.</li>
+    <li><code>HttpOnly</code> saves the token, but an injected script can still act as the user.</li>
+  </ul>
+  </div>
+  <div class="key"><b>The difference in one line:</b> XSS runs the attacker's code <em>on your site</em>. CSRF sends a request <em>from another site</em> using the victim's cookies, and the attacker never sees the response.</div>
+
+  <h3>Three kinds of XSS</h3>
+  <table>
+    <thead><tr><th>Kind</th><th>Where the payload lives</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Stored</td><td>in your database; hits everyone who opens the page</td><td>a comment or a profile name rendered as HTML</td></tr>
+      <tr><td>Reflected</td><td>in the link; the server echoes it back</td><td>a search page printing <code>?q=</code> without escaping</td></tr>
+      <tr><td>DOM-based</td><td>never reaches the server; your own JavaScript inserts it</td><td><code>el.innerHTML = location.hash</code></td></tr>
+    </tbody>
+  </table>
+  <div class="compare">
+    <div><span class="label bad">Three holes in a React app</span>
+<pre><code>// 1. raw HTML from users or a CMS
+&lt;div dangerouslySetInnerHTML={{
+  __html: comment.html }} /&gt;
+
+// 2. javascript: in a user's link
+&lt;a href={profile.website}&gt;Site&lt;/a&gt;
+
+// 3. around React
+ref.current.innerHTML = message;</code></pre></div>
+    <div><span class="label good">Closed</span>
+<pre><code>// 1. sanitize, right before rendering
+&lt;div dangerouslySetInnerHTML={{
+  __html: DOMPurify.sanitize(comment.html) }} /&gt;
+
+// 2. allow only known protocols
+&lt;a href={safeUrl(profile.website)}&gt;Site&lt;/a&gt;
+
+// 3. text stays text
+ref.current.textContent = message;</code></pre></div>
+  </div>
+<pre><code>function safeUrl(input: string): string {
+  try {
+    const url = new URL(input, location.origin);
+    return ['https:', 'http:', 'mailto:'].includes(url.protocol) ? url.href : '#';
+  } catch {
+    return '#';
+  }
+}
+// React 19 also blocks javascript: URLs; React 18 only warns. Keep the check for data: and old versions.</code></pre>
+
+  <h3>CSP: the second line of defense</h3>
+<pre><code>Content-Security-Policy:
+  default-src 'self';
+  script-src 'nonce-r4nd0m' 'strict-dynamic';   # only scripts with this nonce, and what they load
+  object-src 'none';
+  base-uri 'none';                              # no &lt;base&gt; tag redirecting relative script URLs
+  frame-ancestors 'none';                       # nobody can put us in an iframe (clickjacking)
+  report-to csp-endpoint</code></pre>
+  <p>The nonce must be new for every response. <code>'unsafe-inline'</code> in <code>script-src</code> cancels most of the protection. Roll out with <code>Content-Security-Policy-Report-Only</code> first, read the reports, then enforce.</p>
+
+  <h3>CSRF, step by step</h3>
+  <figure class="diagram">
+    <!-- image: web-attacks/csrf-the-victim-is-logged-in.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Defense</th><th>How it works</th><th>Limits</th></tr></thead>
+    <tbody>
+      <tr><td><code>SameSite=Lax</code></td><td>the cookie is not sent with cross-site POSTs, iframes or fetch</td><td>still sent on top-level GET links, so a GET must never change data; subdomains count as the same site</td></tr>
+      <tr><td>CSRF token</td><td>a random value the server checks; another origin cannot read it</td><td>useless if you have XSS</td></tr>
+      <tr><td>Check <code>Origin</code> or <code>Sec-Fetch-Site</code></td><td>the browser sets these headers and page scripts cannot forge them</td><td>decide what to do when the header is missing</td></tr>
+      <tr><td>Token in the <code>Authorization</code> header</td><td>the browser never attaches it by itself, so there is no CSRF</td><td>JavaScript must hold the token, so XSS can steal it</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Server: one middleware for every state-changing request (Express)
+const SAFE = new Set(['GET', 'HEAD', 'OPTIONS']);
+app.use((req, res, next) =&gt; {
+  if (SAFE.has(req.method)) return next();
+  if (req.get('origin') === 'https://app.example.com') return next();
+  res.status(403).json({ error: 'Cross-site request blocked' });      // a missing Origin is blocked too
+});
+
+// The session cookie: set every flag explicitly, browsers have different defaults
+res.cookie('__Host-session', id, { httpOnly: true, secure: true, sameSite: 'lax', path: '/' });</code></pre>
+
+  <h3>Other attacks to name</h3>
+  <table>
+    <thead><tr><th>Attack</th><th>What happens</th><th>Defense</th></tr></thead>
+    <tbody>
+      <tr><td>Broken access control (IDOR)</td><td>change <code>/orders/42</code> to <code>/orders/43</code> and see someone else's order</td><td>the server checks ownership on every request; hiding a button is not security</td></tr>
+      <tr><td>Open redirect</td><td><code>/login?next=https://evil.com</code> sends users to a phishing page from your domain</td><td>allow only same-origin targets</td></tr>
+      <tr><td><code>postMessage</code></td><td>any window can send your page a message</td><td>check <code>event.origin</code>; never send with <code>'*'</code> if the data is private</td></tr>
+      <tr><td>Prototype pollution</td><td>merging JSON with a <code>__proto__</code> key changes every object</td><td>validate input by schema, use <code>Map</code> or <code>Object.create(null)</code>, update libraries</td></tr>
+      <tr><td>SSRF</td><td>your server fetches a URL from the user and reaches the internal network</td><td>allowlist of hosts; relevant to Next.js route handlers and image proxies</td></tr>
+      <tr><td>SQL injection</td><td>input becomes part of a query</td><td>parameterized queries on the server</td></tr>
+      <tr><td>Secrets in the bundle</td><td>an API key in <code>VITE_*</code> or <code>NEXT_PUBLIC_*</code> is public</td><td>keep it on the server and call through a proxy</td></tr>
+      <tr><td>Man in the middle</td><td>traffic is read or changed on public Wi-Fi</td><td>HTTPS everywhere plus <code>Strict-Transport-Security</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>// Open redirect: compare origins, don't search for substrings ("https://app.example.com.evil.com")
+const next = new URL(params.get('next') ?? '/', location.origin);
+location.assign(next.origin === location.origin ? next.href : '/');
+
+window.addEventListener('message', (event) =&gt; {
+  if (event.origin !== 'https://pay.example.com') return;
+  handlePayment(PaymentMessage.parse(event.data));      // trusted sender, still validate the shape
+});</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>XSS vs CSRF: what is the difference?</summary><div class="ans">
+    <p>XSS abuses the user's trust in your site: foreign code runs in your origin and can do anything the user can. CSRF abuses your site's trust in the browser: it can only trigger requests, blindly. XSS is worse, because it also defeats CSRF tokens by reading them from the page. Defenses: escaping, sanitizing and CSP against XSS; <code>SameSite</code>, tokens and an <code>Origin</code> check against CSRF.</p></div></details>
+  <details class="qa"><summary>Does CORS protect against CSRF?</summary><div class="ans">
+    <p>No. CORS decides whether another site may <em>read</em> the response. A simple request, such as a form POST, is sent anyway, and the damage is done on arrival. A JSON body or a custom header does force a preflight, but do not rely on that alone.</p></div></details>
+  <details class="qa"><summary>Does an <code>HttpOnly</code> cookie protect you from XSS?</summary><div class="ans">
+    <p>Only from stealing the token. The injected script can still send requests as the user while the page is open. It limits the damage; it does not fix the hole.</p></div></details>
+  <details class="qa"><summary>Which web vulnerabilities do you know?</summary><div class="ans">
+    <p>Group them, so it does not sound like a memorized list. <strong>In the browser:</strong> XSS, clickjacking, open redirect, <code>postMessage</code>. <strong>In requests:</strong> CSRF, broken access control, SSRF, injection. <strong>In the supply chain:</strong> compromised npm packages, leaked secrets. Then go deep on one you fixed yourself.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=BMqW6CH1XOk&amp;t=50s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>XSS and CSRF: how they work, how to defend<small>PurpleSchool · from 00:50 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=3191s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Which web vulnerabilities exist?<small>Senior mock interview · from 53:11 · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="web-attacks"></div>
+</section>

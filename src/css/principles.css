@@ -1,0 +1,24 @@
+.principle { display:flex; align-items:center; gap:12px; font-size:22px; margin-top:56px; }
+.badge { display:inline-grid; place-items:center; flex:none; width:36px; height:36px; border-radius:10px; font:700 18px/1 var(--font-display); }
+.badge.sm { width:24px; height:24px; border-radius:7px; font-size:13px; vertical-align:middle; }
+.b-s { background:color-mix(in srgb, var(--blue) 18%, transparent); color:var(--blue); }
+.b-o { background:color-mix(in srgb, var(--green) 18%, transparent); color:var(--green); }
+.b-l { background:color-mix(in srgb, var(--amber) 18%, transparent); color:var(--amber); }
+.b-i { background:color-mix(in srgb, var(--violet) 18%, transparent); color:var(--violet); }
+.b-d { background:color-mix(in srgb, var(--red) 18%, transparent); color:var(--red); }
+.b-neutral { background:var(--surface-2); color:var(--muted); }
+.def { font-size:16.5px; }
+.ex-title { font:600 17px var(--font-ui); margin:26px 0 8px; color:var(--fg); }
+.smells { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:18px 0; }
+.smells > div { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:14px 16px; font-size:14.5px; }
+.smells b { display:block; margin-bottom:6px; }
+.smells ul { margin:0; padding-left:18px; } .smells p { margin:0; }
+.smells > div:last-child b { color:var(--amber); }
+.d-letter { font:700 40px var(--font-display); }
+.d-bad { fill:var(--red) !important; font-weight:600; } .d-good { fill:var(--green) !important; font-weight:600; }
+details.qa.ex summary::before { content:"Ex"; background:color-mix(in srgb, var(--amber) 18%, transparent); color:var(--amber); }
+details.qa.ex summary .badge { margin-right:2px; }
+details.solution { margin-top:10px; border-top:1px dashed var(--line-strong); padding-top:10px; }
+details.solution > summary { cursor:pointer; color:var(--accent); font-weight:600; font-size:14px; }
+.review-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.review-grid > div { display:flex; gap:10px; align-items:flex-start; padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); font-size:14.5px; }

@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="What the browser exposes to assistive technology: name, role, state">
+  <rect x="10" y="35" width="180" height="70" rx="8" class="d-box"/><text x="100" y="66" text-anchor="middle" class="d-tb">DOM</text><text x="100" y="84" text-anchor="middle" class="d-m">your markup</text>
+  <rect x="270" y="10" width="220" height="34" rx="8" class="d-acc"/><text x="380" y="32" text-anchor="middle" class="d-tb">Name: "Show details"</text>
+  <rect x="270" y="54" width="220" height="34" rx="8" class="d-acc"/><text x="380" y="76" text-anchor="middle" class="d-tb">Role: button</text>
+  <rect x="270" y="98" width="220" height="34" rx="8" class="d-acc"/><text x="380" y="120" text-anchor="middle" class="d-tb">State: collapsed</text>
+  <rect x="570" y="35" width="180" height="70" rx="8" class="d-grn"/><text x="660" y="66" text-anchor="middle" class="d-tb">Screen reader</text><text x="660" y="84" text-anchor="middle" class="d-m">speaks all three</text>
+  <line x1="190" y1="60" x2="268" y2="30" class="d-line" marker-end="url(#arr)"/>
+  <line x1="190" y1="71" x2="268" y2="71" class="d-line" marker-end="url(#arr)"/>
+  <line x1="190" y1="82" x2="268" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <line x1="490" y1="28" x2="568" y2="58" class="d-line" marker-end="url(#arr)"/>
+  <line x1="490" y1="71" x2="568" y2="71" class="d-line" marker-end="url(#arr)"/>
+  <line x1="490" y1="114" x2="568" y2="84" class="d-line" marker-end="url(#arr)"/>
+</svg>

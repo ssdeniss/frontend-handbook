@@ -1,0 +1,335 @@
+<section class="topic" id="project-structure" data-title="Project structures & optimization" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Project structures, naming and optimization</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ps-names">Every structure by name, and where "Add to cart" lives in it</label>
+    <label class="check"><input type="checkbox" id="ps-draw">I can draw five trees from memory: type, feature, FSD, monorepo, Next.js</label>
+    <label class="check"><input type="checkbox" id="ps-naming">Naming rules for files, hooks, events and types</label>
+    <label class="check"><input type="checkbox" id="ps-speed">How index files and "use client" affect the bundle</label>
+    <label class="check"><input type="checkbox" id="ps-optimize">From symptom to cause to fix: the optimization map</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A structure is named by what its folders mean: file type, feature, layer, package or team.</li>
+    <li>Small app: by type. Growing product: by feature. Many teams: monorepo, sometimes microfrontends.</li>
+    <li>Shared code has no business meaning; otherwise it belongs to an entity or a feature.</li>
+    <li>Keep the letter case of file names consistent: Linux in CI is strict about it.</li>
+    <li>Huge index files can pull extra code into the bundle and slow down tooling.</li>
+    <li>Move an old project step by step, next to real tasks, never in one big change.</li>
+  </ul>
+  </div>
+  <div class="key"><b>The example is always the same:</b> a small shop with a catalog, a cart and a login. In every tree, look for the "Add to cart" button. Where it lives tells you how the structure thinks.</div>
+
+  <h3>Which one should I choose?</h3>
+  <figure class="diagram">
+    <!-- image: project-structure/choosing-a-structure-a-few-screens.svg -->
+  </figure>
+
+  <h3>All the names on one page</h3>
+  <table>
+    <thead><tr><th>Name</th><th>Also called</th><th>Folders are grouped by</th><th>Where "Add to cart" lives</th></tr></thead>
+    <tbody>
+      <tr><td>Flat</td><td>no structure</td><td>nothing</td><td><code>src/AddToCart.tsx</code></td></tr>
+      <tr><td>By type</td><td>type-first, layer-first</td><td>kind of file</td><td><code>components/AddToCart.tsx</code></td></tr>
+      <tr><td>By feature</td><td>feature-first, vertical slices, screaming architecture</td><td>part of the product</td><td><code>features/cart/AddToCart.tsx</code></td></tr>
+      <tr><td>Atomic Design</td><td>atoms, molecules, organisms</td><td>size of the component</td><td><code>molecules/AddToCart.tsx</code></td></tr>
+      <tr><td>MVVM</td><td>container and view</td><td>data, logic, view</td><td><code>cart/AddToCart.view.tsx</code></td></tr>
+      <tr><td>Clean</td><td>hexagonal, ports and adapters</td><td>distance from the business rules</td><td><code>ui/AddToCart.tsx</code> + <code>application/addToCart.ts</code></td></tr>
+      <tr><td>FSD</td><td>Feature-Sliced Design</td><td>layer, then business topic, then purpose</td><td><code>features/add-to-cart/ui/</code></td></tr>
+      <tr><td>Monorepo</td><td>workspaces, modular monolith</td><td>app or package</td><td><code>packages/cart/src/AddToCart.tsx</code></td></tr>
+      <tr><td>Microfrontends</td><td>micro apps</td><td>team and release</td><td>in the cart team's own app</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Small apps: flat and by type</h3>
+
+  <h4 class="ex-title">1 · Flat</h4>
+  <p><strong>Good for:</strong> a prototype, a test task, up to about 15 files. <strong>Breaks when:</strong> you need to scroll to find a file.</p>
+<pre><code>src/
+├─ App.tsx
+├─ Catalog.tsx
+├─ AddToCart.tsx          ← here
+├─ LoginForm.tsx
+├─ api.ts
+└─ main.tsx</code></pre>
+
+  <h4 class="ex-title">2 · By type</h4>
+  <p><strong>Good for:</strong> small apps with a few screens; everyone knows it. <strong>Breaks when:</strong> one change to the cart touches five folders, and <code>components/</code> has 200 files.</p>
+<pre><code>src/
+├─ components/
+│  ├─ AddToCart.tsx       ← here
+│  ├─ LoginForm.tsx
+│  └─ ProductCard.tsx
+├─ hooks/                 # useCart.ts, useProducts.ts
+├─ services/              # cartApi.ts, productsApi.ts
+├─ pages/                 # CatalogPage.tsx, CartPage.tsx
+├─ store/                 # cartSlice.ts
+├─ types/                 # cart.ts, product.ts
+└─ utils/                 # formatPrice.ts</code></pre>
+
+  <h3>Growing apps: by feature</h3>
+
+  <h4 class="ex-title">3 · By feature</h4>
+  <p><strong>Good for:</strong> most products with one team. Delete the folder and the feature is gone. <strong>Breaks when:</strong> features import each other's internals; a lint rule on <code>index.ts</code> prevents it.</p>
+<pre><code>src/
+├─ app/                   # router, providers, global styles
+├─ features/
+│  ├─ cart/
+│  │  ├─ components/      # AddToCart.tsx  ← here, CartList.tsx
+│  │  ├─ hooks/           # useCart.ts
+│  │  ├─ api/             # cartApi.ts
+│  │  ├─ types.ts
+│  │  ├─ cart.test.tsx
+│  │  └─ index.ts         # the only file others may import
+│  ├─ catalog/
+│  └─ auth/
+└─ shared/                # used by two or more features
+   ├─ ui/                 # Button, Modal
+   └─ lib/                # formatPrice.ts</code></pre>
+
+  <h3>Structures built on layers</h3>
+
+  <h4 class="ex-title">4 · Atomic Design</h4>
+  <p><strong>Good for:</strong> a UI kit. It sorts components, not business logic. <strong>Breaks when:</strong> it is used for a whole app, and the team argues whether a card is a molecule or an organism.</p>
+<pre><code>src/components/
+├─ atoms/                 # Button, Input, Price
+├─ molecules/             # AddToCart (Button + quantity)  ← here
+├─ organisms/             # ProductCard, Header
+├─ templates/             # CatalogLayout: places without data
+└─ pages/                 # CatalogPage: a template with real data</code></pre>
+
+  <h4 class="ex-title">5 · MVVM: view and logic apart</h4>
+  <p><strong>Good for:</strong> screens with a lot of logic that you want to test without rendering. In React the view model is a custom hook. <strong>Breaks when:</strong> every small button gets three files.</p>
+<pre><code>src/cart/
+├─ cart.model.ts          # types, rules: total(), canAdd()
+├─ useCartViewModel.ts    # state and actions for the screen
+├─ AddToCart.view.tsx     # markup only, gets props  ← here
+└─ CartPage.tsx           # connects the view model and the view</code></pre>
+
+  <h4 class="ex-title">6 · Clean, or hexagonal</h4>
+  <p><strong>Good for:</strong> heavy business rules on the client: pricing, editors, offline mode. The domain knows nothing about React or fetch. <strong>Breaks when:</strong> the app only shows data from an API: you write four layers to pass a list through.</p>
+<pre><code>src/
+├─ domain/                # pure rules, no imports from outside
+│  └─ cart.ts             # addItem(), total()
+├─ application/           # use cases and the ports they need
+│  ├─ addToCart.ts        # the action itself
+│  └─ ports.ts            # interface CartRepository
+├─ infrastructure/        # adapters: the outside world
+│  └─ httpCartRepository.ts
+└─ ui/                    # React
+   └─ AddToCart.tsx       # calls the use case  ← here</code></pre>
+
+  <h4 class="ex-title">7 · FSD (Feature-Sliced Design)</h4>
+  <p><strong>Good for:</strong> big products with several developers; imports go only down. <strong>Breaks when:</strong> the app is small, or nobody checks the import rule.</p>
+<pre><code>src/
+├─ app/                   # providers, router, styles
+├─ pages/                 # catalog, cart
+├─ widgets/               # header, product-list
+├─ features/              # what the user does
+│  └─ add-to-cart/        # ui/, model/, index.ts  ← here
+├─ entities/              # what the business talks about: product, cart, user
+└─ shared/                # ui, api, lib, config</code></pre>
+  <p class="hint">Rules, a full example and common mistakes are in <a href="#fe-arch">Frontend architecture and FSD</a>.</p>
+
+  <h3>Several apps: monorepo and microfrontends</h3>
+
+  <h4 class="ex-title">8 · Monorepo</h4>
+  <p><strong>Good for:</strong> a shop, an admin panel and a mobile site that share a UI kit and types. One pull request changes all of them. <strong>Breaks when:</strong> CI rebuilds everything on every change; use the cache of Turborepo or Nx.</p>
+<pre><code>shop/
+├─ apps/                  # things you deploy
+│  ├─ web/                # the shop, Next.js
+│  └─ admin/              # Vite
+├─ packages/              # things you import
+│  ├─ ui/                 # @shop/ui: Button, Modal
+│  ├─ cart/               # @shop/cart: AddToCart  ← here
+│  ├─ api-client/         # generated from OpenAPI
+│  └─ config/             # shared tsconfig and ESLint
+├─ pnpm-workspace.yaml
+├─ turbo.json             # what depends on what, what to cache
+└─ package.json</code></pre>
+
+  <h4 class="ex-title">9 · Microfrontends</h4>
+  <p><strong>Good for:</strong> several teams that must release without waiting for each other. <strong>Breaks when:</strong> there is one team: you pay for duplicated libraries and harder debugging, and get nothing back.</p>
+<pre><code>shop-shell/               # repo of the platform team: routes, login, layout
+└─ src/remotes.ts         # where each remote is loaded from
+
+shop-catalog/             # repo of the catalog team, own pipeline
+└─ src/mount.tsx          # exposed to the shell
+
+shop-cart/                # repo of the cart team, own pipeline
+├─ src/mount.tsx
+└─ src/AddToCart.tsx      # exposed and used by the catalog  ← here</code></pre>
+  <p class="hint">Integration and communication are in <a href="#microfrontends">Microfrontends</a>.</p>
+
+  <h3>What frameworks expect</h3>
+
+  <h4 class="ex-title">10 · Next.js (App Router)</h4>
+  <p><strong>Good for:</strong> folders are URLs, so keep <code>app/</code> thin and the features next to it. <strong>Breaks when:</strong> business logic grows inside <code>page.tsx</code>.</p>
+<pre><code>src/
+├─ app/
+│  ├─ layout.tsx
+│  ├─ (shop)/             # route group: not in the URL
+│  │  ├─ page.tsx         # /
+│  │  └─ products/[id]/
+│  │     ├─ page.tsx      # /products/42
+│  │     ├─ loading.tsx   # Suspense fallback
+│  │     ├─ error.tsx     # error boundary
+│  │     └─ _components/  # private folder: never a route
+│  └─ api/webhook/route.ts
+├─ features/cart/         # AddToCart.tsx with 'use client'  ← here
+└─ shared/</code></pre>
+
+  <h4 class="ex-title">11 · Angular (standalone)</h4>
+  <p><strong>Good for:</strong> the same idea as by feature, with lazy routes for each one. Since version 20 the CLI creates <code>add-to-cart.ts</code>; older projects have <code>add-to-cart.component.ts</code>. <strong>Breaks when:</strong> everything is put into one <code>SharedModule</code>.</p>
+<pre><code>src/app/
+├─ app.ts, app.config.ts, app.routes.ts
+├─ core/                  # one per app: interceptors, guards, session
+├─ features/
+│  └─ cart/
+│     ├─ cart.routes.ts   # loaded lazily
+│     ├─ cart-store.ts    # signals
+│     └─ add-to-cart/     # add-to-cart.ts, .html, .css  ← here
+└─ shared/                # ui components, pipes, directives</code></pre>
+
+  <h4 class="ex-title">12 · Library or UI kit (npm package)</h4>
+  <p><strong>Good for:</strong> code that other projects install. <strong>Breaks when:</strong> it depends on the app: no API calls and no routes inside.</p>
+<pre><code>ui-kit/
+├─ src/
+│  ├─ button/             # button.tsx, button.test.tsx, button.stories.tsx
+│  ├─ tokens/             # colors, spacing
+│  └─ index.ts            # public API
+├─ package.json           # exports, peerDependencies, "sideEffects"
+└─ CHANGELOG.md</code></pre>
+
+  <h3>Names for files and folders</h3>
+  <p>The exact style matters less than having one. Write it in the README and let a linter check it.</p>
+  <table>
+    <thead><tr><th>What</th><th>Good name</th><th>Avoid</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Component file</td><td><code>AddToCart.tsx</code> or <code>add-to-cart.tsx</code></td><td><code>addtocart.tsx</code>, <code>Button2.tsx</code></td><td>both styles are fine, mixing them is not</td></tr>
+      <tr><td>Folder</td><td><code>add-to-cart/</code></td><td><code>AddToCart_new/</code></td><td>lowercase with dashes works the same on every system</td></tr>
+      <tr><td>Hook</td><td><code>useCart.ts</code></td><td><code>cartHook.ts</code></td><td>React and its linter recognise <code>use</code></td></tr>
+      <tr><td>Helper</td><td><code>formatPrice.ts</code></td><td><code>utils.ts</code>, <code>helpers.ts</code></td><td>a vague name collects unrelated code</td></tr>
+      <tr><td>API function</td><td><code>getOrder</code>, <code>createOrder</code></td><td><code>orderData</code>, <code>doOrder</code></td><td>a verb says what happens</td></tr>
+      <tr><td>Boolean</td><td><code>isOpen</code>, <code>hasError</code>, <code>canEdit</code></td><td><code>open</code>, <code>flag</code></td><td>reads like a question</td></tr>
+      <tr><td>Event</td><td>prop <code>onSelect</code>, function <code>handleSelect</code></td><td><code>click1</code>, <code>selectFn</code></td><td>you see which side you are on</td></tr>
+      <tr><td>Type</td><td><code>Order</code>, <code>OrderDto</code></td><td><code>IOrder</code>, <code>TOrder</code></td><td>a prefix adds nothing; <code>Dto</code> marks the server's shape</td></tr>
+      <tr><td>Test, story, styles</td><td><code>AddToCart.test.tsx</code>, <code>.stories.tsx</code>, <code>.module.css</code></td><td><code>tests/test1.ts</code></td><td>next to the file, so they move and die together</td></tr>
+    </tbody>
+  </table>
+
+  <h3>How structure changes speed</h3>
+  <p>Folders don't make an app fast. They decide what can be loaded separately. Two mistakes cost the most.</p>
+
+  <h4 class="ex-title">An index file that cancels lazy loading</h4>
+  <div class="compare">
+    <div><span class="label bad">One chunk: the page is not lazy</span>
+<pre><code>// features/reports/index.ts
+export { ReportsPage } from './ReportsPage';
+export { TITLE } from './title';
+
+// menu.ts: a normal import of the index
+import { TITLE } from '@/features/reports';
+
+// router.ts: too late, it is already loaded
+lazy(() =&gt; import('@/features/reports')
+  .then(m =&gt; ({ default: m.ReportsPage })));</code></pre></div>
+    <div><span class="label good">Two chunks</span>
+<pre><code>// features/reports/index.ts: small things
+export { TITLE } from './title';
+
+// menu.ts
+import { TITLE } from '@/features/reports';
+
+// features/reports/page.ts
+export { ReportsPage as default } from './ReportsPage';
+
+// router.ts: the heavy page has its own entry
+lazy(() =&gt; import('@/features/reports/page'));</code></pre></div>
+  </div>
+  <p>Checked with a real Vite build: the first version puts the heavy page into the main file, and the build only prints a warning (<code>INEFFECTIVE_DYNAMIC_IMPORT</code>). Allow the second entry, <code>page</code>, in your import rule.</p>
+
+  <h4 class="ex-title">"use client" too high in the tree</h4>
+  <div class="compare">
+    <div><span class="label bad">The whole page goes to the browser</span>
+<pre><code>// products/[id]/page.tsx
+'use client';
+import { Description } from './Description';
+import { AddToCart } from '@/features/cart';
+// Description and its markdown parser
+// are now in the bundle</code></pre></div>
+    <div><span class="label good">Only the button does</span>
+<pre><code>// products/[id]/page.tsx: a server component
+import { Description } from './Description';
+import { AddToCart } from '@/features/cart';
+
+// features/cart/AddToCart.tsx
+'use client';   // the smallest interactive part</code></pre></div>
+  </div>
+
+  <h3>Optimization map: what to fix and where</h3>
+  <figure class="diagram">
+    <!-- image: project-structure/five-stages-of-a-page-build.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Symptom</th><th>Likely cause</th><th>What to do</th><th>Details</th></tr></thead>
+    <tbody>
+      <tr><td>White screen for seconds</td><td>one huge bundle</td><td>split by route, analyse the bundle, remove duplicate libraries</td><td><a href="#render-split">Code splitting</a></td></tr>
+      <tr><td>The main picture is late</td><td>wrong size, or found late</td><td>AVIF, <code>srcset</code>, high priority, no lazy loading</td><td><a href="#perf">LCP</a></td></tr>
+      <tr><td>Clicks feel slow</td><td>a long task in the main thread</td><td>pauses, Web Worker, <code>useTransition</code></td><td><a href="#perf">INP</a></td></tr>
+      <tr><td>Typing is slow</td><td>state too high, everything re-renders</td><td>move state down, pass <code>children</code>, then <code>memo</code></td><td><a href="#react">React</a></td></tr>
+      <tr><td>A long list is slow</td><td>thousands of DOM nodes</td><td>server pagination, then virtualization</td><td><a href="#big-data">Large data</a></td></tr>
+      <tr><td>Data loads step by step</td><td>a waterfall of requests</td><td>load in parallel in the route loader, cache, prefetch on hover</td><td><a href="#tanstack-query">TanStack Query</a></td></tr>
+      <tr><td>Slower after an hour of work</td><td>a memory leak</td><td>clean up listeners, timers and subscriptions; compare two heap snapshots</td><td><a href="#closures-this">Closures</a></td></tr>
+      <tr><td>Slow dev server and tests</td><td>huge index files, everything rebuilt</td><td>import from the module directly, build cache</td><td><a href="#tooling">Build tools</a></td></tr>
+    </tbody>
+  </table>
+
+  <h3>Moving an old project without stopping work</h3>
+  <ol>
+    <li>Write down the target structure on one page and agree on it.</li>
+    <li>Add the path alias <code>@/</code>, so moving a file doesn't break relative paths.</li>
+    <li>Put new features into the new structure from today.</li>
+    <li>Move an old feature when you change it anyway. Moving files and changing behavior go into separate commits.</li>
+    <li>Turn on the import rule as a warning, then as an error, folder by folder.</li>
+  </ol>
+
+  <details class="qa ex"><summary>Practice: tidy up this project</summary><div class="ans">
+  <p>Four developers, 60 screens. Sort these files into a by-feature structure and say which names you would change.</p>
+<pre><code>src/components/Button.tsx          src/hooks/cartHook.ts
+src/components/CartList.tsx        src/utils/utils.ts        # formatPrice, parseJwt, sortOrders
+src/components/LoginForm.tsx       src/services/api.ts       # login, getCart, getOrders, http client
+src/components/OrderTable2.tsx     src/pages/Orders.tsx</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>src/
+├─ app/                   # router, providers
+├─ features/
+│  ├─ auth/               # LoginForm.tsx, authApi.ts (login), parseJwt.ts, index.ts
+│  ├─ cart/               # CartList.tsx, useCart.ts, cartApi.ts (getCart), index.ts
+│  └─ orders/             # OrdersPage.tsx, OrderTable.tsx, sortOrders.ts, ordersApi.ts, index.ts
+└─ shared/
+   ├─ ui/                 # Button.tsx
+   ├─ api/                # http.ts: only the client
+   └─ lib/                # formatPrice.ts</code></pre>
+  <p><code>utils.ts</code> and <code>api.ts</code> disappear: their functions had three different owners. <code>cartHook</code> becomes <code>useCart</code>, and <code>OrderTable2</code> loses its number after you find out whether the first one is still used.</p></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Which project structures do you know?</summary><div class="ans">
+    <p>I group them by what the folders mean. By type: components, hooks, services. By feature: cart, catalog, auth. By layers: Atomic Design for UI, Clean for business rules, FSD for a whole product. By application: monorepo and microfrontends. Then I name the one I used, why, and what hurt. I start with features for a normal product, because code that changes together should lie together.</p></div></details>
+  <details class="qa"><summary>Where do you put code that two features need?</summary><div class="ans">
+    <p>First I check that it is really the same thing and not just similar. If it has no business meaning (a button, a date helper), it goes to <code>shared</code>. If it is a business object such as the product, it gets its own module below both features. If only two lines repeat, I leave the copy. What I avoid is one feature importing the inside of another.</p></div></details>
+  <details class="qa"><summary>The build works on your Mac and fails in CI: "Cannot find module ./Button". Why?</summary><div class="ans">
+    <p>Usually the letter case. The file is <code>button.tsx</code>, the import says <code>./Button</code>. macOS and Windows normally ignore the case, Linux doesn't. Renaming only the case can also be missed by Git, so use <code>git mv</code>. To prevent it, keep <code>forceConsistentCasingInFileNames</code> on in TypeScript and choose one naming style; many teams take lowercase with dashes for this reason.</p></div></details>
+  <details class="qa"><summary>How do you optimize a frontend project? Give me a plan.</summary><div class="ans">
+    <p>Measure real users and choose one page and one number. Find the slowest stage: build size, network, start, render or interaction. Fix the biggest cause and measure the same thing again. The usual order of wins: ship less JavaScript (routes, heavy libraries), fix the main picture, remove request waterfalls, move state down, virtualize long lists. Then put a size budget into CI so it stays fixed. I don't start with <code>memo</code> everywhere, because that is work without a measurement.</p></div></details>
+  <details class="qa"><summary>You join a project with 300 files in <code>components/</code>. What do you do first?</summary><div class="ans">
+    <p>Not with a big move: it creates conflicts for everybody and risk without a visible result. I look at the Git history to see which files change together, because those are the real features. I propose one target structure, move one active feature as an example, add the import rule for it, and let the rest follow when people touch it. After a month I show the difference: how many folders a typical change touches now.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=_bIJoOriBxA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The Complete Guide to Folder Structures in React<small>Cosden Solutions</small></span></a>
+    <a href="https://www.youtube.com/watch?v=QhSXNY8sy_0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to structure your React app: Small vs. Mid vs. Large<small>Software Developer Diaries</small></span></a>
+    <a href="https://www.youtube.com/watch?v=KqsANMaaehQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TypeScript Monorepo Setup with Turborepo (2026 Guide)<small>Sukrid LearnHub</small></span></a>
+  </div></div>
+  <div class="review" data-review="project-structure"></div>
+</section>

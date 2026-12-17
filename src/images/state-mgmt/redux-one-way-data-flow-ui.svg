@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 190" role="img" aria-label="Redux one-way data flow: UI dispatches action, middleware, reducer computes new state in store, selectors update UI">
+  <rect x="20" y="70" width="120" height="50" rx="10" class="d-acc"/><text x="80" y="100" text-anchor="middle" class="d-tb">UI</text>
+  <rect x="190" y="70" width="130" height="50" rx="10" class="d-amb"/><text x="255" y="92" text-anchor="middle" class="d-tb">dispatch</text><text x="255" y="110" text-anchor="middle" class="d-code">{ type, payload }</text>
+  <rect x="370" y="70" width="120" height="50" rx="10" class="d-vio"/><text x="430" y="92" text-anchor="middle" class="d-tb">Middleware</text><text x="430" y="110" text-anchor="middle" class="d-m">thunks, logging</text>
+  <rect x="540" y="70" width="200" height="50" rx="10" class="d-grn"/><text x="640" y="92" text-anchor="middle" class="d-tb">Reducer → Store</text><text x="640" y="110" text-anchor="middle" class="d-code">(state, action) =&gt; next</text>
+  <line x1="140" y1="95" x2="188" y2="95" class="d-line" marker-end="url(#arr)"/><line x1="320" y1="95" x2="368" y2="95" class="d-line" marker-end="url(#arr)"/><line x1="490" y1="95" x2="538" y2="95" class="d-line" marker-end="url(#arr)"/>
+  <path d="M640 120 V160 H80 V122" class="d-line" marker-end="url(#arr)"/>
+  <text x="360" y="178" text-anchor="middle" class="d-m">useSelector(state =&gt; state.cart.total): re-renders only when the selected value changes</text>
+  <text x="380" y="40" text-anchor="middle" class="d-m">one store · pure reducers · every change is an action you can log, replay and time-travel</text>
+</svg>

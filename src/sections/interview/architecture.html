@@ -1,0 +1,113 @@
+<section class="topic" id="architecture" data-title="FE system design" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Frontend system design</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Senior-level filter</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="sd-framework">The RADIO interview framework</label>
+    <label class="check"><input type="checkbox" id="sd-arch">Monorepos, micro-frontends, design systems, folder structure</label>
+    <label class="check"><input type="checkbox" id="sd-practice">Practiced: autocomplete, news feed, chat, carousel, data table</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>RADIO: requirements, architecture, data model, interface, optimizations.</li>
+    <li>The first five minutes are questions: who, how much, which devices, offline or not.</li>
+    <li>Say what you leave out, and get a yes.</li>
+    <li>Every choice comes with its alternative and its price.</li>
+    <li>Store entities by id, paginate with a cursor, make repeated writes safe.</li>
+    <li>The last part, optimizations, gives most of the score: speed, errors, accessibility, monitoring.</li>
+  </ul>
+  </div>
+
+  <h3>RADIO: a structure for 45 minutes</h3>
+  <figure class="diagram">
+    <!-- image: architecture/radio-framework-requirements-architecture-data-model.svg -->
+  </figure>
+  <ol>
+    <li><strong>Requirements:</strong> functional and non-functional (devices, offline, accessibility, i18n, scale). Ask questions before drawing anything.</li>
+    <li><strong>Architecture:</strong> a component diagram: view, controller or state, client store, API layer.</li>
+    <li><strong>Data model:</strong> client-side entities, a normalized store, which state is server state and which is client state.</li>
+    <li><strong>Interface:</strong> API contracts (REST, GraphQL, WebSocket), cursor pagination, component props.</li>
+    <li><strong>Optimizations:</strong> performance, caching, accessibility, loading and error states, security, observability.</li>
+  </ol>
+
+  <h3>Worked example: autocomplete</h3>
+  <figure class="diagram">
+    <!-- image: architecture/autocomplete-data-flow.svg -->
+  </figure>
+  <p>Points to raise: race conditions (abort the previous request or ignore stale responses), keyboard navigation (arrow keys, Enter, Esc), highlighting the matched text, empty, loading and error states, virtualizing long result lists, and mobile (the virtual keyboard, touch targets).</p>
+
+  <h3>Worked example: a news feed, all five steps</h3>
+  <p><strong>R, requirements.</strong> Say them out loud and get a yes: an endless feed of posts with text and images, likes, creating a post. Mobile first, slow networks, usable with a keyboard and a screen reader. Out of scope: comments, ads, stories.</p>
+  <p><strong>A, architecture.</strong></p>
+  <figure class="diagram">
+    <!-- image: architecture/news-feed-architecture-the-server-renders.svg -->
+  </figure>
+  <p><strong>D and I, data model and interface.</strong> Posts are stored by id, so a like changes one object and every place that shows it.</p>
+<pre><code>// width and height are known before loading, so nothing jumps
+type Image = { url: string; width: number; height: number; alt: string };
+type Post  = {
+  id: string; authorId: string; text: string; images: Image[];
+  likeCount: number; likedByMe: boolean;
+};
+type Feed  = { postsById: Record&lt;string, Post&gt;; order: string[]; nextCursor: string | null };
+
+// GET    /feed?cursor=abc&amp;limit=20   200 { posts, authors, nextCursor }
+// PUT    /posts/42/like              204   repeating it is safe
+// DELETE /posts/42/like              204
+// POST   /posts                      201 Post
+//
+// The cursor avoids duplicates when new posts arrive.
+// POST carries an Idempotency-Key header, so a retry can't post twice.</code></pre>
+  <p><strong>O, optimizations.</strong> This is where most of the score is. Name the choice, the alternative and the price:</p>
+  <table>
+    <thead><tr><th>Decision</th><th>I would choose</th><th>Alternative and its price</th></tr></thead>
+    <tbody>
+      <tr><td>New posts</td><td>poll every 30 s and show "5 new posts"; the list never jumps</td><td>WebSocket: instant, but connections to manage and the feed moves while you read</td></tr>
+      <tr><td>Like</td><td>change the cache at once, roll back on error</td><td>wait for the server: simple and always true, but feels slow</td></tr>
+      <tr><td>Long list</td><td>virtualize after a few hundred posts</td><td><code>content-visibility: auto</code>: one line of CSS and Ctrl+F works, but the DOM keeps growing</td></tr>
+      <tr><td>First screen</td><td>server-rendered, first image with high priority</td><td>client only: cheaper hosting, slower LCP on phones</td></tr>
+      <tr><td>Going back from a post</td><td>keep the cache and restore the scroll position</td><td>reload: fresh data, but the user loses their place</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Other classic tasks: the hard part of each</h3>
+  <table>
+    <thead><tr><th>Task</th><th>The hard part</th><th>What to say</th></tr></thead>
+    <tbody>
+      <tr><td>Chat</td><td>order, duplicates and lost connections</td><td>the client creates an id for each message, shows it as "sending", the server returns the final order; after a reconnect ask for everything after the last known id; unread counter; the list grows upwards without jumping</td></tr>
+      <tr><td>Carousel</td><td>small screens and accessibility</td><td>CSS <code>scroll-snap</code> before a library; buttons with names; load only the next image; no autoplay, or a pause button</td></tr>
+      <tr><td>Data table</td><td>100,000 rows and shareable state</td><td>sort, filter and paginate on the server; filters in the URL; virtualize rows; sticky header; a real <code>&lt;table&gt;</code> with <code>aria-sort</code></td></tr>
+      <tr><td>Shared document</td><td>two people edit the same line</td><td>CRDT or OT from a library (Yjs), not your own; cursors of others; offline edits join later</td></tr>
+    </tbody>
+  </table>
+
+  <details class="qa ex"><summary>Practice: design an image gallery like Pinterest</summary><div class="ans">
+  <p>Take 45 minutes and a sheet of paper. Write all five RADIO steps before you open the solution.</p>
+    <details class="solution"><summary>Show solution</summary>
+  <ul>
+    <li><strong>R:</strong> endless grid of images with different heights, open one, save it. Phones first. Out of scope: upload, search.</li>
+    <li><strong>A:</strong> grid page, image card, viewer dialog with its own URL, query cache, API layer.</li>
+    <li><strong>D:</strong> <code>{ id, width, height, color, urls }</code>. Width and height let you place cards before images load; the color fills the space.</li>
+    <li><strong>I:</strong> <code>GET /pins?cursor=</code>, <code>PUT /pins/:id/save</code>.</li>
+    <li><strong>O:</strong> put each card into the shortest column, <code>srcset</code>, lazy loading below the screen, virtualize by position, return to the same place when the viewer closes, alt texts, a "Load more" button for the keyboard.</li>
+  </ul></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Micro-frontends: when yes, when no?</summary><div class="ans">
+    <p>Yes: many autonomous teams, different release schedules, migrating a legacy app gradually (strangler fig). No: a small team. You pay with duplicated dependencies, inconsistent UX, complex integration and runtime overhead. The usual alternative is a monorepo (Nx, Turborepo) with clear module boundaries.</p></div></details>
+  <details class="qa"><summary>How would you structure a large React codebase?</summary><div class="ans">
+    <p>By feature, not by file type: <code>features/checkout/{components,hooks,api,model}</code>, with a shared <code>ui</code> design-system layer and a thin <code>app</code> layer for routing. Each feature exposes a public <code>index.ts</code>, and lint rules forbid deep imports between features. Feature-Sliced Design is one formalized version of this.</p></div></details>
+  <details class="qa"><summary>The task is only "design a chat". How do you start?</summary><div class="ans">
+    <p>With five minutes of questions, then I write the answers on the board. Who uses it: two people or rooms of a thousand? Text only, or files and voice? History? Offline? Phones? Then I say what I leave out, and ask if that is fine. Drawing boxes before this is the most common way to fail: you design a good answer to another question.</p></div></details>
+  <details class="qa"><summary>How do you make sure no chat message is lost or shown twice?</summary><div class="ans">
+    <p>Each message gets an id on the client before sending and waits in an outbox (saved in IndexedDB) until the server confirms it. A retry sends the same id, so the server can ignore a duplicate. Order comes from the server, not from the phone's clock. After a reconnect the client asks for everything after the last message it has, then merges by id.</p></div></details>
+  <details class="qa"><summary>"Now you have 10 million users." What changes in the frontend?</summary><div class="ans">
+    <p>Less than people think: each browser still serves one user. What changes is around it. Static files come from a CDN. Every unnecessary request is now multiplied by 10 million, so caching and request deduplication matter, and retries need random delays so clients don't all come back at once. Releases go out gradually behind flags. Rare bugs become daily, so monitoring is a must. And more countries means translations, slower phones and slower networks.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=5vyKhm2NTfw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Front-end system design: Facebook News Feed<small>Full walkthrough</small></span></a>
+    <a href="https://www.youtube.com/watch?v=IKRbWT6LqIY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Design autocomplete / typeahead suggestions<small>Mock interview with a frontend engineer</small></span></a>
+    <a href="https://www.youtube.com/watch?v=H5ppQxxi3YQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Design an autocomplete widget<small>Shorter version</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=frontend+system+design+interview" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="architecture"></div>
+</section>

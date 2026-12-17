@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Request pipeline: dedupe, timeout and abort, retry, check, then UI state">
+  <rect x="5" y="30" width="130" height="70" rx="8" class="d-box"/><text x="70" y="61" text-anchor="middle" class="d-tb">Component</text><text x="70" y="79" text-anchor="middle" class="d-m">asks for a key</text>
+  <rect x="160" y="30" width="130" height="70" rx="8" class="d-acc"/><text x="225" y="61" text-anchor="middle" class="d-tb">Dedupe</text><text x="225" y="79" text-anchor="middle" class="d-m">already in flight?</text>
+  <rect x="315" y="30" width="130" height="70" rx="8" class="d-amb"/><text x="380" y="61" text-anchor="middle" class="d-tb">Request</text><text x="380" y="79" text-anchor="middle" class="d-m">timeout + abort</text>
+  <rect x="470" y="30" width="130" height="70" rx="8" class="d-vio"/><text x="535" y="61" text-anchor="middle" class="d-tb">Check</text><text x="535" y="79" text-anchor="middle" class="d-m">status, shape</text>
+  <rect x="625" y="30" width="130" height="70" rx="8" class="d-grn"/><text x="690" y="61" text-anchor="middle" class="d-tb">UI state</text><text x="690" y="79" text-anchor="middle" class="d-m">data or error</text>
+  <line x1="135" y1="65" x2="158" y2="65" class="d-line" marker-end="url(#arr)"/>
+  <line x1="290" y1="65" x2="313" y2="65" class="d-line" marker-end="url(#arr)"/>
+  <line x1="445" y1="65" x2="468" y2="65" class="d-line" marker-end="url(#arr)"/>
+  <line x1="600" y1="65" x2="623" y2="65" class="d-line" marker-end="url(#arr)"/>
+  <path d="M535 100 V128 H380 V102" class="d-dash" marker-end="url(#arr)"/>
+  <text x="457" y="146" text-anchor="middle" class="d-m">retry: network, 429, 5xx</text>
+</svg>

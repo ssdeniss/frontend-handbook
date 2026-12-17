@@ -1,0 +1,15 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="arr.sort gives two names for one changed array; spread and sort give two separate arrays">
+  <text x="180" y="26" text-anchor="middle" class="d-tb">return arr.sort()</text>
+  <rect x="10" y="48" width="120" height="44" rx="8" class="d-box"/><text x="70" y="75" text-anchor="middle" class="d-tb">caller's arr</text>
+  <rect x="10" y="138" width="120" height="44" rx="8" class="d-box"/><text x="70" y="165" text-anchor="middle" class="d-tb">result</text>
+  <line x1="132" y1="70" x2="206" y2="104" class="d-line" marker-end="url(#arr)"/>
+  <line x1="132" y1="160" x2="206" y2="126" class="d-line" marker-end="url(#arr)"/>
+  <rect x="210" y="88" width="150" height="54" rx="8" class="d-red"/><text x="285" y="111" text-anchor="middle" class="d-tb">[1, 2, 3]</text><text x="285" y="129" text-anchor="middle" class="d-m">one array, changed</text>
+  <text x="580" y="26" text-anchor="middle" class="d-tb">return [...arr].sort()</text>
+  <rect x="410" y="48" width="120" height="44" rx="8" class="d-box"/><text x="470" y="75" text-anchor="middle" class="d-tb">caller's arr</text>
+  <rect x="410" y="138" width="120" height="44" rx="8" class="d-box"/><text x="470" y="165" text-anchor="middle" class="d-tb">result</text>
+  <line x1="532" y1="70" x2="586" y2="70" class="d-line" marker-end="url(#arr)"/>
+  <line x1="532" y1="160" x2="586" y2="160" class="d-line" marker-end="url(#arr)"/>
+  <rect x="590" y="43" width="160" height="54" rx="8" class="d-grn"/><text x="670" y="66" text-anchor="middle" class="d-tb">[3, 1, 2]</text><text x="670" y="84" text-anchor="middle" class="d-m">not touched</text>
+  <rect x="590" y="133" width="160" height="54" rx="8" class="d-grn"/><text x="670" y="156" text-anchor="middle" class="d-tb">[1, 2, 3]</text><text x="670" y="174" text-anchor="middle" class="d-m">new array</text>
+</svg>

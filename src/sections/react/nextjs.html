@@ -1,0 +1,284 @@
+<section class="topic" id="nextjs" data-title="Next.js & SSR" data-group="React">
+  <div class="topic-head">
+    <div><h2>Next.js and server rendering</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="nx-rsc">Server vs client components, the 'use client' boundary</label>
+    <label class="check"><input type="checkbox" id="nx-render">SSR, SSG, ISR, streaming</label>
+    <label class="check"><input type="checkbox" id="nx-actions">Server Actions and forms</label>
+    <label class="check"><input type="checkbox" id="nx-cache">Caching and revalidation (by version)</label>
+    <label class="check"><input type="checkbox" id="nx-hydration">Hydration errors and how to fix them</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Server Components are the default: they read data directly and send no JavaScript. Keep <code>'use client'</code> at the leaves.</li>
+    <li>With Cache Components nothing is cached until you write <code>'use cache'</code>; <code>cacheLife</code> sets how long, <code>cacheTag</code> how to clear it.</li>
+    <li><code>updateTag</code> shows the user their change at once; <code>revalidateTag</code> refreshes in the background.</li>
+    <li>A Server Action is a public endpoint: check the session, the rights and the input every time.</li>
+    <li><code>proxy.ts</code> is for quick redirects; the real check sits next to the data.</li>
+    <li>Hydration error: the server and the first client render made different HTML.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Next.js 16.5. Caching changed in 14, 15 and 16, so look at the version of the project first. <a href="https://nextjs.org/docs/app/guides/upgrading/version-16" target="_blank" rel="noopener">nextjs.org</a></p></div>
+
+  <h3>The server/client boundary</h3>
+  <figure class="diagram">
+    <!-- image: nextjs/component-tree-server-components-at-the.svg -->
+    <figcaption>Server components can fetch data and read secrets directly, and ship no JavaScript. Client components add interactivity. Server components can be passed to client components as <code>children</code>.</figcaption>
+  </figure>
+<pre><code>// app/orders/page.tsx: a Server Component (the default)
+export default async function OrdersPage({ searchParams }: { searchParams: Promise&lt;{ q?: string }&gt; }) {
+  const { q = '' } = await searchParams;
+  return (
+    &lt;&gt;
+      &lt;SearchBox defaultValue={q} /&gt;                     {/* client island */}
+      &lt;Suspense key={q} fallback={&lt;TableSkeleton /&gt;}&gt;   {/* the page is sent first, the table streams in */}
+        &lt;OrdersTable q={q} /&gt;
+      &lt;/Suspense&gt;
+    &lt;/&gt;
+  );
+}
+
+// The await must be inside the boundary. In OrdersPage it would hold back the whole page.
+async function OrdersTable({ q }: { q: string }) {
+  const orders = await db.orders.search(q);           // direct data access, no API route
+  return &lt;Table rows={orders} /&gt;;
+}
+
+// app/orders/SearchBox.tsx
+'use client';
+export function SearchBox({ defaultValue }: { defaultValue: string }) {
+  const router = useRouter();
+  return &lt;input defaultValue={defaultValue} onChange={e =&gt; router.replace(`?q=${encodeURIComponent(e.target.value)}`)} /&gt;;
+}</code></pre>
+
+  <h3>Server Actions</h3>
+<pre><code>// app/orders/actions.ts
+'use server';
+export async function cancelOrder(id: string) {
+  const session = await auth();                        // always re-check auth: it's a public endpoint
+  if (!session) throw new Error('Unauthorized');
+  await db.orders.cancel(id, session.user.id);
+  revalidatePath('/orders');                           // refresh the cached page
+}
+
+// used from a client component or a &lt;form action={…}&gt;
+&lt;button onClick={() =&gt; startTransition(() =&gt; cancelOrder(order.id))}&gt;Cancel&lt;/button&gt;</code></pre>
+
+  <h3>Rendering strategies</h3>
+  <table>
+    <thead><tr><th>Strategy</th><th>When the HTML is made</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td>Static (SSG)</td><td>at build time</td><td>marketing pages, docs, blogs</td></tr>
+      <tr><td>ISR / revalidation</td><td>at build, then refreshed in the background</td><td>catalogs, CMS content</td></tr>
+      <tr><td>Dynamic SSR</td><td>on every request</td><td>personalized pages, dashboards</td></tr>
+      <tr><td>Streaming</td><td>per request, sent in chunks as Suspense boundaries resolve</td><td>pages with one slow section</td></tr>
+      <tr><td>Client-only</td><td>in the browser</td><td>highly interactive tools behind login (editors)</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Say which version you used, because the defaults changed. Next.js 14 cached <code>fetch</code> by default, 15 made caching opt-in, and 16 recommends Cache Components: nothing is cached until you write <code>'use cache'</code>, with <code>cacheLife</code> for how long and <code>cacheTag</code> for clearing. New projects from create-next-app have it switched on since 16.4.</p>
+
+  <h3>One page, three speeds</h3>
+  <figure class="diagram">
+    <!-- image: nextjs/the-layout-is-static-the-product.svg -->
+    <figcaption>Measured on a small test shop with Next.js 16.5 and a stock service that is slow on purpose. Your numbers will differ.</figcaption>
+  </figure>
+  <p>This is the model of Cache Components (<code>cacheComponents: true</code>): everything is fresh unless you write <code>'use cache'</code>, and fresh parts must be inside <code>&lt;Suspense&gt;</code>. That includes reading <code>cookies()</code> and <code>searchParams</code>, so in the example at the top of this section the search text would be awaited inside the boundary.</p>
+<pre><code>// lib/products.ts
+import 'server-only';                       // the build fails if a client component imports this file
+import { cacheLife, cacheTag } from 'next/cache';
+
+export async function getProduct(id: string) {
+  'use cache';
+  cacheLife('hours');                       // how long
+  cacheTag('products', `product-${id}`);    // how to clear it by name
+  return db.product.find(id);               // id is part of the cache key
+}</code></pre>
+<pre><code>// app/products/[id]/page.tsx
+export async function generateStaticParams() {
+  return (await getPopularIds()).map(id =&gt; ({ id }));          // built in advance, the others on the first visit
+}
+
+export async function generateMetadata({ params }: PageProps&lt;'/products/[id]'&gt;): Promise&lt;Metadata&gt; {
+  const product = await getProduct((await params).id);         // cached: the page doesn't ask twice
+  return { title: product?.name, openGraph: { images: product ? [product.photo] : [] } };
+}
+
+export default async function ProductPage({ params }: PageProps&lt;'/products/[id]'&gt;) {
+  const { id } = await params;
+  const product = await getProduct(id);                        // cached, part of the ready HTML
+  if (!product) notFound();
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;{product.name}&lt;/h1&gt;
+      &lt;Image src={product.photo} alt={product.name} width={800} height={600} preload /&gt;
+      &lt;Suspense fallback={&lt;p&gt;Checking stock…&lt;/p&gt;}&gt;
+        &lt;Stock id={id} /&gt;                                      {/* fresh on every request, streams in */}
+      &lt;/Suspense&gt;
+    &lt;/main&gt;
+  );
+}
+
+async function Stock({ id }: { id: string }) {
+  const res = await fetch(`${process.env.STOCK_URL}/${id}`);   // no "use cache": never stored
+  const { count } = await res.json();
+  return &lt;p&gt;{count} in stock&lt;/p&gt;;
+}</code></pre>
+  <p>Once the page has started to stream, the status is already 200. For an unknown product Next.js then shows the not-found page and adds <code>noindex</code>, but a real 404 is only possible before the first byte.</p>
+
+  <h3>A form from start to finish</h3>
+<pre><code>// app/products/actions.ts
+'use server';
+const Input = z.object({ id: z.string(), name: z.string().trim().min(2, 'At least 2 letters') });
+export type FormState = { errors?: { name?: string[] }; ok?: boolean };
+
+export async function renameProduct(_prev: FormState, form: FormData): Promise&lt;FormState&gt; {
+  await requireRole('editor');                                   // 1. who is asking
+  const input = Input.safeParse(Object.fromEntries(form));       // 2. never trust the form
+  if (!input.success) return { errors: z.flattenError(input.error).fieldErrors };
+  await db.product.rename(input.data.id, input.data.name);       // 3. change
+  updateTag(`product-${input.data.id}`);                         // 4. this user sees the new name at once
+  return { ok: true };
+}</code></pre>
+<pre><code>// app/products/RenameForm.tsx
+'use client';
+export function RenameForm({ id, name }: { id: string; name: string }) {
+  const [state, action, pending] = useActionState(renameProduct, {} as FormState);
+  return (
+    &lt;form action={action}&gt;                      {/* works even before JavaScript has loaded */}
+      &lt;input type="hidden" name="id" value={id} /&gt;
+      &lt;label&gt;Name &lt;input name="name" defaultValue={name} aria-describedby="name-error" /&gt;&lt;/label&gt;
+      &lt;p id="name-error" role="alert"&gt;{state.errors?.name?.[0]}&lt;/p&gt;
+      &lt;button disabled={pending}&gt;{pending ? 'Saving…' : 'Save'}&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+  <table>
+    <thead><tr><th>Call</th><th>Where</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><code>updateTag(tag)</code></td><td>only in a Server Action</td><td>the user sees their change at once</td></tr>
+      <tr><td><code>revalidateTag(tag, 'max')</code></td><td>actions and route handlers, for example a CMS webhook</td><td>the next visitor still gets the old version, a new one is made in the background</td></tr>
+      <tr><td><code>revalidatePath(path)</code></td><td>the same places</td><td>clears by address; tags are more exact</td></tr>
+      <tr><td><code>refresh()</code></td><td>only in a Server Action</td><td>reloads the fresh parts and leaves the cache alone</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Who protects the page?</h3>
+  <figure class="diagram">
+    <!-- image: nextjs/proxy-redirects-quickly-the-page-shows.svg -->
+  </figure>
+  <p><code>proxy.ts</code> is the new name of <code>middleware.ts</code> since Next.js 16. It is not enough for security: a changed <code>matcher</code> can skip a page or an action. Check next to the data, every time.</p>
+<pre><code>// proxy.ts: a quick redirect, for comfort only
+export function proxy(request: NextRequest) {
+  if (!request.cookies.has('session')) return NextResponse.redirect(new URL('/login', request.url));
+}
+export const config = { matcher: '/admin/:path*' };
+
+// lib/auth.ts: the real check, next to the data
+import 'server-only';
+export const getUser = cache(async () =&gt; {                       // once per request, however many components ask
+  const token = (await cookies()).get('session')?.value;
+  return token ? db.session.findUser(token) : null;
+});
+export async function requireRole(role: string) {
+  const user = await getUser();
+  if (!user) redirect('/login');
+  if (user.role !== role) throw new Error('Forbidden');
+  return { id: user.id, name: user.name };                       // only what the UI needs, no password hash
+}</code></pre>
+
+  <h3>Waterfall or parallel</h3>
+  <div class="compare">
+    <div><span class="label bad">One after another</span>
+<pre><code>const user = await getUser();          // 100 ms
+const orders = await getOrders();      // 300 ms
+const news = await getNews();          // 800 ms
+// the page waits 1200 ms</code></pre></div>
+    <div><span class="label good">Together, and the slow part apart</span>
+<pre><code>const [user, orders] = await Promise.all([
+  getUser(), getOrders(),
+]);                                    // 300 ms
+// news goes into its own component:
+&lt;Suspense fallback={&lt;NewsSkeleton /&gt;}&gt;
+  &lt;News /&gt;
+&lt;/Suspense&gt;</code></pre></div>
+  </div>
+
+  <h3>Special files</h3>
+  <table>
+    <thead><tr><th>File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>layout.tsx</code></td><td>stays on screen while pages change, keeps its state</td></tr>
+      <tr><td><code>loading.tsx</code></td><td>a Suspense boundary around the page</td></tr>
+      <tr><td><code>error.tsx</code></td><td>an error boundary; does not catch errors of the layout next to it</td></tr>
+      <tr><td><code>not-found.tsx</code></td><td>shown after <code>notFound()</code></td></tr>
+      <tr><td><code>route.ts</code></td><td>an HTTP endpoint: webhooks, files, a public API</td></tr>
+      <tr><td><code>@modal</code>, <code>(.)photo</code></td><td>a photo opens as a dialog over the list, but as a page after a reload</td></tr>
+    </tbody>
+  </table>
+<pre><code>// app/products/error.tsx
+'use client';                                    // an error boundary is always a client component
+export default function ErrorPage({ error, retry }: { error: Error &amp; { digest?: string }; retry: () =&gt; void }) {
+  return (
+    &lt;div role="alert"&gt;
+      &lt;p&gt;Could not load the products. Code: {error.digest}&lt;/p&gt;   {/* find it in the server log */}
+      &lt;button onClick={() =&gt; retry()}&gt;Try again&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+  <p><code>retry</code> asks the server again. Older versions have only <code>reset</code>, which renders the same failed data once more.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What causes hydration errors, and how do you fix them?</summary><div class="ans">
+    <p>The HTML rendered on the server differs from the first client render. Common causes: <code>Date.now()</code>, <code>Math.random()</code>, locale or time-zone formatting, reading <code>window</code> or <code>localStorage</code> during render, browser extensions changing the DOM, and invalid HTML nesting (a <code>&lt;div&gt;</code> inside a <code>&lt;p&gt;</code>). Fixes: render browser-only values in an effect after mount, use <code>useId</code> for ids, use the same locale on both sides, use <code>dynamic(…, { ssr: false })</code> for browser-only widgets, and <code>suppressHydrationWarning</code> only for unavoidable cases like timestamps.</p></div></details>
+  <details class="qa"><summary>What can't you do in a Server Component?</summary><div class="ans">
+    <p>No state or effects (<code>useState</code>, <code>useEffect</code>), no event handlers, no browser APIs, no context consumers (context is client-side). Props passed to client components must be serializable: plain objects, arrays, Date, Map, Set and promises are fine; functions (except Server Actions) and instances of your own classes are not.</p></div></details>
+  <details class="qa"><summary>When would you NOT choose Next.js?</summary><div class="ans">
+    <p>An internal tool behind login with no SEO needs, already backed by a separate API, can be a simpler Vite SPA served by any static host. Also when the team needs a different backend runtime, or when you want to avoid coupling to one hosting model. Next.js shines for public, SEO-sensitive, content-heavy or mixed static/dynamic sites.</p></div></details>
+  <details class="qa ex"><summary>Exercise: review this Server Action</summary><div class="ans">
+  <p>Find five problems and fix them.</p>
+<pre><code>'use server';
+export async function deleteComment(form) {
+  const id = form.get('id');
+  await db.comment.delete(id);
+  revalidateTag('comments');
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>'use server';
+export async function deleteComment(_prev: State, form: FormData): Promise&lt;State&gt; {
+  const user = await getUser();
+  if (!user) return { error: 'Sign in first' };
+  const id = z.string().min(1).safeParse(form.get('id'));
+  if (!id.success) return { error: 'Unknown comment' };
+
+  // the owner is part of the query: someone else's comment is simply not found
+  const count = await db.comment.deleteMany({ id: id.data, authorId: user.id });
+  if (count === 0) return { error: 'Unknown comment' };
+  updateTag('comments');
+  return {};
+}</code></pre>
+  <ol>
+    <li>No check who is calling. An action is a public HTTP endpoint.</li>
+    <li>No check that the comment belongs to them.</li>
+    <li><code>form.get</code> can return <code>null</code> or a file.</li>
+    <li><code>revalidateTag</code> with one argument is deprecated, and the author would still see the old list; <code>updateTag</code> fixes both.</li>
+    <li>The user gets no answer when something goes wrong.</li>
+  </ol></details></div></details>
+  <details class="qa"><summary>Server Action or route handler?</summary><div class="ans">
+    <p>An action for changes that my own UI makes: no URL to invent, types included, the page refreshes itself. A route handler when someone else calls it: a webhook, a mobile app, a file download, or when I need control of status and headers. I don't load data with actions: they are POST requests and run one after another for each client.</p></div></details>
+  <details class="qa"><summary>A user saved a change but still sees the old data. Where do you look?</summary><div class="ans">
+    <p>From the source outwards: is it in the database, is the tag in the action the same as in <code>cacheTag</code>, was <code>revalidateTag</code> used where <code>updateTag</code> is needed, then a CDN in front. In my test the page with the form was right at once, while another prebuilt page showed the old version to the first visitor and the new one after that.</p></div></details>
+  <details class="qa"><summary>How do you keep secrets out of the browser bundle?</summary><div class="ans">
+    <p>Only variables with <code>NEXT_PUBLIC_</code> reach the browser. Files with secrets or database access start with <code>import 'server-only'</code>, so a wrong import breaks the build. And I return small objects from the data layer: everything passed as a prop to a client component is readable in the page source.</p></div></details>
+  <details class="qa"><summary>How do you make a Next.js page fast?</summary><div class="ans">
+    <p>I keep <code>'use client'</code> at the leaves, so less JavaScript is sent. Data that many people share is cached, and slow personal parts stream in. Requests run in parallel. The main image uses <code>&lt;Image&gt;</code> with sizes and <code>preload</code>, fonts come from <code>next/font</code>. Then I measure LCP and INP with real users, not only Lighthouse.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=rn2oi2AM5wk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js 16 Fixed Data Fetching (For Real This Time)<small>Ankita Kulkarni</small></span></a>
+    <a href="https://www.youtube.com/watch?v=VBlSe8tvg4U" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js App Router caching: explained<small>The cache layers</small></span></a>
+    <a href="https://www.youtube.com/watch?v=xTT_Sd_xqh0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js streaming: SSR, Suspense and loading skeletons<small>Next.js 15</small></span></a>
+    <a href="https://www.youtube.com/watch?v=lKh0d2YOtA8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js 16 Cache Components: use cache, cacheLife, Suspense<small>Ali Nexon</small></span></a>
+    <a href="https://www.youtube.com/watch?v=iRGc8KQDyQ8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Composition, caching and architecture in modern Next.js<small>Server/client composition</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=next.js+server+actions+tutorial" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="nextjs"></div>
+</section>

@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="CSRF: the victim is logged in to the bank, opens an evil page, and the browser sends the bank cookie with a forged request">
+  <rect x="20" y="80" width="170" height="64" rx="8" class="d-box"/><text x="105" y="108" text-anchor="middle" class="d-tb">Victim's browser</text><text x="105" y="126" text-anchor="middle" class="d-m">bank cookie stored</text>
+  <rect x="560" y="10" width="180" height="60" rx="8" class="d-grn"/><text x="650" y="36" text-anchor="middle" class="d-tb">bank.com</text><text x="650" y="54" text-anchor="middle" class="d-m">trusts the cookie</text>
+  <rect x="560" y="155" width="180" height="60" rx="8" class="d-red"/><text x="650" y="181" text-anchor="middle" class="d-tb">evil.com</text><text x="650" y="199" text-anchor="middle" class="d-m">hidden auto-submit form</text>
+  <line x1="190" y1="95" x2="558" y2="35" class="d-line" marker-end="url(#arr)"/>
+  <text x="350" y="48" text-anchor="middle" class="d-m">1. log in, get a cookie</text>
+  <line x1="190" y1="128" x2="558" y2="180" class="d-line" marker-end="url(#arr)"/>
+  <text x="330" y="188" text-anchor="middle" class="d-m">2. open a link, get the form</text>
+  <path d="M190 112 C 340 112, 460 100, 600 72" class="d-line" marker-end="url(#arr)" style="stroke:var(--red)"/>
+  <text x="470" y="124" text-anchor="middle" class="d-m">3. POST /transfer + the cookie, automatically</text>
+</svg>

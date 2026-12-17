@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 120" role="img" aria-label="Layers of a design system: tokens, primitives, components, patterns, products">
+  <rect x="5" y="25" width="130" height="64" rx="8" class="d-vio"/><text x="70" y="53" text-anchor="middle" class="d-tb">Tokens</text><text x="70" y="71" text-anchor="middle" class="d-m">color, space</text>
+  <rect x="160" y="25" width="130" height="64" rx="8" class="d-box"/><text x="225" y="53" text-anchor="middle" class="d-tb">Primitives</text><text x="225" y="71" text-anchor="middle" class="d-m">Box, Text, Icon</text>
+  <rect x="315" y="25" width="130" height="64" rx="8" class="d-acc"/><text x="380" y="53" text-anchor="middle" class="d-tb">Components</text><text x="380" y="71" text-anchor="middle" class="d-m">Button, Select</text>
+  <rect x="470" y="25" width="130" height="64" rx="8" class="d-amb"/><text x="535" y="53" text-anchor="middle" class="d-tb">Patterns</text><text x="535" y="71" text-anchor="middle" class="d-m">form, filters</text>
+  <rect x="625" y="25" width="130" height="64" rx="8" class="d-grn"/><text x="690" y="53" text-anchor="middle" class="d-tb">Products</text><text x="690" y="71" text-anchor="middle" class="d-m">your apps</text>
+  <line x1="135" y1="57" x2="158" y2="57" class="d-line" marker-end="url(#arr)"/>
+  <line x1="290" y1="57" x2="313" y2="57" class="d-line" marker-end="url(#arr)"/>
+  <line x1="445" y1="57" x2="468" y2="57" class="d-line" marker-end="url(#arr)"/>
+  <line x1="600" y1="57" x2="623" y2="57" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="112" text-anchor="middle" class="d-m">Business logic lives only in the last box. A kit component never fetches data.</text>
+</svg>

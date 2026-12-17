@@ -1,0 +1,316 @@
+<section class="topic" id="dom-vdom" data-title="DOM & virtual DOM" data-group="React">
+  <div class="topic-head">
+    <div><h2>The DOM tree, the virtual DOM and the diffing algorithm</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="vd-tree">The DOM tree: nodes, node types, live vs static collections</label>
+    <label class="check"><input type="checkbox" id="vd-cost">Why DOM updates are expensive and how to batch them</label>
+    <label class="check"><input type="checkbox" id="vd-what">What the virtual DOM is, and what it isn't</label>
+    <label class="check"><input type="checkbox" id="vd-algo">The diffing algorithm: O(n³) vs React's O(n) heuristics</label>
+    <label class="check"><input type="checkbox" id="vd-keys">Diffing lists: keys, React's lastPlacedIndex, Vue's LIS</label>
+    <label class="check"><input type="checkbox" id="vd-mini">Wrote a mini virtual DOM from memory</label>
+    <label class="check"><input type="checkbox" id="vd-fiber">Fiber: work loop, double buffering, lanes, render vs commit</label>
+    <label class="check"><input type="checkbox" id="vd-alt">Alternatives: compilers and signals (Vue, Svelte, Solid, Angular)</label>
+  </div>
+
+  <nav class="subnav" aria-label="DOM and virtual DOM sections">
+    <a href="#vd-s-tree">DOM tree</a><a href="#vd-s-cost">DOM cost</a><a href="#vd-s-what">Virtual DOM</a><a href="#vd-s-algo">Diffing algorithm</a><a href="#vd-s-lists">Lists &amp; keys</a><a href="#vd-s-mini">Build one</a><a href="#vd-s-fiber">Fiber</a><a href="#vd-s-alt">Alternatives</a><a href="#vd-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>The DOM is the browser's live tree. The virtual DOM is a plain-object description of the UI.</li>
+    <li>React compares trees in O(n): another element type replaces the whole subtree, keys match items in lists.</li>
+    <li>The render phase is pure and can be interrupted; the commit phase changes the DOM in one go.</li>
+    <li>Fiber is a linked list of work units, so React can pause and continue.</li>
+    <li>The virtual DOM isn't faster than precise DOM code; it makes updates predictable and good enough.</li>
+    <li>Svelte compiles to direct updates, Solid uses signals; neither needs a virtual DOM.</li>
+  </ul>
+  </div>
+
+  <div class="key"><b>The chain to explain in an interview:</b> HTML is parsed into the <strong>DOM tree</strong> → the UI is described as a tree of plain objects, the <strong>virtual DOM</strong> → on every update a new tree is built and <strong>diffed</strong> against the old one with O(n) heuristics → only the differences are <strong>committed</strong> to the real DOM. Fiber is how React splits that work so it can pause.</div>
+
+  <!-- ===== DOM TREE ===== -->
+  <h3 class="principle" id="vd-s-tree"><span class="badge b-s">1</span>The DOM tree</h3>
+  <p>The Document Object Model is the browser's live, in-memory tree of the page. The HTML parser builds it from the markup; JavaScript reads and changes it through the DOM API; the browser renders from it (together with the CSSOM). Every tag, every piece of text, even the whitespace between tags, becomes a node.</p>
+  <figure class="diagram">
+    <!-- image: dom-vdom/html-markup-on-the-left-and.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Node type</th><th><code>nodeType</code></th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Element</td><td>1</td><td><code>&lt;li&gt;</code>, <code>&lt;div&gt;</code>: has tag, attributes, children</td></tr>
+      <tr><td>Text</td><td>3</td><td>the text inside elements, including whitespace between tags</td></tr>
+      <tr><td>Comment</td><td>8</td><td><code>&lt;!-- … --&gt;</code></td></tr>
+      <tr><td>Document</td><td>9</td><td><code>document</code>, the root</td></tr>
+      <tr><td>DocumentFragment</td><td>11</td><td>a lightweight container for building nodes off-screen; also the root of a shadow tree</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>API</th><th>Returns</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td><code>childNodes</code> vs <code>children</code></td><td>all nodes (incl. text) vs elements only</td><td>beginners loop over whitespace text nodes by accident</td></tr>
+      <tr><td><code>querySelectorAll</code></td><td>a <strong>static</strong> NodeList (a snapshot)</td><td>doesn't update when the DOM changes</td></tr>
+      <tr><td><code>getElementsByClassName</code>, <code>children</code></td><td>a <strong>live</strong> HTMLCollection</td><td>removing items while looping over it skips elements</td></tr>
+      <tr><td><code>textContent</code> / <code>innerText</code> / <code>innerHTML</code></td><td>raw text / rendered text / HTML string</td><td><code>innerText</code> triggers layout; <code>innerHTML</code> with user data is XSS</td></tr>
+      <tr><td><code>parentNode</code>, <code>closest()</code>, <code>contains()</code>, <code>nextElementSibling</code></td><td>navigation</td><td><code>closest</code> is the basis of event delegation</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Walk the tree depth-first and count element tags (a classic warm-up task)
+function countTags(node, counts = {}) {
+  if (node.nodeType === Node.ELEMENT_NODE) counts[node.tagName] = (counts[node.tagName] ?? 0) + 1;
+  for (const child of node.childNodes) countTags(child, counts);
+  return counts;
+}
+countTags(document.body);   // { DIV: 120, A: 35, LI: 40, … }
+
+// The DOM and your own "virtual" description are both trees: the same traversal works on either</code></pre>
+  <p class="hint">The DOM is one of several trees: DOM + CSSOM produce the render tree, then layout and paint (see <a href="#browser">Browser &amp; web</a>). <strong>Shadow DOM</strong> is a different thing from the virtual DOM: it's a real, encapsulated DOM subtree attached to an element, used by Web Components to isolate markup and styles.</p>
+
+  <!-- ===== COST ===== -->
+  <h3 class="principle" id="vd-s-cost"><span class="badge b-o">2</span>Why DOM updates are expensive</h3>
+  <p>Calling a DOM method is not slow in itself. The cost comes after: a change can invalidate styles and layout, and the browser has to recalculate them and repaint. Reading layout properties (<code>offsetHeight</code>, <code>getBoundingClientRect</code>) right after a write forces that work immediately (layout thrashing, see <a href="#dom">DOM &amp; browser APIs</a>).</p>
+  <div class="compare">
+    <div><span class="label bad">1,000 inserts into the live page</span>
+<pre><code>for (const item of items) {
+  const li = document.createElement('li');
+  li.textContent = item.name;
+  list.appendChild(li);          // each insert touches the live tree
+}</code></pre></div>
+    <div><span class="label good">Build off-screen, insert once</span>
+<pre><code>const fragment = document.createDocumentFragment();
+for (const item of items) {
+  const li = document.createElement('li');
+  li.textContent = item.name;
+  fragment.appendChild(li);
+}
+list.replaceChildren(fragment);   // one change to the live tree</code></pre></div>
+  </div>
+  <p class="hint">Modern browsers already batch a lot, so the bigger wins are: fewer DOM nodes overall (Lighthouse warns about very large DOMs), no read-after-write in loops, and changing only what actually changed. That last point is exactly the job a virtual DOM or a fine-grained reactive system does for you.</p>
+
+  <!-- ===== WHAT ===== -->
+  <h3 class="principle" id="vd-s-what"><span class="badge b-l">3</span>What the virtual DOM is</h3>
+  <p class="def">The virtual DOM is a tree of <strong>plain JavaScript objects</strong> that describes what the UI should look like. Components return it; the framework compares it with the previous tree and applies the differences to the real DOM. In React the objects are called <strong>elements</strong>; JSX is just syntax for creating them.</p>
+<pre><code>// What you write
+&lt;li className="item" key={todo.id}&gt;{todo.title}&lt;/li&gt;
+
+// What the compiler turns it into (React 17+ JSX transform)
+jsx('li', { className: 'item', children: todo.title }, todo.id)
+
+// What that call returns: a cheap, immutable description, not a DOM node
+{ type: 'li', key: '42', props: { className: 'item', children: 'Buy tea' } }</code></pre>
+  <figure class="diagram">
+    <!-- image: dom-vdom/virtual-dom-update-cycle-state-changes.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Benefit</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Declarative UI</td><td>you describe the result for any state; the framework works out the DOM operations</td></tr>
+      <tr><td>Minimal, batched DOM writes</td><td>only real differences are applied, in one commit</td></tr>
+      <tr><td>Cheap to recreate</td><td>building objects in memory is far cheaper than building DOM nodes</td></tr>
+      <tr><td>Renderer-independent</td><td>the same tree can target the DOM, native views (React Native), canvas or 3D (react-three-fiber)</td></tr>
+    </tbody>
+  </table>
+  <div class="smells">
+    <div><b>What it is not</b>
+      <ul>
+        <li>Not "faster than the DOM": it's extra work on top of the DOM. Hand-written targeted updates are faster; the virtual DOM is fast <em>enough</em> while keeping code declarative</li>
+        <li>Not the Shadow DOM (that's real, encapsulated DOM for Web Components)</li>
+        <li>Not a copy of the whole page kept in sync: it's rebuilt for the components that re-render</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"Why is React fast? Because of the virtual DOM." A better answer: React is fast enough because it batches updates, diffs with O(n) heuristics, skips subtrees that didn't change (<code>memo</code>, the React Compiler), and can split work with Fiber. The virtual DOM is the price paid for the declarative model, not a speed trick.</p></div>
+  </div>
+
+  <!-- ===== ALGORITHM ===== -->
+  <h3 class="principle" id="vd-s-algo"><span class="badge b-i">4</span>The diffing algorithm: from O(n³) to O(n)</h3>
+  <p>Finding the minimal set of operations that turns one tree into another (tree edit distance) takes about <strong>O(n³)</strong> time with the best general algorithms. For 1,000 elements that's a billion comparisons per update. React instead uses an <strong>O(n) heuristic</strong> built on two assumptions that hold for real UIs:</p>
+  <table>
+    <thead><tr><th>Rule</th><th>What React does</th><th>Consequence</th></tr></thead>
+    <tbody>
+      <tr><td>1. Different type → different tree</td><td>if <code>&lt;div&gt;</code> becomes <code>&lt;section&gt;</code>, or <code>&lt;Counter&gt;</code> becomes <code>&lt;Timer&gt;</code>, the whole subtree is destroyed and rebuilt</td><td>all state inside is lost; it never tries to match children across different parents</td></tr>
+      <tr><td>2a. Same DOM element type</td><td>keep the DOM node, update only the changed attributes and styles, then recurse into children</td><td>cheap updates, focus and scroll kept</td></tr>
+      <tr><td>2b. Same component type</td><td>keep the component instance and its state, pass new props, render it again</td><td>state survives re-renders</td></tr>
+      <tr><td>3. Children</td><td>compared in order, or matched by <code>key</code> when keys are given</td><td>keys make moves cheap and keep state with the right item</td></tr>
+    </tbody>
+  </table>
+  <figure class="diagram">
+    <!-- image: dom-vdom/level-by-level-comparison-the-diff.svg -->
+  </figure>
+
+  <!-- ===== LISTS ===== -->
+  <h3 class="principle" id="vd-s-lists"><span class="badge b-d">5</span>Diffing lists: keys, React and Vue</h3>
+  <p>Without keys, children are matched by <strong>position</strong>: insert an item at the top and every item below "changes", and local state (an input's text, focus, an open menu) stays at the old position and ends up on the wrong item. With stable keys the algorithm can match each item to its previous self wherever it moved.</p>
+  <table>
+    <thead><tr><th>Step</th><th>React (<code>reconcileChildrenArray</code>)</th><th>Vue 3 (<code>patchKeyedChildren</code>)</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>walk old and new lists in order while keys match: update in place</td><td>sync identical items from the start, then from the end</td></tr>
+      <tr><td>2</td><td>if one list ran out: insert the rest or delete the rest</td><td>same: mount or unmount what's left</td></tr>
+      <tr><td>3</td><td>put the remaining old children in a Map by key; for each new child find its old fiber</td><td>build a map from key to new index for the unknown middle</td></tr>
+      <tr><td>4: decide moves</td><td>keep <code>lastPlacedIndex</code>: a reused node whose old index is smaller than it is <strong>moved</strong>, otherwise it stays and <code>lastPlacedIndex</code> grows</td><td>compute the <strong>longest increasing subsequence</strong> of old indices: those nodes stay, every other node moves</td></tr>
+      <tr><td>5</td><td>delete old children that weren't reused</td><td>same</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Change</th><th>React moves</th><th>Vue 3 moves</th></tr></thead>
+    <tbody>
+      <tr><td><code>A B C D</code> → <code>B C D A</code> (first item to the end)</td><td>1 (A)</td><td>1 (A)</td></tr>
+      <tr><td><code>A B C D</code> → <code>D A B C</code> (last item to the front)</td><td>3 (A, B, C)</td><td>1 (D)</td></tr>
+      <tr><td><code>A B C D E</code> → <code>A E B C D</code></td><td>3 (B, C, D)</td><td>1 (E)</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Counts checked by running both strategies on these lists. React's single forward pass is simpler and optimal when items move toward the end; Vue's LIS finds the minimum number of moves for any reorder. Both are O(n) apart from Vue's O(n log n) subsequence step, and both rely on keys being <strong>stable</strong> (an id, not an index or <code>Math.random()</code>).</p>
+<pre><code>// The classic bug: index keys + local state
+{todos.map((todo, i) =&gt; &lt;TodoRow key={i} todo={todo} /&gt;)}      // ❌ delete the first row: the
+                                                               //    second row inherits its state
+{todos.map(todo =&gt; &lt;TodoRow key={todo.id} todo={todo} /&gt;)}     // ✅ state follows the item
+
+// Keys are also a tool: change the key to force a fresh instance (reset all state)
+&lt;ProfileForm key={userId} user={user} /&gt;</code></pre>
+
+  <!-- ===== MINI VDOM ===== -->
+  <h3 class="principle" id="vd-s-mini"><span class="badge b-s">6</span>Build a mini virtual DOM (about 50 lines)</h3>
+  <p>Writing this once makes every reconciliation question easy. It implements the three rules above, including keyed children. Tested in a browser: with keys, reordering <code>A B C</code> → <code>C A B</code> kept the input typed into B attached to B in 2 DOM mutations; without keys the typed text stayed in the second row, now labelled A, after 6 mutations.</p>
+<pre><code>// A tiny virtual DOM: h() builds virtual nodes, render() diffs them against the last tree and patches the real DOM
+const text = value =&gt; ({ type: '#text', props: { nodeValue: String(value) }, children: [] });
+const h = (type, props, ...children) =&gt; ({
+  type,
+  props: props || {},
+  children: children.flat().filter(c =&gt; c != null &amp;&amp; c !== false).map(c =&gt; (typeof c === 'object' ? c : text(c))),
+});
+
+function createDom(vnode) {
+  if (vnode.type === '#text') return document.createTextNode(vnode.props.nodeValue);
+  const el = document.createElement(vnode.type);
+  setProps(el, {}, vnode.props);
+  vnode.children.forEach(child =&gt; el.appendChild(createDom(child)));
+  return el;
+}
+
+function setProps(el, oldProps, newProps) {
+  for (const name in oldProps) {                       // removed props
+    if (name in newProps || name === 'key') continue;
+    if (name.startsWith('on')) el.removeEventListener(name.slice(2).toLowerCase(), oldProps[name]);
+    else el.removeAttribute(name);
+  }
+  for (const name in newProps) {                       // added or changed props
+    if (name === 'key' || oldProps[name] === newProps[name]) continue;
+    if (name.startsWith('on')) {
+      const event = name.slice(2).toLowerCase();
+      if (oldProps[name]) el.removeEventListener(event, oldProps[name]);
+      el.addEventListener(event, newProps[name]);
+    } else el.setAttribute(name, newProps[name]);
+  }
+}
+
+// Update one DOM node from oldV to newV; returns the DOM node now in that place
+function patch(parent, el, oldV, newV) {
+  if (!newV) { parent.removeChild(el); return null; }                         // removed
+  if (!oldV) return parent.appendChild(createDom(newV));                       // added
+  if (oldV.type !== newV.type) {                                               // rule 1: new type → replace subtree
+    const fresh = createDom(newV);
+    parent.replaceChild(fresh, el);
+    return fresh;
+  }
+  if (newV.type === '#text') {                                                 // same text node: update the value
+    if (oldV.props.nodeValue !== newV.props.nodeValue) el.nodeValue = newV.props.nodeValue;
+    return el;
+  }
+  setProps(el, oldV.props, newV.props);                                        // rule 2: same type → keep node, update props
+  patchChildren(el, oldV.children, newV.children);
+  return el;
+}
+
+function patchChildren(parent, oldCh, newCh) {
+  const keyed = newCh.length &gt; 0 &amp;&amp; newCh.every(c =&gt; c.props.key != null);
+  if (!keyed) {                                                                // rule 3a: no keys → match by position
+    const doms = [...parent.childNodes];
+    for (let i = 0; i &lt; Math.max(oldCh.length, newCh.length); i++) patch(parent, doms[i], oldCh[i], newCh[i]);
+    return;
+  }
+  // rule 3b: keys → reuse the DOM node with the same key, wherever it moved
+  const oldByKey = new Map(oldCh.map((c, i) =&gt; [c.props.key, { vnode: c, el: parent.childNodes[i] }]));
+  const nodes = newCh.map(c =&gt; {
+    const old = oldByKey.get(c.props.key);
+    if (!old) return createDom(c);
+    oldByKey.delete(c.props.key);
+    return patch(parent, old.el, old.vnode, c);
+  });
+  oldByKey.forEach(({ el }) =&gt; parent.removeChild(el));                        // keys that disappeared
+  nodes.forEach((node, i) =&gt; {                                                 // insert new nodes, move reused ones
+    if (parent.childNodes[i] !== node) parent.insertBefore(node, parent.childNodes[i] || null);
+  });
+}
+
+function render(vnode, container) {
+  if (!container._vnode) container.appendChild(createDom(vnode));
+  else patch(container, container.firstChild, container._vnode, vnode);
+  container._vnode = vnode;
+}</code></pre>
+<pre><code>// Usage
+const root = document.getElementById('app');
+let items = ['Tea', 'Coffee'];
+const view = () =&gt; h('ul', { class: 'list' }, items.map(name =&gt; h('li', { key: name }, name)));
+
+render(view(), root);                       // first render: creates the DOM
+items = ['Juice', ...items];
+render(view(), root);                       // diff: creates one &lt;li&gt;, moves nothing else</code></pre>
+  <p class="hint">What real libraries add on top: components and hooks, batching and scheduling, event delegation at the root, special cases for properties like <code>value</code> and <code>checked</code>, SVG namespaces, refs, and optimizations to skip unchanged subtrees.</p>
+
+  <!-- ===== FIBER ===== -->
+  <h3 class="principle" id="vd-s-fiber"><span class="badge b-o">7</span>React Fiber: how the work is scheduled</h3>
+  <p>Before React 16 the reconciler walked the tree recursively on the call stack: once an update started, it couldn't stop, so a big update blocked typing and animation. <strong>Fiber</strong> (React 16+) rewrote it as a loop over a linked tree of "fibers", one per component or element, so React can do a unit of work, check whether the browser needs the main thread, and continue later.</p>
+  <figure class="diagram">
+    <!-- image: dom-vdom/fiber-tree-as-a-linked-list.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Concept</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Fiber node</td><td>an object per component or host element: <code>type</code>, <code>key</code>, <code>props</code>, <code>stateNode</code> (the DOM node or instance), hook state, <code>child</code> / <code>sibling</code> / <code>return</code> pointers, effect flags</td></tr>
+      <tr><td>Work loop</td><td>process one fiber at a time (<code>beginWork</code> going down, <code>completeWork</code> coming back up); in concurrent rendering yield to the browser every few milliseconds (about 5 ms) if there's other work</td></tr>
+      <tr><td>Double buffering</td><td>the <em>current</em> tree is on screen; updates build a <em>work-in-progress</em> tree; the commit makes it current, so the screen never shows a half-finished tree</td></tr>
+      <tr><td>Render phase</td><td>calls components and diffs; pure and <strong>interruptible</strong>: can be paused, restarted or thrown away (why components must be pure, and why StrictMode renders twice)</td></tr>
+      <tr><td>Commit phase</td><td><strong>synchronous</strong>: applies DOM changes, runs <code>useLayoutEffect</code>, then the browser paints, then <code>useEffect</code> runs</td></tr>
+      <tr><td>Lanes</td><td>priorities as bit flags: a click or keypress (sync), a transition (<code>useTransition</code>), idle work. Urgent updates can interrupt a transition</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== ALTERNATIVES ===== -->
+  <h3 class="principle" id="vd-s-alt"><span class="badge b-l">8</span>Alternatives: compilers and signals</h3>
+  <table>
+    <thead><tr><th>Framework</th><th>How it updates the DOM</th></tr></thead>
+    <tbody>
+      <tr><td><strong>React</strong></td><td>virtual DOM + Fiber; the React Compiler adds automatic memoization so fewer components re-render</td></tr>
+      <tr><td><strong>Vue 3</strong></td><td>virtual DOM informed by the template compiler: static parts are hoisted, dynamic nodes get "patch flags" and are tracked in blocks, so the diff skips static content; reactivity decides which components re-render. A VDOM-free "Vapor mode" is in development</td></tr>
+      <tr><td><strong>Svelte 5</strong></td><td>no virtual DOM: the compiler generates code that updates exactly the affected DOM nodes; runes are fine-grained signals</td></tr>
+      <tr><td><strong>SolidJS</strong></td><td>no virtual DOM: components run once; signals update the specific text node or attribute that depends on them</td></tr>
+      <tr><td><strong>Angular</strong></td><td>no virtual DOM: compiled templates with change detection; signals let it update only the views that read a changed value (zoneless)</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">The trend is from "re-render and diff" toward "know exactly what changed" (signals, compilers). The virtual DOM is still a strong default: simple mental model, huge ecosystem, and renderers beyond the browser.</p>
+
+  <div class="qa-title" id="vd-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the DOM?</summary><div class="ans">
+    <p>The Document Object Model: the browser's in-memory tree representation of the page, built by parsing HTML. Each element, text fragment and comment is a node with a parent, children and siblings. JavaScript reads and changes the page through the DOM API, and the browser renders from it together with the CSSOM. Changes can trigger style recalculation, layout and paint, which is what makes careless DOM updates slow.</p></div></details>
+  <details class="qa"><summary>What is the virtual DOM and how does it work?</summary><div class="ans">
+    <p>A lightweight tree of plain JavaScript objects describing the UI (React elements). When state changes, the affected components render a new tree; React diffs it against the previous tree (reconciliation) and commits only the differences to the real DOM in one batch. It enables a declarative model and renderers beyond the browser; it doesn't make DOM operations themselves faster.</p></div></details>
+  <details class="qa"><summary>What algorithm does React use to diff trees, and what's its complexity?</summary><div class="ans">
+    <p>A heuristic O(n) algorithm instead of the O(n³) general tree-edit-distance algorithms. It compares level by level: an element of a different type replaces the whole subtree; the same DOM type keeps the node and updates changed attributes; the same component type keeps the instance and state and re-renders with new props. Children are matched in order or by <code>key</code>. Moves across different parents aren't detected: that subtree is rebuilt.</p></div></details>
+  <details class="qa"><summary>How does React diff a list of children with keys?</summary><div class="ans">
+    <p>First it walks both lists in order while keys match, updating in place. If either list runs out, it inserts or deletes the rest. Otherwise it puts the remaining old children in a Map by key and, for each new child, reuses the old one with the same key. To decide moves it tracks <code>lastPlacedIndex</code>: if a reused child's old index is lower, it's moved; otherwise it stays. Unused old children are deleted. Moving the last item to the front therefore moves all the others, which Vue 3 avoids with a longest-increasing-subsequence step.</p></div></details>
+  <details class="qa"><summary>Why shouldn't you use the array index as a key?</summary><div class="ans">
+    <p>The key tells React which item is which between renders. With index keys, inserting, removing or sorting items gives a different item the same key, so React reuses the wrong component: local state (input text, focus, an expanded row) stays at the position instead of following the item, and more DOM nodes are updated than necessary. Index keys are fine only for static lists that never reorder and have no state. Use a stable id from the data.</p></div></details>
+  <details class="qa"><summary>What is React Fiber, and why was it introduced?</summary><div class="ans">
+    <p>The reconciler rewritten in React 16. Each component or element is a fiber node linked through <code>child</code>, <code>sibling</code> and <code>return</code> pointers, so the tree is processed in a loop instead of deep recursion. That lets React pause rendering, yield to the browser, prioritize urgent updates (lanes) and resume or discard work. It builds a work-in-progress tree beside the current one and swaps them at commit. This is the base of concurrent features like <code>useTransition</code> and Suspense.</p></div></details>
+  <details class="qa"><summary>What's the difference between the render phase and the commit phase?</summary><div class="ans">
+    <p>Render: React calls your components and diffs the result. It's pure and can be interrupted, restarted or thrown away, which is why components must not have side effects during render. Commit: React applies the changes to the DOM synchronously, runs layout effects, the browser paints, and then passive effects (<code>useEffect</code>) run.</p></div></details>
+  <details class="qa"><summary>Virtual DOM vs Shadow DOM?</summary><div class="ans">
+    <p>Unrelated ideas. The virtual DOM is an in-memory JavaScript description of the UI that a library diffs to update the real DOM efficiently. The Shadow DOM is a browser feature: a real DOM subtree attached to an element with its own scope for markup and CSS, used by Web Components to encapsulate styles.</p></div></details>
+  <details class="qa"><summary>Do Svelte or Solid use a virtual DOM? Is the virtual DOM obsolete?</summary><div class="ans">
+    <p>No: Svelte compiles components into direct DOM updates, and Solid uses fine-grained signals so only the exact text or attribute that depends on a value updates. Angular uses compiled templates and signals; Vue keeps a compiler-optimized virtual DOM and is developing a VDOM-free mode. The virtual DOM isn't obsolete: it's simple to reason about, has the largest ecosystem, and supports native and other renderers, while signal-based approaches avoid the diffing cost.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=react+reconciliation+fiber+explained" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React reconciliation and Fiber explained<small>YouTube search: pick a recent one</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=build+your+own+virtual+dom" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Build your own virtual DOM<small>YouTube search</small></span></a>
+  </div><a class="vmore" href="https://legacy.reactjs.org/docs/reconciliation.html" target="_blank" rel="noopener">React docs: reconciliation →</a></div>
+  <div class="review" data-review="dom-vdom"></div>
+</section>

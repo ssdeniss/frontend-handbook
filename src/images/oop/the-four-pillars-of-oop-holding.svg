@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="The four pillars of OOP holding up an object">
+  <path d="M60 62 L380 12 L700 62 Z" class="d-acc"/>
+  <text x="380" y="52" text-anchor="middle" class="d-tb">Object = state + behavior</text>
+  <g>
+    <rect x="80"  y="74" width="130" height="110" rx="6" class="d-box"/><text x="145" y="118" text-anchor="middle" class="d-tb">Encapsulation</text><text x="145" y="140" text-anchor="middle" class="d-m">hide state,</text><text x="145" y="156" text-anchor="middle" class="d-m">expose behavior</text>
+    <rect x="236" y="74" width="130" height="110" rx="6" class="d-box"/><text x="301" y="118" text-anchor="middle" class="d-tb">Abstraction</text><text x="301" y="140" text-anchor="middle" class="d-m">show what,</text><text x="301" y="156" text-anchor="middle" class="d-m">hide how</text>
+    <rect x="394" y="74" width="130" height="110" rx="6" class="d-box"/><text x="459" y="118" text-anchor="middle" class="d-tb">Inheritance</text><text x="459" y="140" text-anchor="middle" class="d-m">reuse through</text><text x="459" y="156" text-anchor="middle" class="d-m">"is-a"</text>
+    <rect x="550" y="74" width="130" height="110" rx="6" class="d-box"/><text x="615" y="118" text-anchor="middle" class="d-tb">Polymorphism</text><text x="615" y="140" text-anchor="middle" class="d-m">one interface,</text><text x="615" y="156" text-anchor="middle" class="d-m">many forms</text>
+  </g>
+  <rect x="60" y="192" width="640" height="22" rx="4" class="d-box"/><text x="380" y="208" text-anchor="middle" class="d-m">JS: classes are sugar over prototypes · TS adds interfaces and access modifiers</text>
+</svg>

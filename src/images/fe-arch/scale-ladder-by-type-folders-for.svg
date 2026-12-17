@@ -1,0 +1,7 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="Scale ladder: by-type folders for small apps, feature folders for medium apps, FSD or a modular monorepo for large apps, microfrontends for many teams">
+  <rect x="20" y="120" width="160" height="56" rx="8" class="d-box"/><text x="100" y="144" text-anchor="middle" class="d-tb">By type</text><text x="100" y="164" text-anchor="middle" class="d-m">1 dev, small app</text>
+  <rect x="205" y="90" width="160" height="86" rx="8" class="d-amb"/><text x="285" y="126" text-anchor="middle" class="d-tb">Feature folders</text><text x="285" y="148" text-anchor="middle" class="d-m">small team</text>
+  <rect x="390" y="56" width="160" height="120" rx="8" class="d-grn"/><text x="470" y="106" text-anchor="middle" class="d-tb">FSD / modular</text><text x="470" y="126" text-anchor="middle" class="d-tb">monorepo</text><text x="470" y="148" text-anchor="middle" class="d-m">many devs, long life</text>
+  <rect x="575" y="20" width="165" height="156" rx="8" class="d-vio"/><text x="657" y="90" text-anchor="middle" class="d-tb">Microfrontends</text><text x="657" y="112" text-anchor="middle" class="d-m">many teams,</text><text x="657" y="130" text-anchor="middle" class="d-m">separate releases</text>
+  <text x="380" y="196" text-anchor="middle" class="d-m">more structure = more ceremony: move right only when the pain is real</text>
+</svg>

@@ -1,0 +1,15 @@
+<svg viewBox="0 0 760 250" role="img" aria-label="One event loop iteration: take one task, run it to completion, drain all microtasks, optionally render (requestAnimationFrame, style, layout, observers, paint), run idle callbacks if there is time, repeat">
+  <rect x="20" y="30" width="130" height="80" rx="10" class="d-box"/><text x="85" y="58" text-anchor="middle" class="d-tb">1. One task</text><text x="85" y="80" text-anchor="middle" class="d-m">oldest from a</text><text x="85" y="98" text-anchor="middle" class="d-m">chosen queue</text>
+  <rect x="170" y="30" width="130" height="80" rx="10" class="d-acc"/><text x="235" y="58" text-anchor="middle" class="d-tb">2. Run it</text><text x="235" y="80" text-anchor="middle" class="d-m">to completion,</text><text x="235" y="98" text-anchor="middle" class="d-m">never interrupted</text>
+  <rect x="320" y="30" width="130" height="80" rx="10" class="d-grn"/><text x="385" y="58" text-anchor="middle" class="d-tb">3. Microtasks</text><text x="385" y="80" text-anchor="middle" class="d-m">ALL of them, incl.</text><text x="385" y="98" text-anchor="middle" class="d-m">newly queued ones</text>
+  <rect x="470" y="30" width="140" height="80" rx="10" class="d-vio"/><text x="540" y="58" text-anchor="middle" class="d-tb">4. Render?</text><text x="540" y="80" text-anchor="middle" class="d-m">about every 16.7 ms</text><text x="540" y="98" text-anchor="middle" class="d-m">if something changed</text>
+  <rect x="630" y="30" width="110" height="80" rx="10" class="d-amb"/><text x="685" y="58" text-anchor="middle" class="d-tb">5. Idle</text><text x="685" y="80" text-anchor="middle" class="d-m">requestIdle-</text><text x="685" y="98" text-anchor="middle" class="d-m">Callback</text>
+  <line x1="150" y1="70" x2="168" y2="70" class="d-line" marker-end="url(#arr)"/><line x1="300" y1="70" x2="318" y2="70" class="d-line" marker-end="url(#arr)"/>
+  <line x1="450" y1="70" x2="468" y2="70" class="d-line" marker-end="url(#arr)"/><line x1="610" y1="70" x2="628" y2="70" class="d-line" marker-end="url(#arr)"/>
+  <path d="M685 110 V140 H85 V112" class="d-dash" marker-end="url(#arr)"/><text x="385" y="134" text-anchor="middle" class="d-m">repeat</text>
+  <rect x="470" y="160" width="270" height="80" rx="10" class="d-box"/>
+  <text x="605" y="182" text-anchor="middle" class="d-m">render steps: resize/scroll events →</text>
+  <text x="605" y="202" text-anchor="middle" class="d-m">requestAnimationFrame → style → layout →</text>
+  <text x="605" y="222" text-anchor="middle" class="d-m">Resize/IntersectionObserver → paint</text>
+  <line x1="540" y1="110" x2="540" y2="158" class="d-line" marker-end="url(#arr)"/>
+</svg>

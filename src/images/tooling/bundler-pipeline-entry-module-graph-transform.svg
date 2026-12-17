@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="Bundler pipeline: entry, module graph, transform, tree shake, split chunks, minify and hash">
+  <rect x="10" y="50" width="100" height="60" rx="10" class="d-box"/><text x="60" y="78" text-anchor="middle" class="d-tb">Entry</text><text x="60" y="96" text-anchor="middle" class="d-code">main.tsx</text>
+  <rect x="135" y="50" width="110" height="60" rx="10" class="d-acc"/><text x="190" y="78" text-anchor="middle" class="d-tb">Module graph</text><text x="190" y="96" text-anchor="middle" class="d-m">resolve imports</text>
+  <rect x="270" y="50" width="110" height="60" rx="10" class="d-vio"/><text x="325" y="78" text-anchor="middle" class="d-tb">Transform</text><text x="325" y="96" text-anchor="middle" class="d-m">TS, JSX, CSS</text>
+  <rect x="405" y="50" width="110" height="60" rx="10" class="d-grn"/><text x="460" y="78" text-anchor="middle" class="d-tb">Tree shake</text><text x="460" y="96" text-anchor="middle" class="d-m">drop unused</text>
+  <rect x="540" y="50" width="100" height="60" rx="10" class="d-amb"/><text x="590" y="78" text-anchor="middle" class="d-tb">Chunks</text><text x="590" y="96" text-anchor="middle" class="d-m">import() splits</text>
+  <rect x="660" y="50" width="90" height="60" rx="10" class="d-box"/><text x="705" y="78" text-anchor="middle" class="d-tb">Output</text><text x="705" y="96" text-anchor="middle" class="d-code">a.3f9a.js</text>
+  <line x1="110" y1="80" x2="133" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="245" y1="80" x2="268" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="380" y1="80" x2="403" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="515" y1="80" x2="538" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="640" y1="80" x2="658" y2="80" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="145" text-anchor="middle" class="d-m">+ minification, source maps, env variables, asset hashing for long-term caching</text>
+</svg>

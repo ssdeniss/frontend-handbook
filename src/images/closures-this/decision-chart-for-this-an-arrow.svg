@@ -1,0 +1,19 @@
+<svg viewBox="0 0 760 300" role="img" aria-label="Decision chart for this: an arrow function takes this from where it was defined; otherwise called with new means the new object; called with call, apply or bind means the given object; called as obj.method means obj; otherwise undefined in strict mode or globalThis in sloppy mode">
+  <rect x="20" y="14" width="250" height="40" rx="8" class="d-vio"/><text x="145" y="39" text-anchor="middle" class="d-t">Arrow function?</text>
+  <rect x="20" y="70" width="250" height="40" rx="8" class="d-box"/><text x="145" y="95" text-anchor="middle" class="d-t">Called with new?</text>
+  <rect x="20" y="126" width="250" height="40" rx="8" class="d-box"/><text x="145" y="151" text-anchor="middle" class="d-t">call / apply / bind?</text>
+  <rect x="20" y="182" width="250" height="40" rx="8" class="d-box"/><text x="145" y="207" text-anchor="middle" class="d-t">Called as obj.method()?</text>
+  <rect x="20" y="238" width="250" height="40" rx="8" class="d-red"/><text x="145" y="263" text-anchor="middle" class="d-t">Plain call fn()</text>
+  <line x1="270" y1="34" x2="388" y2="34" class="d-line" marker-end="url(#arr)"/><text x="330" y="28" text-anchor="middle" class="d-m">yes</text>
+  <line x1="270" y1="90" x2="388" y2="90" class="d-line" marker-end="url(#arr)"/><text x="330" y="84" text-anchor="middle" class="d-m">yes</text>
+  <line x1="270" y1="146" x2="388" y2="146" class="d-line" marker-end="url(#arr)"/><text x="330" y="140" text-anchor="middle" class="d-m">yes</text>
+  <line x1="270" y1="202" x2="388" y2="202" class="d-line" marker-end="url(#arr)"/><text x="330" y="196" text-anchor="middle" class="d-m">yes</text>
+  <line x1="270" y1="258" x2="388" y2="258" class="d-line" marker-end="url(#arr)"/>
+  <line x1="145" y1="54" x2="145" y2="68" class="d-line" marker-end="url(#arr)"/><line x1="145" y1="110" x2="145" y2="124" class="d-line" marker-end="url(#arr)"/>
+  <line x1="145" y1="166" x2="145" y2="180" class="d-line" marker-end="url(#arr)"/><line x1="145" y1="222" x2="145" y2="236" class="d-line" marker-end="url(#arr)"/>
+  <rect x="390" y="14" width="350" height="40" rx="8" class="d-grn"/><text x="565" y="39" text-anchor="middle" class="d-t">this of the place it was written</text>
+  <rect x="390" y="70" width="350" height="40" rx="8" class="d-grn"/><text x="565" y="95" text-anchor="middle" class="d-t">the newly created object</text>
+  <rect x="390" y="126" width="350" height="40" rx="8" class="d-grn"/><text x="565" y="151" text-anchor="middle" class="d-t">the object you passed</text>
+  <rect x="390" y="182" width="350" height="40" rx="8" class="d-grn"/><text x="565" y="207" text-anchor="middle" class="d-t">the object before the dot</text>
+  <rect x="390" y="238" width="350" height="40" rx="8" class="d-amb"/><text x="565" y="263" text-anchor="middle" class="d-t">undefined (strict) / globalThis (sloppy)</text>
+</svg>

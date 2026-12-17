@@ -1,0 +1,335 @@
+<section class="topic" id="cloud" data-title="Cloud: AWS, Azure & co" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Cloud for frontend: AWS, Azure, Google Cloud, Vercel</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Senior signal</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="cl-map">The service map: the same need on AWS, Azure, Google Cloud, Vercel</label>
+    <label class="check"><input type="checkbox" id="cl-models">Hosting models: static CDN, server rendering, edge</label>
+    <label class="check"><input type="checkbox" id="cl-spa">Deploy a SPA: S3 + CloudFront and Azure Static Web Apps</label>
+    <label class="check"><input type="checkbox" id="cl-ssr">Deploy Next.js / SSR: Vercel, Amplify, containers</label>
+    <label class="check"><input type="checkbox" id="cl-cicd">CI/CD with OIDC, environments, runtime config</label>
+    <label class="check"><input type="checkbox" id="cl-uploads">Direct uploads: presigned URLs and SAS tokens</label>
+    <label class="check"><input type="checkbox" id="cl-auth">Cloud login: Cognito, Entra ID with MSAL</label>
+    <label class="check"><input type="checkbox" id="cl-ops">Monitoring, cost and common gotchas</label>
+  </div>
+
+  <nav class="subnav" aria-label="Cloud sections">
+    <a href="#cl-s-map">Service map</a><a href="#cl-s-models">Hosting models</a><a href="#cl-s-aws">SPA on AWS</a><a href="#cl-s-azure">SPA on Azure</a><a href="#cl-s-ssr">Next.js &amp; SSR</a><a href="#cl-s-cicd">CI/CD &amp; config</a><a href="#cl-s-uploads">Uploads</a><a href="#cl-s-auth">Auth</a><a href="#cl-s-ops">Monitoring &amp; cost</a><a href="#cl-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Static app: files in storage, a CDN in front, HTTPS, every unknown path returns <code>index.html</code>.</li>
+    <li>AWS: S3 + CloudFront. Azure: Static Web Apps. The certificate for CloudFront must be in us-east-1.</li>
+    <li>Hashed files: cached for a year. <code>index.html</code>: no-cache, and only it is invalidated.</li>
+    <li>Build once and load the configuration at startup. Everything the browser gets is public.</li>
+    <li>CI logs in with OIDC and gets short-lived rights instead of stored keys.</li>
+    <li>Uploads go straight to storage with a short-lived signed URL.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>AWS App Runner is closed to new customers; AWS points to ECS Express Mode. Azure AD B2C is not sold to new customers. Next.js on Azure Static Web Apps is still a preview. <a href="https://docs.aws.amazon.com/apprunner/latest/dg/apprunner-availability-change.html" target="_blank" rel="noopener">AWS</a> <a href="https://learn.microsoft.com/en-us/azure/static-web-apps/deploy-nextjs-hybrid" target="_blank" rel="noopener">Microsoft</a></p></div>
+
+  <div class="key"><b>What a senior frontend engineer is expected to know:</b> not how to run a whole cloud, but how <em>your</em> app reaches users. The build output goes to storage, a CDN serves it over HTTPS on your domain, server code runs somewhere, secrets stay out of the bundle, and every deploy is automated, cached correctly and monitored. Connect it to the way your own project is deployed.</div>
+
+  <!-- ===== MAP ===== -->
+  <h3 class="principle" id="cl-s-map"><span class="badge b-s">1</span>The service map: same need, different names</h3>
+  <p>The clouds offer the same building blocks under different names. Learn the need first, then the name on each platform.</p>
+  <table>
+    <thead><tr><th>Need</th><th>AWS</th><th>Azure</th><th>Google Cloud</th><th>Frontend platforms</th></tr></thead>
+    <tbody>
+      <tr><td>Static files</td><td>S3</td><td>Blob Storage</td><td>Cloud Storage</td><td>built in</td></tr>
+      <tr><td>CDN</td><td>CloudFront</td><td>Front Door (Azure CDN classic is being retired)</td><td>Cloud CDN</td><td>built in</td></tr>
+      <tr><td>Managed frontend hosting (git push → deploy, PR previews)</td><td>Amplify Hosting</td><td>Static Web Apps</td><td>Firebase Hosting / App Hosting</td><td>Vercel, Netlify, Cloudflare Pages</td></tr>
+      <tr><td>Code at the edge</td><td>CloudFront Functions, Lambda@Edge</td><td>Front Door rules engine</td><td>—</td><td>Vercel/Netlify edge functions, Cloudflare Workers</td></tr>
+      <tr><td>Serverless functions (BFF, API)</td><td>Lambda + API Gateway or function URLs</td><td>Azure Functions</td><td>Cloud Run functions</td><td>Vercel/Netlify Functions, Workers</td></tr>
+      <tr><td>Containers (a Node SSR server, Docker)</td><td>ECS on Fargate</td><td>App Service, Container Apps</td><td>Cloud Run</td><td>—</td></tr>
+      <tr><td>User login</td><td>Cognito</td><td>Entra ID (employees), Entra External ID (customers)</td><td>Firebase Auth, Identity Platform</td><td>Auth0, Clerk</td></tr>
+      <tr><td>Secrets and config</td><td>Secrets Manager, Parameter Store</td><td>Key Vault, App Configuration</td><td>Secret Manager</td><td>environment variables per environment</td></tr>
+      <tr><td>DNS and TLS certificates</td><td>Route 53, Certificate Manager (ACM)</td><td>Azure DNS, managed certificates</td><td>Cloud DNS, managed certificates</td><td>automatic</td></tr>
+      <tr><td>Monitoring</td><td>CloudWatch (+ RUM)</td><td>Azure Monitor, Application Insights</td><td>Cloud Logging and Monitoring</td><td>Vercel Analytics; Sentry anywhere</td></tr>
+      <tr><td>Infrastructure as code</td><td>CloudFormation, CDK, Terraform</td><td>Bicep, Terraform</td><td>Terraform</td><td>config files</td></tr>
+      <tr><td>CI/CD</td><td>CodePipeline (often GitHub Actions or GitLab CI)</td><td>Azure DevOps Pipelines, GitHub Actions</td><td>Cloud Build</td><td>built-in git integration</td></tr>
+      <tr><td>AI models</td><td>Bedrock</td><td>Azure OpenAI in Microsoft Foundry</td><td>Gemini platform (formerly Vertex AI)</td><td>AI SDK, Workers AI</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Azure note: Azure AD B2C has not been sold to new customers since May 2025; new customer-facing login projects use Entra External ID. Azure CDN Standard from Microsoft (classic) retires in September 2027; new projects use Azure Front Door. Cloud products change often: check the current docs before quoting names in an interview.</p>
+
+  <!-- ===== MODELS ===== -->
+  <h3 class="principle" id="cl-s-models"><span class="badge b-o">2</span>Three ways to host a frontend</h3>
+  <figure class="diagram">
+    <!-- image: cloud/three-hosting-models-static-files-on.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Model</th><th>AWS</th><th>Azure</th><th>Choose when</th></tr></thead>
+    <tbody>
+      <tr><td>Static SPA / SSG</td><td>S3 + CloudFront, or Amplify Hosting</td><td>Static Web Apps, or Blob Storage + Front Door</td><td>dashboards and tools behind login, docs, marketing pages built ahead</td></tr>
+      <tr><td>Server rendering in functions</td><td>Amplify Hosting, OpenNext (e.g. via SST) on Lambda</td><td>Static Web Apps hybrid Next.js (preview)</td><td>Next.js with SSR, spiky traffic, no servers to manage</td></tr>
+      <tr><td>Server rendering in containers</td><td>ECS on Fargate</td><td>App Service, Container Apps</td><td>steady traffic, long requests, WebSockets, full control of the Node runtime</td></tr>
+      <tr><td>Edge logic</td><td>CloudFront Functions (tiny, fast), Lambda@Edge (more capable)</td><td>Front Door rules</td><td>redirects, headers, geo routing, auth checks before the origin</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== AWS ===== -->
+  <h3 class="principle" id="cl-s-aws"><span class="badge b-l">3</span>A SPA on AWS: S3 + CloudFront</h3>
+  <figure class="diagram">
+    <!-- image: cloud/aws-spa-setup-route-53-dns.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Detail</th><th>Why it matters</th></tr></thead>
+    <tbody>
+      <tr><td>Keep the bucket <strong>private</strong> and let CloudFront read it with Origin Access Control (OAC)</td><td>users can't bypass the CDN; the old public "S3 website endpoint" has no HTTPS</td></tr>
+      <tr><td>Client-side routing: return <code>index.html</code> for unknown paths</td><td>a refresh on <code>/orders/42</code> would otherwise be a 403/404 from S3. Use a CloudFront Function that rewrites paths without a file extension, or custom error responses</td></tr>
+      <tr><td>Hashed assets: <code>Cache-Control: public, max-age=31536000, immutable</code>; <code>index.html</code>: <code>no-cache</code></td><td>users get new deploys immediately, while JS and CSS stay cached for a year</td></tr>
+      <tr><td>Invalidate only <code>/index.html</code> after a deploy</td><td>hashed files never need invalidation; wide invalidations cost money and time</td></tr>
+      <tr><td>The ACM certificate for CloudFront must be in <code>us-east-1</code></td><td>a classic first-deploy surprise</td></tr>
+      <tr><td>Route <code>/api/*</code> through the same CloudFront distribution</td><td>same origin: no CORS, cookies work, one place for security headers</td></tr>
+      <tr><td>Security headers (CSP, HSTS) with a response headers policy</td><td>see <a href="#security">Security</a></td></tr>
+    </tbody>
+  </table>
+<pre><code>// CloudFront Function (viewer request): serve index.html for SPA routes
+function handler(event) {
+  var request = event.request;
+  // /orders/42 → /index.html ; /assets/app.3f9a.js stays as is
+  if (!request.uri.includes('.')) request.uri = '/index.html';
+  return request;
+}</code></pre>
+
+  <!-- ===== AZURE ===== -->
+  <h3 class="principle" id="cl-s-azure"><span class="badge b-i">4</span>A SPA on Azure: Static Web Apps</h3>
+  <p>Azure Static Web Apps bundles what you assemble by hand on AWS: global hosting, free TLS, custom domains, a preview environment per pull request, optional managed Azure Functions for <code>/api</code>, and built-in login providers. For full control, the alternative is Blob Storage (static website) behind Azure Front Door.</p>
+<pre><code>// staticwebapp.config.json (in the build output)
+{
+  "navigationFallback": {
+    "rewrite": "/index.html",
+    "exclude": ["/assets/*", "/*.{css,js,png,svg,ico,json}"]
+  },
+  "routes": [
+    { "route": "/admin/*", "allowedRoles": ["admin"] },
+    { "route": "/assets/*", "headers": { "Cache-Control": "public, max-age=31536000, immutable" } }
+  ],
+  "globalHeaders": {
+    "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+    "X-Content-Type-Options": "nosniff"
+  },
+  "responseOverrides": { "401": { "redirect": "/.auth/login/aad", "statusCode": 302 } }
+}</code></pre>
+<pre><code># .github/workflows/deploy.yml: Static Web Apps (creates a preview URL for every PR)
+- uses: Azure/static-web-apps-deploy@v1
+  with:
+    azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+    action: upload
+    app_location: /            # source folder
+    output_location: dist      # build output (Vite)
+    api_location: api          # optional Azure Functions</code></pre>
+  <p class="hint">Route rules like <code>allowedRoles</code> are a convenience for the built-in auth, not a replacement for authorization in your API. On GitLab, deploy with the SWA CLI (<code>swa deploy</code>) and the deployment token.</p>
+
+  <!-- ===== SSR ===== -->
+  <h3 class="principle" id="cl-s-ssr"><span class="badge b-d">5</span>Next.js and other server-rendered apps</h3>
+  <table>
+    <thead><tr><th>Option</th><th>Effort</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Vercel</strong></td><td>lowest</td><td>made by the Next.js team; every feature works first; previews per PR; cost grows with traffic and functions</td></tr>
+      <tr><td><strong>Netlify, Cloudflare</strong></td><td>low</td><td>adapters for Next.js and other frameworks; check which Next features the adapter supports</td></tr>
+      <tr><td><strong>AWS Amplify Hosting</strong></td><td>low</td><td>managed SSR on AWS; check the supported Next.js versions</td></tr>
+      <tr><td><strong>OpenNext / SST on AWS</strong></td><td>medium</td><td>open-source adapter that runs Next.js on Lambda + CloudFront in your account</td></tr>
+      <tr><td><strong>Azure Static Web Apps (hybrid Next.js)</strong></td><td>low</td><td>still in preview, with size and API limits; fine for small apps, check the limits</td></tr>
+      <tr><td><strong>A container</strong> (<code>output: 'standalone'</code>) on App Service, Container Apps, Cloud Run, ECS</td><td>medium</td><td>works anywhere Docker runs; you own scaling, caching (ISR cache) and the CDN in front</td></tr>
+    </tbody>
+  </table>
+<pre><code># Dockerfile for Next.js (next.config: output: 'standalone')
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
+COPY --from=build /app/public ./public
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]</code></pre>
+<pre><code># nginx.conf for a Vite/React SPA in a container (your Docker + Nginx setup)
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+
+  location /assets/ {                       # hashed files: cache for a year
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
+  }
+  location / {                              # SPA routes fall back to index.html
+    add_header Cache-Control "no-cache";
+    try_files $uri $uri/ /index.html;
+  }
+  location /api/ { proxy_pass http://api:8080/; }   # same origin: no CORS
+}</code></pre>
+
+  <!-- ===== CI/CD ===== -->
+  <h3 class="principle" id="cl-s-cicd"><span class="badge b-s">6</span>CI/CD, environments and configuration</h3>
+  <p>Deploy from CI with <strong>OIDC federation</strong>: the pipeline gets short-lived cloud credentials for one run, so there are no long-lived access keys stored as secrets (keys like that are exactly what supply-chain malware steals; see <a href="#ai-era-security">Security in the AI era</a>).</p>
+<pre><code># GitHub Actions → S3 + CloudFront with OIDC (no AWS keys stored anywhere)
+permissions:
+  id-token: write      # allow the job to request an OIDC token
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci &amp;&amp; npm run build
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/frontend-deploy   # trusts only this repo + branch
+          aws-region: eu-central-1
+      # 1) hashed assets: long cache; no --delete, open tabs still need the old chunks  2) index.html: no-cache  3) invalidate only index.html
+      - run: aws s3 sync dist s3://my-app-bucket --exclude index.html --cache-control "public,max-age=31536000,immutable"
+      - run: aws s3 cp dist/index.html s3://my-app-bucket/index.html --cache-control "no-cache"
+      - run: aws cloudfront create-invalidation --distribution-id ${{ vars.CF_DISTRIBUTION_ID }} --paths /index.html</code></pre>
+  <p class="hint">GitLab CI supports the same OIDC idea (<code>id_tokens</code> in the job, trusted by an AWS IAM role or an Azure federated credential). On Azure, <code>azure/login</code> with a federated credential replaces stored service-principal secrets.</p>
+
+  <h3>Build once, deploy many: runtime configuration</h3>
+  <div class="compare">
+    <div><span class="label bad">A different build per environment</span>
+<pre><code>// VITE_API_URL is baked into the bundle at build time
+const api = import.meta.env.VITE_API_URL;
+// staging and production need separate builds,
+// so what you tested isn't exactly what you ship</code></pre></div>
+    <div><span class="label good">One artifact, config loaded at startup</span>
+<pre><code>// public/config.json is written per environment at deploy time
+// { "apiUrl": "https://api.example.com", "sentryDsn": "…" }
+const config = await fetch('/config.json', { cache: 'no-store' }).then(r =&gt; r.json());
+createRoot(root).render(&lt;App config={config} /&gt;);</code></pre></div>
+  </div>
+  <p class="hint">Anything in the bundle or in <code>config.json</code> is public, including <code>VITE_</code> and <code>NEXT_PUBLIC_</code> variables. Real secrets (database passwords, AI API keys) live in Secrets Manager or Key Vault and are read by server code only.</p>
+  <table>
+    <thead><tr><th>Environment</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><td>Preview (per pull request)</td><td>review the real UI before merging; Static Web Apps, Amplify, Vercel and Netlify create them automatically</td></tr>
+      <tr><td>Staging</td><td>production-like data and config; E2E smoke tests run here</td></tr>
+      <tr><td>Production</td><td>the same artifact promoted from staging; canary or blue-green where possible (see <a href="#prod-eng">Production engineering</a>)</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== UPLOADS ===== -->
+  <h3 class="principle" id="cl-s-uploads"><span class="badge b-o">7</span>File uploads straight to storage</h3>
+  <p>Sending large files through your API server wastes its memory and bandwidth. Instead the server issues a <strong>short-lived signed URL</strong> and the browser uploads directly to storage.</p>
+  <figure class="diagram">
+    <!-- image: cloud/signed-upload-the-browser-asks-the.svg -->
+  </figure>
+<pre><code>// Server (Node, AWS SDK v3): check permissions, then sign a 5-minute upload URL
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
+const s3 = new S3Client({});
+app.post('/api/uploads', requireUser, async (req, res) =&gt; {
+  const { fileName, contentType, size } = req.body;
+  if (size &gt; 20_000_000 || !['image/png', 'image/jpeg', 'application/pdf'].includes(contentType)) return res.sendStatus(400);
+  const key = `users/${req.user.id}/${crypto.randomUUID()}-${fileName}`;   // never trust the client's path
+  const url = await getSignedUrl(s3, new PutObjectCommand({ Bucket: 'uploads', Key: key, ContentType: contentType }), { expiresIn: 300 });
+  res.json({ url, key });
+});
+
+// Browser: upload straight to S3
+const { url, key } = await api.post('/uploads', { fileName: file.name, contentType: file.type, size: file.size });
+await fetch(url, { method: 'PUT', body: file, headers: { 'Content-Type': file.type } });
+await api.post(`/uploads/${encodeURIComponent(key)}/complete`);</code></pre>
+  <p class="hint">On Azure the same pattern uses a <strong>SAS token</strong> (ideally a user delegation SAS) and the browser adds the header <code>x-ms-blob-type: BlockBlob</code>. Either way: configure CORS on the bucket or container for your origin, keep the URL lifetime short, validate type and size on the server, and scan files before other users can download them. For progress bars use <code>XMLHttpRequest</code> upload events (fetch has no upload progress), and multipart uploads for very large files.</p>
+
+  <!-- ===== AUTH ===== -->
+  <h3 class="principle" id="cl-s-auth"><span class="badge b-l">8</span>Logging in with cloud identity services</h3>
+  <table>
+    <thead><tr><th>Service</th><th>Typical use</th><th>Frontend library</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Amazon Cognito</strong></td><td>customer sign-up and login on AWS, social logins, MFA</td><td>Amplify Auth (<code>aws-amplify</code>), or any OIDC client</td></tr>
+      <tr><td><strong>Microsoft Entra ID</strong> (formerly Azure AD)</td><td>employees and enterprise SSO: "sign in with your work account"</td><td>MSAL (<code>@azure/msal-browser</code>, <code>@azure/msal-react</code>)</td></tr>
+      <tr><td><strong>Entra External ID</strong></td><td>customer-facing apps on Azure (replaces B2C for new projects)</td><td>MSAL</td></tr>
+      <tr><td><strong>Firebase Auth / Identity Platform</strong></td><td>Google Cloud and Firebase apps</td><td>Firebase SDK</td></tr>
+    </tbody>
+  </table>
+<pre><code>// MSAL React: log in with Entra ID and call an API with an access token
+import { PublicClientApplication } from '@azure/msal-browser';
+import { MsalProvider, useMsal } from '@azure/msal-react';
+
+const msal = new PublicClientApplication({
+  auth: {
+    clientId: 'YOUR-APP-CLIENT-ID',
+    authority: 'https://login.microsoftonline.com/YOUR-TENANT-ID',
+    redirectUri: window.location.origin,
+  },
+  cache: { cacheLocation: 'sessionStorage' },   // authorization code flow with PKCE under the hood
+});
+await msal.initialize();
+// &lt;MsalProvider instance={msal}&gt;&lt;App /&gt;&lt;/MsalProvider&gt;
+
+function useApiToken() {
+  const { instance, accounts } = useMsal();
+  return async () =&gt; {
+    const request = { scopes: ['api://YOUR-API-ID/orders.read'], account: accounts[0] };
+    try { return (await instance.acquireTokenSilent(request)).accessToken; }
+    catch { await instance.acquireTokenRedirect(request); }   // consent or expired session
+  };
+}</code></pre>
+  <p class="hint">These libraries keep tokens in browser storage, so XSS protection matters (see <a href="#auth">Auth &amp; permissions</a>). For the highest security, a backend-for-frontend does the OIDC flow server-side and gives the browser only an HttpOnly cookie. Either way the API validates every token and checks permissions itself.</p>
+
+  <!-- ===== OPS ===== -->
+  <h3 class="principle" id="cl-s-ops"><span class="badge b-d">9</span>Monitoring, cost and gotchas</h3>
+  <div class="smells">
+    <div><b>Monitoring the frontend</b>
+      <ul>
+        <li>Errors and performance from real users: Sentry, Azure Application Insights JS SDK, or CloudWatch RUM</li>
+        <li>Upload source maps to the error tool in CI, but don't serve them publicly</li>
+        <li>Tag events with the release version to see which deploy broke what</li>
+        <li>CDN metrics: cache hit ratio, 4xx/5xx rates, latency by region</li>
+        <li>Alerts on change (error-rate spikes after a release), not on every error</li>
+      </ul></div>
+    <div><b>Cost and gotchas</b>
+      <ul>
+        <li>Data transfer out (egress) often costs more than storage: a good cache hit ratio saves money</li>
+        <li>Serverless functions have cold starts; keep SSR functions small or keep them warm</li>
+        <li>Pick a region near your users and inside the required jurisdiction (GDPR for EU users)</li>
+        <li>Tag resources per environment and set budget alerts: a forgotten preview cluster adds up</li>
+        <li>Vercel and Netlify are cheap to start; at high traffic, compare with running it in your own AWS or Azure account</li>
+      </ul></div>
+  </div>
+  <table>
+    <thead><tr><th>Platform</th><th>Strengths</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><strong>AWS</strong></td><td>the largest service catalog, fine-grained control, mature CDN and serverless</td><td>many moving parts; IAM and networking take time to learn</td></tr>
+      <tr><td><strong>Azure</strong></td><td>best fit for Microsoft-centric companies: Entra ID, Microsoft 365, .NET, enterprise agreements</td><td>some frontend services lag behind (hybrid Next.js still in preview); renamed products cause confusion</td></tr>
+      <tr><td><strong>Google Cloud</strong></td><td>Cloud Run is a very simple way to run containers; Firebase for quick full-stack apps</td><td>smaller enterprise footprint in some regions</td></tr>
+      <tr><td><strong>Vercel / Netlify / Cloudflare</strong></td><td>the best developer experience: previews, edge, zero config</td><td>less control, pricing at scale, data residency questions; often fronting an API that lives in AWS or Azure</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title" id="cl-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How would you deploy a React SPA on AWS?</summary><div class="ans">
+    <p>Build in CI, upload to a <strong>private S3 bucket</strong>, and serve it through <strong>CloudFront</strong> with Origin Access Control, an ACM certificate (in us-east-1) and a Route 53 domain. Hashed assets get a one-year immutable cache; <code>index.html</code> gets <code>no-cache</code>, and only it is invalidated on deploy. A CloudFront Function rewrites extension-less paths to <code>index.html</code> for client-side routing, a response headers policy adds CSP and HSTS, and <code>/api/*</code> is routed through the same distribution to avoid CORS. CI authenticates with OIDC instead of stored keys. For less setup, Amplify Hosting does most of this for you.</p></div></details>
+  <details class="qa"><summary>And on Azure?</summary><div class="ans">
+    <p>Azure Static Web Apps: connect the repo or deploy from CI with the deployment token; it gives hosting on a global network, TLS, custom domains, preview environments for pull requests, <code>navigationFallback</code> for SPA routes and headers in <code>staticwebapp.config.json</code>, optional Azure Functions for <code>/api</code>, and built-in auth. For more control: Blob Storage static website behind Azure Front Door. Login for employees through Entra ID with MSAL.</p></div></details>
+  <details class="qa"><summary>Refreshing /orders/42 on my deployed SPA gives a 404. Why, and how do you fix it?</summary><div class="ans">
+    <p>The server looks for a file at <code>/orders/42</code>, which doesn't exist: the route only exists in the client router. Every unknown path that isn't a file must return <code>index.html</code> (with status 200): <code>try_files $uri /index.html</code> in Nginx, a CloudFront Function or custom error response on AWS, <code>navigationFallback</code> in Static Web Apps, rewrites on Vercel or Netlify. Keep real 404s for missing assets so broken chunk URLs still fail clearly.</p></div></details>
+  <details class="qa"><summary>How do you handle environment-specific configuration in a frontend?</summary><div class="ans">
+    <p>Build-time variables (<code>VITE_</code>, <code>NEXT_PUBLIC_</code>) are simple but mean one build per environment. For "build once, deploy many", load a small <code>config.json</code> (or inject <code>window.__ENV__</code> from the server) at startup and write it per environment at deploy time. Either way, everything the browser receives is public: secrets stay in Secrets Manager or Key Vault and are used only by server code or the BFF.</p></div></details>
+  <details class="qa"><summary>How do you upload large files from the browser to the cloud?</summary><div class="ans">
+    <p>The API checks permissions, file type and size, picks the storage key itself, and returns a short-lived presigned URL (S3) or SAS URL (Azure Blob). The browser PUTs the file directly to storage, then tells the API it's done so it can record and scan it. That keeps large uploads off your servers. Add CORS on the bucket, multipart or block uploads for very large files, progress via <code>XMLHttpRequest</code>, and retry for failed parts.</p></div></details>
+  <details class="qa"><summary>Vercel or your own AWS/Azure account for a Next.js app?</summary><div class="ans">
+    <p>Vercel gives the best Next.js support and developer experience (previews, edge, ISR) with almost no setup, which is ideal early on. Your own cloud account gives more control, data residency, integration with existing networks and identity, and often lower cost at high traffic, at the price of more setup (Amplify, OpenNext, or containers on ECS, App Service or Cloud Run). Many companies keep the frontend on Vercel and the APIs and data in AWS or Azure. Decide by traffic, compliance, team skills and existing contracts.</p></div></details>
+  <details class="qa"><summary>Edge functions vs serverless functions: what's the difference?</summary><div class="ans">
+    <p>Serverless functions (Lambda, Azure Functions) run in a region with a full Node runtime, can take seconds and talk to databases, but can have cold starts. Edge functions (CloudFront Functions, Lambda@Edge, Cloudflare Workers, Vercel middleware) run in CDN locations close to users with very low latency, but with limited runtimes, short time limits and usually no direct database access. Use the edge for redirects, rewrites, headers, A/B buckets and quick auth checks; use regional functions or containers for real business logic.</p></div></details>
+  <details class="qa"><summary>How should CI deploy to the cloud without leaking credentials?</summary><div class="ans">
+    <p>OIDC federation: the CI provider (GitHub Actions, GitLab CI) issues a signed token for the job, and the cloud role trusts only that repository, branch or environment. The job gets short-lived credentials with least privilege (write to one bucket, invalidate one distribution). No long-lived access keys sit in CI secrets where a compromised dependency could read them. Protect the production environment with required reviewers.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=deploy+react+app+s3+cloudfront+github+actions" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React on S3 + CloudFront with GitHub Actions<small>YouTube search: pick a recent one</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=azure+static+web+apps+react+tutorial" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Azure Static Web Apps with React<small>YouTube search</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=aws+vs+azure+vs+gcp+services+compared" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>AWS vs Azure vs Google Cloud services compared<small>YouTube search</small></span></a>
+  </div><a class="vmore" href="https://learn.microsoft.com/azure/static-web-apps/" target="_blank" rel="noopener">Azure Static Web Apps docs →</a></div>
+  <div class="review" data-review="cloud"></div>
+</section>

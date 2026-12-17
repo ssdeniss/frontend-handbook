@@ -1,0 +1,14 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="Primitives are stored as values and copied on assignment; objects live on the heap and variables hold references to them">
+  <rect x="20" y="20" width="330" height="160" rx="10" class="d-grn"/>
+  <text x="185" y="46" text-anchor="middle" class="d-tb">Primitives: copied</text>
+  <text x="40" y="82" class="d-code">let a = 'tea';</text>
+  <text x="40" y="106" class="d-code">let b = a;  b += '!';</text>
+  <text x="40" y="140" class="d-m">a is still 'tea': b got its own value</text>
+  <text x="40" y="162" class="d-m">and strings can't be changed in place</text>
+  <rect x="410" y="20" width="330" height="160" rx="10" class="d-amb"/>
+  <text x="575" y="46" text-anchor="middle" class="d-tb">Objects: shared reference</text>
+  <text x="430" y="82" class="d-code">const a = { n: 1 };</text>
+  <text x="430" y="106" class="d-code">const b = a;  b.n = 2;</text>
+  <text x="430" y="140" class="d-m">a.n is 2 too: one object on the heap,</text>
+  <text x="430" y="162" class="d-m">two variables pointing at it</text>
+</svg>

@@ -1,0 +1,162 @@
+<section class="topic" id="data-structures" data-title="Data structures" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Data structures and complexity</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ds-bigo">Big-O: reading and comparing complexity</label>
+    <label class="check"><input type="checkbox" id="ds-builtin">Array, Object, Map, Set, WeakMap: costs and when to use</label>
+    <label class="check"><input type="checkbox" id="ds-stackqueue">Stack, queue, linked list</label>
+    <label class="check"><input type="checkbox" id="ds-tree">Trees and graphs: DOM, BFS, DFS</label>
+    <label class="check"><input type="checkbox" id="ds-practice">Frontend tasks: LRU cache, flatten, group, debounce queue</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Map and Set find an item at once, O(1) on average; an array has to look through all of it, O(n).</li>
+    <li><code>find</code> inside <code>map</code> is O(n²): build a Map first.</li>
+    <li>Use an object for known fields and JSON, a Map for keys that appear at runtime.</li>
+    <li>Stack: last in, first out (undo). Queue: first in, first out (tasks).</li>
+    <li>Comparison sorting is O(n log n) at best, and JavaScript's sort is stable.</li>
+    <li>Trees are everywhere in the frontend: DOM, comments, menus. Store them flat by id so one update touches one node.</li>
+  </ul>
+  </div>
+  <div class="key"><b>Frontend interviews rarely ask for red-black trees.</b> They ask you to pick the right structure (Map vs object, Set for lookups), reason about O(n) vs O(n²) in a render loop, and work with trees: the DOM, nested comments, menus, file explorers, workflow graphs.</div>
+
+  <h3>Big-O in one picture</h3>
+  <figure class="diagram">
+    <!-- image: data-structures/growth-of-o-1-o-log.svg -->
+    <figcaption>O(n²) hides in frontend code as "a .find() or .includes() inside a .map()". With 10,000 items that's 100 million steps.</figcaption>
+  </figure>
+  <div class="compare">
+    <div><span class="label bad">O(n × m): nested lookup</span>
+<pre><code>const rows = orders.map(o =&gt; ({
+  ...o,
+  customer: customers.find(c =&gt; c.id === o.customerId),
+}));</code></pre></div>
+    <div><span class="label good">O(n + m): index once with a Map</span>
+<pre><code>const byId = new Map(customers.map(c =&gt; [c.id, c]));
+const rows = orders.map(o =&gt; ({
+  ...o,
+  customer: byId.get(o.customerId),
+}));</code></pre></div>
+  </div>
+
+  <h3>Built-in structures and their costs</h3>
+  <table>
+    <thead><tr><th>Structure</th><th>Access / lookup</th><th>Insert / delete</th><th>Use when</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Array</strong></td><td>by index O(1); search O(n)</td><td><code>push/pop</code> O(1); <code>shift/unshift/splice</code> O(n)</td><td>ordered lists</td></tr>
+      <tr><td><strong>Object</strong></td><td>by key ~O(1)</td><td>~O(1)</td><td>fixed-shape records, JSON</td></tr>
+      <tr><td><strong>Map</strong></td><td><code>get/has</code> ~O(1)</td><td><code>set/delete</code> ~O(1)</td><td>dynamic keys, any key type, frequent add/remove, keeps insertion order, has <code>.size</code></td></tr>
+      <tr><td><strong>Set</strong></td><td><code>has</code> ~O(1)</td><td>~O(1)</td><td>uniqueness, fast "is selected?" checks</td></tr>
+      <tr><td><strong>WeakMap / WeakSet</strong></td><td>~O(1)</td><td>~O(1)</td><td>metadata attached to objects without preventing garbage collection</td></tr>
+      <tr><td><strong>Typed arrays</strong></td><td>O(1)</td><td>fixed size</td><td>binary data: images, audio, WebSocket frames, canvas</td></tr>
+    </tbody>
+  </table>
+<pre><code>const unique = [...new Set(tags)];                      // dedupe
+const selected = new Set&lt;string&gt;();                     // O(1) "is this row selected?"
+const grouped = Object.groupBy(orders, o =&gt; o.status);  // ES2024: { paid: [...], pending: [...] }
+const common = new Set(a).intersection(new Set(b));     // ES2025 set methods</code></pre>
+
+  <h3>Stack, queue and linked list</h3>
+  <figure class="diagram">
+    <!-- image: data-structures/stack-is-last-in-first-out.svg -->
+  </figure>
+<pre><code>// Undo/redo with two stacks
+class History&lt;T&gt; {
+  private past: T[] = []; private future: T[] = [];
+  constructor(private present: T) {}
+  push(next: T) { this.past.push(this.present); this.present = next; this.future = []; }
+  undo() { if (this.past.length) { this.future.push(this.present); this.present = this.past.pop()!; } return this.present; }
+  redo() { if (this.future.length) { this.past.push(this.present); this.present = this.future.pop()!; } return this.present; }
+}
+
+// Valid brackets: the classic stack question
+function isBalanced(s: string) {
+  const pairs: Record&lt;string, string&gt; = { ')': '(', ']': '[', '}': '{' };
+  const stack: string[] = [];
+  for (const ch of s) {
+    if ('([{'.includes(ch)) stack.push(ch);
+    else if (ch in pairs &amp;&amp; stack.pop() !== pairs[ch]) return false;
+  }
+  return stack.length === 0;
+}</code></pre>
+
+  <h3>Trees and graphs</h3>
+  <p>The DOM, nested menus, comment threads, folder trees, JSON and org charts are trees. Workflow editors, dependency graphs and route maps are graphs. Know depth-first (recursion or a stack) and breadth-first (a queue).</p>
+  <figure class="diagram">
+    <!-- image: data-structures/tree-traversal-depth-first-visits-a.svg -->
+  </figure>
+<pre><code>type Node = { id: string; name: string; children?: Node[] };
+
+// DFS (recursive): find a node in a menu or folder tree
+function findById(nodes: Node[], id: string): Node | undefined {
+  for (const n of nodes) {
+    if (n.id === id) return n;
+    const hit = n.children &amp;&amp; findById(n.children, id);
+    if (hit) return hit;
+  }
+}
+
+// BFS (queue): shortest number of steps, nodes level by level
+function levels(root: Node) {
+  const result: string[][] = [];
+  let queue = [root];
+  while (queue.length) {
+    result.push(queue.map(n =&gt; n.name));
+    queue = queue.flatMap(n =&gt; n.children ?? []);
+  }
+  return result;
+}
+
+// Flat list (from an API) → tree, in O(n) with a Map
+function buildTree(items: { id: string; parentId: string | null; name: string }[]) {
+  const map = new Map(items.map(i =&gt; [i.id, { ...i, children: [] as any[] }]));
+  const roots: any[] = [];
+  for (const node of map.values()) {
+    (node.parentId ? map.get(node.parentId)?.children : roots)?.push(node);
+  }
+  return roots;
+}
+
+// Workflow graphs: detect cycles with DFS and a "visiting" set before saving</code></pre>
+
+  <h3>Classic frontend tasks</h3>
+<pre><code>// LRU cache: Map keeps insertion order, so the first key is the least recently used
+class LRU&lt;K, V&gt; {
+  private map = new Map&lt;K, V&gt;();
+  constructor(private limit: number) {}
+  get(key: K) {
+    if (!this.map.has(key)) return undefined;
+    const value = this.map.get(key)!;
+    this.map.delete(key); this.map.set(key, value);      // move to "most recent"
+    return value;
+  }
+  set(key: K, value: V) {
+    this.map.delete(key);
+    this.map.set(key, value);
+    if (this.map.size &gt; this.limit) this.map.delete(this.map.keys().next().value!);
+  }
+}
+
+// Flatten a nested array without .flat(Infinity)
+const flatten = (arr: unknown[]): unknown[] =&gt; arr.flatMap(x =&gt; Array.isArray(x) ? flatten(x) : [x]);
+
+// Deep get: get(obj, 'user.address.city')
+const get = (obj: any, path: string) =&gt; path.split('.').reduce((acc, key) =&gt; acc?.[key], obj);</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Map or plain object?</summary><div class="ans">
+    <p>Use an object for records with known keys and for JSON. Use a <code>Map</code> for dictionaries built at runtime: any key type (objects too), guaranteed insertion order, <code>.size</code>, better performance with frequent adds and deletes, and no collisions with prototype keys like <code>constructor</code>. Map isn't JSON-serializable without conversion (<code>Object.fromEntries</code>).</p></div></details>
+  <details class="qa"><summary>What's the complexity of sorting, and what does <code>.sort()</code> use?</summary><div class="ans">
+    <p>Comparison sorts are O(n log n) at best. V8 uses TimSort: stable, O(n log n), and fast on partly sorted data. <code>.sort()</code> mutates the array and compares strings by default; use <code>toSorted((a, b) =&gt; a - b)</code> for numbers without mutating.</p></div></details>
+  <details class="qa"><summary>How would you render a deeply nested comment thread efficiently?</summary><div class="ans">
+    <p>Store comments normalized (a Map by id plus <code>childIds</code>) so updates touch one node; render recursively with a memoized <code>Comment</code> component keyed by id; collapse deep levels and load replies lazily ("show 12 more replies"); virtualize the top level if there are thousands.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=wBtPGnVnA9g" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Data structures and algorithms in JavaScript: complete course<small>HuXn WebDev</small></span></a>
+    <a href="https://www.youtube.com/watch?v=0fv46hO10Ik" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The ultimate guide to JavaScript collections<small>Array, Object, Map, Set</small></span></a>
+    <a href="https://www.youtube.com/watch?v=_E59QgKRV4Y" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Big O notation cheat sheet<small>Time complexity basics</small></span></a>
+    <a href="https://www.youtube.com/watch?v=P4Qyc9oxJhQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Hash maps solve more interview problems than you think<small>Why Map is the key structure</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+data+structures+frontend+interview" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="data-structures"></div>
+</section>

@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 270" role="img" aria-label="Shell application hosting React and Angular microfrontends with shared packages and an event bus">
+  <rect x="20" y="14" width="720" height="60" rx="12" class="d-acc"/><text x="380" y="40" text-anchor="middle" class="d-tb">Shell / host (Next.js)</text><text x="380" y="60" text-anchor="middle" class="d-m">routing · auth session · layout and navigation · loads remotes</text>
+  <rect x="40" y="110" width="200" height="70" rx="10" class="d-grn"/><text x="140" y="138" text-anchor="middle" class="d-tb">Users &amp; roles</text><text x="140" y="160" text-anchor="middle" class="d-m">React · team A</text>
+  <rect x="280" y="110" width="200" height="70" rx="10" class="d-red"/><text x="380" y="138" text-anchor="middle" class="d-tb">Documents</text><text x="380" y="160" text-anchor="middle" class="d-m">Angular · team B</text>
+  <rect x="520" y="110" width="200" height="70" rx="10" class="d-grn"/><text x="620" y="138" text-anchor="middle" class="d-tb">Workflows</text><text x="620" y="160" text-anchor="middle" class="d-m">React · team C</text>
+  <line x1="140" y1="74" x2="140" y2="108" class="d-line" marker-end="url(#arr)"/><line x1="380" y1="74" x2="380" y2="108" class="d-line" marker-end="url(#arr)"/><line x1="620" y1="74" x2="620" y2="108" class="d-line" marker-end="url(#arr)"/>
+  <rect x="40" y="210" width="330" height="46" rx="10" class="d-vio"/><text x="205" y="232" text-anchor="middle" class="d-tb">Shared npm packages</text><text x="205" y="249" text-anchor="middle" class="d-m">design tokens · nav · auth client · types</text>
+  <rect x="390" y="210" width="330" height="46" rx="10" class="d-amb"/><text x="555" y="232" text-anchor="middle" class="d-tb">Contracts</text><text x="555" y="249" text-anchor="middle" class="d-m">custom events · URL · typed message schema</text>
+  <line x1="140" y1="180" x2="140" y2="208" class="d-dash"/><line x1="380" y1="180" x2="380" y2="208" class="d-dash"/><line x1="620" y1="180" x2="620" y2="208" class="d-dash"/>
+</svg>

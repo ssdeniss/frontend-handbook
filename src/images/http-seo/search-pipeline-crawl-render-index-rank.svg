@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 130" role="img" aria-label="Search pipeline: crawl, render, index, rank">
+  <rect x="5" y="25" width="165" height="70" rx="8" class="d-box"/><text x="87" y="56" text-anchor="middle" class="d-tb">Crawl</text><text x="87" y="74" text-anchor="middle" class="d-m">links, sitemap</text>
+  <rect x="200" y="25" width="165" height="70" rx="8" class="d-amb"/><text x="282" y="56" text-anchor="middle" class="d-tb">Render</text><text x="282" y="74" text-anchor="middle" class="d-m">runs JS, may wait</text>
+  <rect x="395" y="25" width="165" height="70" rx="8" class="d-acc"/><text x="477" y="56" text-anchor="middle" class="d-tb">Index</text><text x="477" y="74" text-anchor="middle" class="d-m">canonical, noindex</text>
+  <rect x="590" y="25" width="165" height="70" rx="8" class="d-grn"/><text x="672" y="56" text-anchor="middle" class="d-tb">Rank</text><text x="672" y="74" text-anchor="middle" class="d-m">content, links, CWV</text>
+  <line x1="170" y1="60" x2="198" y2="60" class="d-line" marker-end="url(#arr)"/>
+  <line x1="365" y1="60" x2="393" y2="60" class="d-line" marker-end="url(#arr)"/>
+  <line x1="560" y1="60" x2="588" y2="60" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="120" text-anchor="middle" class="d-m">A server-rendered page skips the risky second step: the content is already in the HTML.</text>
+</svg>

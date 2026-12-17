@@ -1,0 +1,7 @@
+<svg viewBox="0 0 760 300" role="img" aria-label="Decision ladder for large data: reduce on server, paginate, virtualize, move compute off main thread, cache">
+  <rect x="20" y="14" width="720" height="44" rx="10" class="d-grn"/><text x="40" y="42" class="d-tb">1. Don't send it</text><text x="300" y="42" class="d-m">filter, sort, aggregate and search on the server; send only the fields you show</text>
+  <rect x="60" y="70" width="680" height="44" rx="10" class="d-acc"/><text x="80" y="98" class="d-tb">2. Send it in pages</text><text x="320" y="98" class="d-m">cursor pagination, infinite query, "load more"</text>
+  <rect x="100" y="126" width="640" height="44" rx="10" class="d-vio"/><text x="120" y="154" class="d-tb">3. Don't render it all</text><text x="350" y="154" class="d-m">virtualize: ~30 DOM rows for 100,000 items</text>
+  <rect x="140" y="182" width="600" height="44" rx="10" class="d-amb"/><text x="160" y="210" class="d-tb">4. Don't block the UI</text><text x="380" y="210" class="d-m">workers, useDeferredValue, chunked work</text>
+  <rect x="180" y="238" width="560" height="44" rx="10" class="d-box"/><text x="200" y="266" class="d-tb">5. Don't fetch it twice</text><text x="420" y="266" class="d-m">query cache, IndexedDB, HTTP caching</text>
+</svg>

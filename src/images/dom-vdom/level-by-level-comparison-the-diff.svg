@@ -1,0 +1,17 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="Level-by-level comparison: the diff compares nodes only at the same depth; if a node's type changes the whole subtree is replaced; a node moved to another parent is not detected as a move">
+  <text x="190" y="22" text-anchor="middle" class="d-tb">old tree</text><text x="570" y="22" text-anchor="middle" class="d-tb">new tree</text>
+  <rect x="150" y="34" width="80" height="30" rx="6" class="d-acc"/><text x="190" y="54" text-anchor="middle" class="d-t">div</text>
+  <rect x="70" y="94" width="80" height="30" rx="6" class="d-acc"/><text x="110" y="114" text-anchor="middle" class="d-t">ul</text>
+  <rect x="230" y="94" width="80" height="30" rx="6" class="d-acc"/><text x="270" y="114" text-anchor="middle" class="d-t">p</text>
+  <rect x="70" y="154" width="80" height="30" rx="6" class="d-acc"/><text x="110" y="174" text-anchor="middle" class="d-t">li ×3</text>
+  <rect x="530" y="34" width="80" height="30" rx="6" class="d-acc"/><text x="570" y="54" text-anchor="middle" class="d-t">div</text>
+  <rect x="450" y="94" width="80" height="30" rx="6" class="d-red"/><text x="490" y="114" text-anchor="middle" class="d-t">ol</text>
+  <rect x="610" y="94" width="80" height="30" rx="6" class="d-grn"/><text x="650" y="114" text-anchor="middle" class="d-t">p</text>
+  <rect x="450" y="154" width="80" height="30" rx="6" class="d-red"/><text x="490" y="174" text-anchor="middle" class="d-t">li ×3</text>
+  <line x1="170" y1="64" x2="120" y2="92" class="d-line"/><line x1="210" y1="64" x2="260" y2="92" class="d-line"/><line x1="110" y1="124" x2="110" y2="152" class="d-line"/>
+  <line x1="550" y1="64" x2="500" y2="92" class="d-line"/><line x1="590" y1="64" x2="640" y2="92" class="d-line"/><line x1="490" y1="124" x2="490" y2="152" class="d-line"/>
+  <line x1="230" y1="49" x2="528" y2="49" class="d-dash"/><line x1="150" y1="109" x2="448" y2="109" class="d-dash"/><line x1="310" y1="109" x2="608" y2="109" class="d-dash"/>
+  <text x="380" y="140" text-anchor="middle" class="d-m">same depth only:</text>
+  <text x="380" y="158" text-anchor="middle" class="d-m">ul → ol: rebuild whole subtree</text>
+  <text x="380" y="176" text-anchor="middle" class="d-m">p → p: keep, update props</text>
+</svg>

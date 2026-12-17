@@ -1,0 +1,15 @@
+<svg viewBox="0 0 760 300" role="img" aria-label="Login with PKCE: the app creates a secret verifier and sends its hash to the identity provider; after login it gets a code and exchanges the code plus the original verifier for tokens">
+  <rect x="20" y="14" width="180" height="40" rx="8" class="d-acc"/><text x="110" y="39" text-anchor="middle" class="d-tb">Your app</text>
+  <rect x="560" y="14" width="180" height="40" rx="8" class="d-vio"/><text x="650" y="39" text-anchor="middle" class="d-tb">Identity provider</text>
+  <line x1="110" y1="54" x2="110" y2="286" class="d-dash"/><line x1="650" y1="54" x2="650" y2="286" class="d-dash"/>
+  <text x="122" y="82" text-anchor="start" class="d-m">1. create a random verifier and keep it</text>
+  <text x="380" y="112" text-anchor="middle" class="d-m">2. redirect to login + challenge = SHA-256(verifier)</text>
+  <line x1="112" y1="122" x2="646" y2="122" class="d-line" marker-end="url(#arr)"/>
+  <text x="638" y="150" text-anchor="end" class="d-m">3. the user logs in there</text>
+  <text x="380" y="180" text-anchor="middle" class="d-m">4. redirect back with a one-time code</text>
+  <line x1="648" y1="190" x2="114" y2="190" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="220" text-anchor="middle" class="d-m">5. code + verifier</text>
+  <line x1="112" y1="230" x2="646" y2="230" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="262" text-anchor="middle" class="d-m">6. the hash matches: here are the tokens</text>
+  <line x1="648" y1="272" x2="114" y2="272" class="d-line" marker-end="url(#arr)"/>
+</svg>

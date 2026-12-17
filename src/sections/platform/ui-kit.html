@@ -1,0 +1,100 @@
+<section class="topic" id="ui-kit" data-title="UI kit & design system" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>UI kit, design system and Storybook</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="uk-layers">UI kit vs design system; design tokens</label>
+    <label class="check"><input type="checkbox" id="uk-api">A component API that survives new requirements</label>
+    <label class="check"><input type="checkbox" id="uk-storybook">What Storybook is for, and interaction tests</label>
+    <label class="check"><input type="checkbox" id="uk-version">Versioning, breaking changes, adoption</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A UI kit is components. A design system adds tokens, rules and a process for change.</li>
+    <li>Two levels of tokens: raw values, and names by purpose. A theme changes only the second level.</li>
+    <li>Composition and one <code>variant</code> prop instead of many booleans.</li>
+    <li>Components have no outer margins: the parent decides the spacing.</li>
+    <li>Storybook shows every state, including the rare ones, and stories double as tests.</li>
+    <li>Breaking change: add the new API next to the old one, deprecate, migrate, then remove.</li>
+  </ul>
+  </div>
+  <div class="key"><b>In one sentence:</b> a UI kit is the set of components; a design system is the kit <em>plus</em> tokens, guidelines, accessibility rules and a process for changing it.</div>
+  <figure class="diagram">
+    <!-- image: ui-kit/layers-of-a-design-system-tokens.svg -->
+  </figure>
+
+  <h3>Tokens in two levels</h3>
+<pre><code>:root {
+  /* 1. raw values: never used in components */
+  --green-500: #00d871;  --gray-900: #0b100e;
+  /* 2. semantic: say what it is for, so a theme only remaps these */
+  --color-action: var(--green-500);
+  --color-surface: #ffffff;
+}
+[data-theme="dark"] { --color-surface: var(--gray-900); }
+
+.button { background: var(--color-action); }   /* white-label = another set of semantic values */</code></pre>
+
+  <h3>An API that does not collapse</h3>
+  <div class="compare">
+    <div><span class="label bad">A new prop for every request</span>
+<pre><code>&lt;Modal
+  title="Delete?" subtitle="…"
+  showIcon iconColor="red"
+  okText="Delete" cancelText="Keep"
+  hideFooter={false}
+  footerAlign="right"
+/&gt;</code></pre></div>
+    <div><span class="label good">Composition</span>
+<pre><code>&lt;Modal open={open} onClose={close}&gt;
+  &lt;Modal.Title&gt;Delete?&lt;/Modal.Title&gt;
+  &lt;p&gt;This can't be undone.&lt;/p&gt;
+  &lt;Modal.Actions&gt;
+    &lt;Button onClick={close}&gt;Keep&lt;/Button&gt;
+    &lt;Button tone="danger"&gt;Delete&lt;/Button&gt;
+  &lt;/Modal.Actions&gt;
+&lt;/Modal&gt;</code></pre></div>
+  </div>
+  <ul>
+    <li>Extend native props (<code>ComponentProps&lt;'button'&gt;</code>) and forward <code>ref</code>, <code>className</code>, <code>aria-*</code>.</li>
+    <li>One <code>variant</code> union instead of several booleans that can contradict each other.</li>
+    <li>Support controlled and uncontrolled use, like native inputs.</li>
+    <li>No outer margins: the parent decides the spacing.</li>
+  </ul>
+
+  <h3>Storybook</h3>
+  <p>A workshop where each component runs alone, without the app, backend or login. It is useful for four jobs: developing rare states (error, empty, very long text), living documentation, interaction and accessibility tests, and visual regression screenshots.</p>
+<pre><code>import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, fn } from 'storybook/test';
+import { Button } from './Button';
+
+const meta = { component: Button, args: { children: 'Save', onClick: fn() } } satisfies Meta&lt;typeof Button&gt;;
+export default meta;
+type Story = StoryObj&lt;typeof meta&gt;;
+
+export const Primary: Story = {};
+export const LongText: Story = { args: { children: 'Save and notify every member of the team' } };
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ args, canvas }) =&gt; {                     // a test that runs in the browser and in CI
+    const button = canvas.getByRole('button', { name: 'Save' });
+    await expect(button).toBeDisabled();
+    button.click();
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Build your own UI kit or take a ready one?</summary><div class="ans">
+    <p>A ready library (MUI, Ant Design) is fastest for internal tools with no strict brand. Headless primitives (Radix, React Aria, Base UI) plus your own styles suit a branded product: hard behavior and accessibility come free, the look is yours. Fully custom pays off only with several products and a team to maintain it. Do not hand-write a date picker or a combobox without a strong reason.</p></div></details>
+  <details class="qa"><summary>How do you ship a breaking change in a shared kit?</summary><div class="ans">
+    <p>Add the new API next to the old one, mark the old one <code>@deprecated</code>, and ship that as a minor version. Provide a codemod or a migration note, find the remaining uses, then remove the old API in the next major. Changesets keep versions and the changelog honest.</p></div></details>
+  <details class="qa"><summary>What does Storybook give you that the running app does not?</summary><div class="ans">
+    <p>Every state one click away, including those that are hard to reach; designers and QA can review without a local setup; and each story doubles as a test case. The cost is maintenance, so it fits a shared kit better than one-off screens.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=5658s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>UI kit and design system<small>Senior mock interview · from 1:34:18 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=5821s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What Storybook is for<small>Senior mock interview · from 1:37:01 · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="ui-kit"></div>
+</section>

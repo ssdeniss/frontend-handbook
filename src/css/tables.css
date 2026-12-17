@@ -1,0 +1,6 @@
+table { border-collapse:collapse; width:100%; font-size:15px; line-height:1.55; font-variant-numeric:tabular-nums; margin:18px 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); border-collapse:separate; border-spacing:0; overflow:hidden; }
+th, td { text-align:left; padding:12px 16px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-weight:600; font-size:13px; background:var(--surface-2); }
+tr:last-child td { border-bottom:0; }
+@media (hover: hover) { tbody tr:hover td { background:color-mix(in srgb, var(--surface-2) 55%, transparent); } }
+@media (max-width: 600px) { table { display:block; overflow-x:auto; } th, td { padding:10px 12px; min-width:104px; overflow-wrap:break-word; hyphens:auto; } td code { hyphens:none; overflow-wrap:anywhere; } }

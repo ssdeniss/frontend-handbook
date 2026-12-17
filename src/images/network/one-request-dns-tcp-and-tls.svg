@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 130" role="img" aria-label="One request: DNS, TCP and TLS, then waiting for the first byte, then the download">
+  <rect x="10" y="30" width="80" height="48" rx="8" class="d-amb"/><text x="50" y="59" text-anchor="middle" class="d-tb">DNS</text>
+  <rect x="94" y="30" width="80" height="48" rx="8" class="d-amb"/><text x="134" y="59" text-anchor="middle" class="d-tb">TCP</text>
+  <rect x="178" y="30" width="80" height="48" rx="8" class="d-amb"/><text x="218" y="59" text-anchor="middle" class="d-tb">TLS</text>
+  <rect x="262" y="30" width="260" height="48" rx="8" class="d-red"/><text x="392" y="59" text-anchor="middle" class="d-tb">Waiting (TTFB)</text>
+  <rect x="526" y="30" width="224" height="48" rx="8" class="d-grn"/><text x="638" y="59" text-anchor="middle" class="d-tb">Download</text>
+  <text x="134" y="106" text-anchor="middle" class="d-m">only for a new connection</text>
+  <text x="392" y="106" text-anchor="middle" class="d-m">network + server work</text>
+  <text x="638" y="106" text-anchor="middle" class="d-m">size ÷ speed</text>
+</svg>

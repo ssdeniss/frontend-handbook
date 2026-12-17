@@ -1,0 +1,18 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="Rendering pipeline: HTML to DOM, CSS to CSSOM, render tree, layout, paint, composite">
+  <rect x="10" y="20" width="110" height="40" rx="8" class="d-box"/><text x="65" y="45" text-anchor="middle" class="d-t">HTML</text>
+  <rect x="150" y="20" width="100" height="40" rx="8" class="d-acc"/><text x="200" y="45" text-anchor="middle" class="d-tb">DOM</text>
+  <rect x="10" y="90" width="110" height="40" rx="8" class="d-box"/><text x="65" y="115" text-anchor="middle" class="d-t">CSS</text>
+  <rect x="150" y="90" width="100" height="40" rx="8" class="d-acc"/><text x="200" y="115" text-anchor="middle" class="d-tb">CSSOM</text>
+  <rect x="290" y="55" width="120" height="40" rx="8" class="d-box"/><text x="350" y="80" text-anchor="middle" class="d-tb">Render tree</text>
+  <rect x="440" y="55" width="90" height="40" rx="8" class="d-red"/><text x="485" y="80" text-anchor="middle" class="d-tb">Layout</text>
+  <rect x="555" y="55" width="80" height="40" rx="8" class="d-amb"/><text x="595" y="80" text-anchor="middle" class="d-tb">Paint</text>
+  <rect x="660" y="55" width="95" height="40" rx="8" class="d-grn"/><text x="707" y="80" text-anchor="middle" class="d-tb">Composite</text>
+  <line x1="120" y1="40" x2="148" y2="40" class="d-line" marker-end="url(#arr)"/><line x1="120" y1="110" x2="148" y2="110" class="d-line" marker-end="url(#arr)"/>
+  <line x1="250" y1="40" x2="288" y2="68" class="d-line" marker-end="url(#arr)"/><line x1="250" y1="110" x2="288" y2="84" class="d-line" marker-end="url(#arr)"/>
+  <line x1="410" y1="75" x2="438" y2="75" class="d-line" marker-end="url(#arr)"/><line x1="530" y1="75" x2="553" y2="75" class="d-line" marker-end="url(#arr)"/><line x1="635" y1="75" x2="658" y2="75" class="d-line" marker-end="url(#arr)"/>
+  <text x="485" y="122" text-anchor="middle" class="d-m">width, top, font-size</text><text x="485" y="138" text-anchor="middle" class="d-m">→ most expensive</text>
+  <text x="595" y="122" text-anchor="middle" class="d-m">color,</text><text x="595" y="138" text-anchor="middle" class="d-m">background</text>
+  <text x="707" y="122" text-anchor="middle" class="d-m">transform,</text><text x="707" y="138" text-anchor="middle" class="d-m">opacity → GPU</text>
+  <text x="65" y="160" text-anchor="middle" class="d-m">CSS blocks render</text>
+  <text x="380" y="196" text-anchor="middle" class="d-m">&lt;script&gt; without defer/async blocks HTML parsing · changing a property re-runs its stage and every stage after it</text>
+</svg>

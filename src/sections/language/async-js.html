@@ -1,0 +1,149 @@
+<section class="topic" id="async-js" data-title="Async patterns" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Async JavaScript patterns</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ja-errors">Async error handling, unhandled rejections</label>
+    <label class="check"><input type="checkbox" id="ja-combinators">Sequential vs parallel, the four Promise combinators</label>
+    <label class="check"><input type="checkbox" id="ja-pool">Retry with backoff, concurrency limit</label>
+    <label class="check"><input type="checkbox" id="ja-cancel">Cancellation, timeouts, race conditions</label>
+    <label class="check"><input type="checkbox" id="ja-iter">Async iterators and generators</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Independent requests run together with <code>Promise.all</code>; one <code>await</code> after another makes a queue.</li>
+    <li>Many requests need a limit: a small pool instead of all at once.</li>
+    <li>Retry only what is safe to repeat, with growing and slightly random delays.</li>
+    <li>Cancel with <code>AbortController</code>, so an old response can't replace a new one.</li>
+    <li><code>fetch</code> does not throw on 404 or 500: check <code>res.ok</code>.</li>
+    <li><code>return await</code> inside try/catch catches the error; a plain <code>return</code> of the promise doesn't.</li>
+  </ul>
+  </div>
+
+  <h3>Sequential, parallel, or limited?</h3>
+  <figure class="diagram">
+    <!-- image: async-js/timeline-sequential-awaits-take-the-sum.svg -->
+  </figure>
+<pre><code>// Sequential: only when each step needs the previous result
+for (const id of ids) results.push(await getUser(id));
+
+// Parallel: independent work
+const users = await Promise.all(ids.map(getUser));
+
+// Trap: forEach doesn't wait for async callbacks
+ids.forEach(async id =&gt; await save(id));   // returns immediately, errors are lost</code></pre>
+
+  <table>
+    <thead><tr><th>Combinator</th><th>Settles when</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td><code>Promise.all</code></td><td>all fulfil, or the first rejects</td><td>everything is required (page data)</td></tr>
+      <tr><td><code>Promise.allSettled</code></td><td>all settle; never rejects</td><td>independent widgets, bulk uploads with per-item status</td></tr>
+      <tr><td><code>Promise.race</code></td><td>the first settles (either way)</td><td>timeouts (prefer <code>AbortSignal.timeout</code> today)</td></tr>
+      <tr><td><code>Promise.any</code></td><td>the first fulfils; rejects only if all reject</td><td>fastest mirror or CDN</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Error handling</h3>
+<pre><code>async function loadDashboard() {
+  try {
+    const [user, stats] = await Promise.all([api.user(), api.stats()]);
+    return { user, stats };
+  } catch (err) {
+    // err: unknown. Narrow it before use
+    if (err instanceof HttpError &amp;&amp; err.status === 401) return redirectToLogin();
+    throw err;                           // don't swallow what you can't handle
+  } finally {
+    hideSpinner();
+  }
+}
+
+// A promise nobody awaits or catches becomes an "unhandled rejection"
+window.addEventListener('unhandledrejection', e =&gt; reportError(e.reason));</code></pre>
+
+  <h3>Retry with exponential backoff</h3>
+<pre><code>async function retry&lt;T&gt;(fn: () =&gt; Promise&lt;T&gt;, { retries = 3, base = 300 } = {}): Promise&lt;T&gt; {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt &gt;= retries || !isRetryable(err)) throw err;
+      const delay = base * 2 ** attempt + Math.random() * base;   // 300, 600, 1200… + jitter
+      await new Promise(r =&gt; setTimeout(r, delay));
+    }
+  }
+}
+// Only retry what can succeed later: network errors, 429, 5xx. Never a 400 or a non-idempotent POST.</code></pre>
+
+  <h3>Concurrency limit (a promise pool)</h3>
+<pre><code>async function mapWithLimit&lt;T, R&gt;(items: T[], limit: number, fn: (item: T) =&gt; Promise&lt;R&gt;) {
+  const results: R[] = new Array(items.length);
+  let next = 0;
+  const worker = async () =&gt; {
+    while (next &lt; items.length) {
+      const i = next++;                      // safe: JS is single-threaded between awaits
+      results[i] = await fn(items[i]);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+await mapWithLimit(files, 3, uploadFile);   // never more than 3 uploads at once</code></pre>
+
+  <h3>Cancellation, timeouts and "latest request wins"</h3>
+<pre><code>// Timeout without a manual setTimeout
+const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+
+// Combine a user "cancel" with a timeout
+const controller = new AbortController();
+const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(5000)]);
+
+// Search box: older responses must never overwrite newer ones
+let current: AbortController | undefined;
+async function search(q: string) {
+  current?.abort();                          // cancel the previous request
+  current = new AbortController();
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: current.signal });
+    render(await res.json());
+  } catch (e) {
+    if ((e as Error).name !== 'AbortError') throw e;
+  }
+}</code></pre>
+
+  <h3>Async iterators: paginated APIs as a stream</h3>
+<pre><code>async function* fetchAllPages&lt;T&gt;(url: string) {
+  let next: string | null = url;
+  while (next) {
+    const res = await fetch(next);
+    const { items, nextCursor } = await res.json();
+    yield* items as T[];
+    next = nextCursor ? `${url}?cursor=${nextCursor}` : null;
+  }
+}
+
+for await (const order of fetchAllPages&lt;Order&gt;('/api/orders')) {
+  if (order.total &gt; 1000) { notify(order); break; }   // break stops fetching more pages
+}</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa" data-quiz="code"><summary>What's the output?</summary><div class="ans">
+<pre><code>async function a() { console.log(1); await null; console.log(2); }
+console.log(3);
+a();
+Promise.resolve().then(() =&gt; console.log(4));
+console.log(5);
+// 3 1 5 2 4</code></pre>
+    <p>The code before the first <code>await</code> runs synchronously (1). <code>await</code> schedules the rest of the function as a microtask, queued before the <code>.then</code> callback, so 2 comes before 4.</p></div></details>
+  <details class="qa"><summary>How do you avoid race conditions when fetching in a React effect?</summary><div class="ans">
+    <p>Abort the previous request in the effect's cleanup with an <code>AbortController</code>, or set an <code>ignore</code> flag in the cleanup and skip <code>setState</code> when it's set. Better still, use a data library (TanStack Query) whose query keys handle this for you.</p></div></details>
+  <details class="qa"><summary>Promises vs callbacks vs observables?</summary><div class="ans">
+    <p>Callbacks: simple, but nest badly and have no standard error channel. Promises: a single future value, composable with <code>async/await</code>, can't be cancelled on their own (use <code>AbortSignal</code>). Observables (RxJS): many values over time, lazy, cancellable, with operators such as <code>debounceTime</code> and <code>switchMap</code>; great for streams of events, too heavy for a single request.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=V_Kr9OSfDeU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript Async Await<small>Web Dev Simplified</small></span></a>
+    <a href="https://www.youtube.com/watch?v=yTh6q-k2bEA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript Promises and async/await tutorial<small>From callbacks to async/await</small></span></a>
+    <a href="https://www.youtube.com/watch?v=8eHInw9_U8k" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Scheduling tasks<small>HTTP 203 · tasks vs microtasks</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+abortcontroller+promise+concurrency" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="async-js"></div>
+</section>

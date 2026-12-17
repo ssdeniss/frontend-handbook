@@ -1,0 +1,16 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="A request passes JSON parsing, the user check, the route and the repository; any error goes to the error handler">
+  <rect x="10" y="24" width="132" height="58" rx="8" class="d-box"/><text x="76" y="49" text-anchor="middle" class="d-tb">Parse JSON</text><text x="76" y="67" text-anchor="middle" class="d-m">body too big</text>
+  <line x1="144" y1="53" x2="158" y2="53" class="d-line" marker-end="url(#arr)"/>
+  <line x1="76" y1="84" x2="76" y2="138" class="d-line" marker-end="url(#arr)"/>
+  <rect x="160" y="24" width="132" height="58" rx="8" class="d-amb"/><text x="226" y="49" text-anchor="middle" class="d-tb">Who are you?</text><text x="226" y="67" text-anchor="middle" class="d-m">token</text>
+  <line x1="294" y1="53" x2="308" y2="53" class="d-line" marker-end="url(#arr)"/>
+  <line x1="226" y1="84" x2="226" y2="138" class="d-line" marker-end="url(#arr)"/>
+  <rect x="310" y="24" width="132" height="58" rx="8" class="d-acc"/><text x="376" y="49" text-anchor="middle" class="d-tb">Validate</text><text x="376" y="67" text-anchor="middle" class="d-m">schema</text>
+  <line x1="444" y1="53" x2="458" y2="53" class="d-line" marker-end="url(#arr)"/>
+  <line x1="376" y1="84" x2="376" y2="138" class="d-line" marker-end="url(#arr)"/>
+  <rect x="460" y="24" width="132" height="58" rx="8" class="d-acc"/><text x="526" y="49" text-anchor="middle" class="d-tb">Business rule</text><text x="526" y="67" text-anchor="middle" class="d-m">may you do this?</text>
+  <line x1="594" y1="53" x2="608" y2="53" class="d-line" marker-end="url(#arr)"/>
+  <line x1="526" y1="84" x2="526" y2="138" class="d-line" marker-end="url(#arr)"/>
+  <rect x="610" y="24" width="132" height="58" rx="8" class="d-grn"/><text x="676" y="49" text-anchor="middle" class="d-tb">Database</text><text x="676" y="67" text-anchor="middle" class="d-m">repository</text>
+  <rect x="10" y="142" width="582" height="44" rx="8" class="d-red"/><text x="301" y="169" text-anchor="middle" class="d-tb">Error handler: 400, 401, 403, 404, 500 and one log line</text>
+</svg>

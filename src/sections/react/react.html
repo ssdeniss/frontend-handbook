@@ -1,0 +1,164 @@
+<section class="topic" id="react" data-title="React" data-group="React">
+  <div class="topic-head">
+    <div><h2>React</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="r-render">Rendering, reconciliation, keys, Fiber</label>
+    <label class="check"><input type="checkbox" id="r-hooks">Rules of hooks, useEffect pitfalls, stale closures</label>
+    <label class="check"><input type="checkbox" id="r-memo">memo, useMemo, useCallback, React Compiler</label>
+    <label class="check"><input type="checkbox" id="r-state">State: local, context, server state, global stores</label>
+    <label class="check"><input type="checkbox" id="r-modern">Concurrent features, Suspense, Server Components, SSR and hydration</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>The UI is a function of state: state changes, React renders, compares and updates only what differs in the DOM.</li>
+    <li>A component re-renders when its state, its parent or a context it reads changes.</li>
+    <li>State is a snapshot of one render; <code>setN(c =&gt; c + 1)</code> works with the latest value.</li>
+    <li>Keys say which item is which. An index breaks when the list is reordered.</li>
+    <li>Effects are for syncing with something outside React, not for deriving data or handling clicks.</li>
+    <li>Too many renders: measure, move state down, pass children, split context, and only then memo.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>React 19.3. New in it: <code>ViewTransition</code>, refs on fragments, and a slow transition no longer holds up other ones. <a href="https://react.dev/versions" target="_blank" rel="noopener">react.dev</a></p></div>
+
+  <h3>One render cycle</h3>
+  <figure class="diagram">
+    <!-- image: react/react-render-cycle-trigger-render-commit.svg -->
+    <figcaption>"Re-render" means the render phase ran again. If the diff finds no changes, the DOM isn't touched.</figcaption>
+  </figure>
+
+  <h3>Choosing where state lives</h3>
+  <figure class="diagram">
+    <!-- image: react/decision-tree-for-state-management.svg -->
+    <figcaption>Most "global state" problems are really server-state problems.</figcaption>
+  </figure>
+
+  <h3>A custom hook worth writing from memory</h3>
+<pre><code>function useFetch(url) {
+  const [state, setState] = useState({ status: 'loading' });
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+    setState({ status: 'loading' });
+    fetch(url, { signal: controller.signal })
+      .then(r =&gt; { if (!r.ok) throw new Error(r.statusText); return r.json(); })
+      .then(data =&gt; setState({ status: 'success', data }))
+      .catch(error =&gt; { if (error.name !== 'AbortError') setState({ status: 'error', error }); });
+    return () =&gt; controller.abort();      // cleanup: cancels stale requests, no race conditions
+  }, [url]);
+  return state;
+}</code></pre>
+
+  <h3>State is a snapshot</h3>
+  <p>Every render gets its own constant copy of state. Setting state doesn't change that copy; it asks for a new render. Several updates in one event are batched into one render.</p>
+<pre><code>function Counter() {
+  const [n, setN] = useState(0);
+  const click = () =&gt; {
+    setN(n + 1);
+    setN(n + 1);          // both lines read n = 0, so the result is 1, not 2
+    setN(c =&gt; c + 1);     // an updater gets the latest queued value: 1 + 1 = 2
+    console.log(n);       // 0: this click belongs to the old render
+  };
+  return &lt;button onClick={click}&gt;{n}&lt;/button&gt;;   // after one click: 2, with one re-render
+}</code></pre>
+
+  <h3>Keys: what goes wrong with an index</h3>
+  <p>Type something into the first row, then press "Add to top". With an index the text stays in position 0, next to the wrong task.</p>
+  <div class="compare">
+    <div><span class="label bad">Index as key: state sticks to the position</span>
+<pre><code>{todos.map((todo, i) =&gt; (
+  &lt;li key={i}&gt;
+    {todo.title} &lt;input placeholder="note" /&gt;
+  &lt;/li&gt;
+))}</code></pre></div>
+    <div><span class="label good">Stable id: state follows the item</span>
+<pre><code>{todos.map(todo =&gt; (
+  &lt;li key={todo.id}&gt;
+    {todo.title} &lt;input placeholder="note" /&gt;
+  &lt;/li&gt;
+))}</code></pre></div>
+  </div>
+  <p>A key is also a reset button: <code>&lt;ProfileForm key={userId} /&gt;</code> gives a new user a fresh form, with no effect needed.</p>
+
+  <h3>Fewer re-renders without memo</h3>
+  <figure class="diagram">
+    <!-- image: react/when-state-lives-in-page-typing.svg -->
+  </figure>
+<pre><code>// The state must wrap the slow part? Pass that part as children:
+// the element was created by Page, so its reference is the same and React skips it.
+function Highlighter({ children }) {
+  const [color, setColor] = useState('#ffffff');
+  return (
+    &lt;div style={{ background: color }}&gt;
+      &lt;ColorPicker value={color} onChange={setColor} /&gt;
+      {children}
+    &lt;/div&gt;
+  );
+}
+const Page = () =&gt; &lt;Highlighter&gt;&lt;SlowTable /&gt;&lt;/Highlighter&gt;;</code></pre>
+
+  <h3>You might not need that effect</h3>
+  <div class="compare">
+    <div><span class="label bad">Derived data kept in state</span>
+<pre><code>const [visible, setVisible] = useState([]);
+useEffect(() =&gt; {
+  setVisible(items.filter(i =&gt; i.name.includes(query)));
+}, [items, query]);</code></pre></div>
+    <div><span class="label good">Calculated during render</span>
+<pre><code>const visible = items.filter(i =&gt; i.name.includes(query));
+// measured and slow? Only then:
+// useMemo(() =&gt; items.filter(...), [items, query])</code></pre></div>
+  </div>
+
+  <h3>Suspense, transitions and error boundaries together</h3>
+<pre><code>const Reports = lazy(() =&gt; import('./Reports'));
+
+function App() {
+  const [tab, setTab] = useState('home');
+  const [isPending, startTransition] = useTransition();
+  // the old tab stays on screen while the new one loads
+  const open = name =&gt; startTransition(() =&gt; setTab(name));
+
+  return (
+    &lt;&gt;
+      &lt;button onClick={() =&gt; open('home')}&gt;Home&lt;/button&gt;
+      &lt;button onClick={() =&gt; open('reports')} aria-busy={isPending}&gt;Reports&lt;/button&gt;
+      &lt;ErrorBoundary fallback={&lt;p&gt;This tab failed to load.&lt;/p&gt;}&gt;   {/* rejected: shows the error */}
+        &lt;Suspense fallback={&lt;Skeleton /&gt;}&gt;                         {/* waiting: shows the skeleton */}
+          {tab === 'reports' ? &lt;Reports /&gt; : &lt;Home /&gt;}
+        &lt;/Suspense&gt;
+      &lt;/ErrorBoundary&gt;
+    &lt;/&gt;
+  );
+}</code></pre>
+  <p>Without <code>startTransition</code> the page would jump to the skeleton on every click. With it, React keeps showing the current tab and tells you through <code>isPending</code>.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What causes a component to re-render?</summary><div class="ans">
+    <p>Its state changes; its parent re-renders (whatever the props, unless the component is wrapped in <code>memo</code>); or a context it reads changes. A re-render isn't a DOM update: React diffs the result and commits only the changes.</p></div></details>
+  <details class="qa"><summary>Why do keys matter? Why not use the index?</summary><div class="ans">
+    <p>Keys tell React which element is which between renders. Index keys break when items are reordered, inserted or removed: state such as input values and focus ends up attached to the wrong item, and components remount needlessly. Use stable IDs.</p></div></details>
+  <details class="qa"><summary>When should you NOT use useEffect?</summary><div class="ans">
+    <p>To derive data from props or state (compute it during render), to respond to user events (do it in the event handler), or to reset state when a prop changes (use a <code>key</code>). Effects are for syncing with external systems. For data fetching, use a library such as TanStack Query or your framework's loaders.</p></div></details>
+  <details class="qa"><summary>When are useMemo and useCallback worth it?</summary><div class="ans">
+    <p>When a computation is genuinely expensive, or when you need a stable reference for a <code>memo</code>-wrapped child or an effect dependency. Otherwise they add cost and noise. Measure with the React Profiler first. The React Compiler memoizes automatically in newer setups.</p></div></details>
+  <details class="qa"><summary>CSR, SSR, SSG and React Server Components: what's the difference?</summary><div class="ans">
+    <p><strong>CSR:</strong> rendered in the browser; slow first paint, simple hosting. <strong>SSR:</strong> HTML generated per request, then hydrated; good for SEO and first paint, but costs server time and hydration time. <strong>SSG/ISR:</strong> HTML generated at build time, optionally revalidated. <strong>RSC:</strong> components that run only on the server, ship no JavaScript, and can read data directly; interactive parts are client components marked <code>'use client'</code>.</p></div></details>
+  <details class="qa"><summary>How does React work, in one minute?</summary><div class="ans">
+    <p>You describe the UI as a function of state. A state change schedules a render: React calls the components and builds a new tree of elements, compares it with the previous one (reconciliation, using type and <code>key</code>), then commits the minimal DOM changes in one synchronous step. Fiber splits the render phase into small units, so urgent updates such as typing can interrupt it. After the paint, effects run.</p></div></details>
+  <details class="qa"><summary>Class lifecycle methods and their hook equivalents?</summary><div class="ans">
+    <p><code>componentDidMount</code> → <code>useEffect(fn, [])</code>; <code>componentDidUpdate</code> → <code>useEffect(fn, [deps])</code>; <code>componentWillUnmount</code> → the cleanup function; <code>shouldComponentUpdate</code> → <code>memo</code>. <code>getDerivedStateFromError</code> and <code>componentDidCatch</code> (error boundaries) have no hook, so that is the one class you still write or take from <code>react-error-boundary</code>.</p>
+    <p>The timing is not identical: <code>componentDidMount</code> runs before the paint, like <code>useLayoutEffect</code>. And the better mental model is "keep this in sync with these values", not "run on mount".</p></div></details>
+  <details class="qa"><summary>Is setState asynchronous?</summary><div class="ans">
+    <p>It isn't a promise and you can't await it. It puts an update in a queue, and React processes the queue after the event handler finishes, all updates in one render (since React 18 also inside timeouts and promises). So the variable still has the old value on the next line. If the next value depends on the previous one, use an updater: <code>setN(c =&gt; c + 1)</code>.</p></div></details>
+  <details class="qa"><summary>A page re-renders too often. What do you try, in order?</summary><div class="ans">
+    <p>Measure in the Profiler first: is it slow, or just frequent? Then move state down to the component that uses it. If the state has to stay above, pass the slow part as <code>children</code>. Then check context: split it, or keep the value stable. Only after that <code>memo</code> with stable props. With React Compiler enabled much of this is automatic, but state in the wrong place still costs.</p></div></details>
+  <details class="qa"><summary>What does Suspense actually do?</summary><div class="ans">
+    <p>It is a boundary for waiting. When something inside isn't ready (a <code>lazy</code> component, or data read with <code>use</code> or a library that supports Suspense), React shows the nearest fallback and tries again when the promise resolves. It doesn't fetch anything itself, and it doesn't see a fetch started in <code>useEffect</code>. Rejections go to the nearest error boundary. On the server each boundary is also a streaming unit: the shell is sent first, the slow part later.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=uC9-bXdnHDk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>You might not need an effect<small>Walkthrough of the react.dev guide</small></span></a>
+    <a href="https://www.youtube.com/watch?v=HPoC-k7Rxwo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Goodbye, useEffect<small>David Khourshid · Reactathon</small></span></a>
+    <a href="https://www.youtube.com/watch?v=Fctw7WjmxpU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Dan Abramov explores React Server Components<small>Livestream with Dan Abramov</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=react+rendering+explained+re-render" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="react"></div>
+</section>

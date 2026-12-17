@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 330" role="img" aria-label="FSD layers from top to bottom: app, pages, widgets, features, entities, shared; each layer may import only from layers below it">
+  <rect x="20" y="14" width="520" height="40" rx="8" class="d-vio"/><text x="40" y="39" class="d-tb">app</text><text x="200" y="39" class="d-m">providers, router, global styles, store setup</text>
+  <rect x="20" y="64" width="520" height="40" rx="8" class="d-acc"/><text x="40" y="89" class="d-tb">pages</text><text x="200" y="89" class="d-m">full screens: compose widgets for a route</text>
+  <rect x="20" y="114" width="520" height="40" rx="8" class="d-acc"/><text x="40" y="139" class="d-tb">widgets</text><text x="200" y="139" class="d-m">big self-contained blocks: Header, OrderList</text>
+  <rect x="20" y="164" width="520" height="40" rx="8" class="d-grn"/><text x="40" y="189" class="d-tb">features</text><text x="200" y="189" class="d-m">user actions with value: add-to-cart, login</text>
+  <rect x="20" y="214" width="520" height="40" rx="8" class="d-grn"/><text x="40" y="239" class="d-tb">entities</text><text x="200" y="239" class="d-m">business objects: user, product, order</text>
+  <rect x="20" y="264" width="520" height="40" rx="8" class="d-box"/><text x="40" y="289" class="d-tb">shared</text><text x="200" y="289" class="d-m">UI kit, api client, utils: no business logic</text>
+  <line x1="580" y1="30" x2="580" y2="300" class="d-line" marker-end="url(#arr)"/>
+  <text x="600" y="150" class="d-tb">imports go</text><text x="600" y="172" class="d-tb">down only</text>
+  <text x="600" y="210" class="d-m">app and shared</text><text x="600" y="228" class="d-m">have no slices,</text><text x="600" y="246" class="d-m">only segments</text>
+</svg>

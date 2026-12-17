@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 190" role="img" aria-label="From loose to tight: uses, knows, has, owns, is">
+  <rect x="10" y="30" width="138" height="78" rx="8" class="d-grn"/><text x="79" y="65" text-anchor="middle" class="d-tb">uses</text><text x="79" y="83" text-anchor="middle" class="d-m">dependency</text>
+  <rect x="160" y="30" width="138" height="78" rx="8" class="d-grn"/><text x="229" y="65" text-anchor="middle" class="d-tb">knows</text><text x="229" y="83" text-anchor="middle" class="d-m">association</text>
+  <rect x="310" y="30" width="138" height="78" rx="8" class="d-acc"/><text x="379" y="65" text-anchor="middle" class="d-tb">has</text><text x="379" y="83" text-anchor="middle" class="d-m">aggregation</text>
+  <rect x="460" y="30" width="138" height="78" rx="8" class="d-acc"/><text x="529" y="65" text-anchor="middle" class="d-tb">owns</text><text x="529" y="83" text-anchor="middle" class="d-m">composition</text>
+  <rect x="610" y="30" width="138" height="78" rx="8" class="d-red"/><text x="679" y="65" text-anchor="middle" class="d-tb">is a</text><text x="679" y="83" text-anchor="middle" class="d-m">inheritance</text>
+  <line x1="14" y1="140" x2="744" y2="140" class="d-line" marker-end="url(#arr)"/>
+  <text x="16" y="168" text-anchor="start" class="d-m">easy to change</text>
+  <text x="744" y="168" text-anchor="end" class="d-m">hard to change</text>
+</svg>

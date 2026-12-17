@@ -1,0 +1,138 @@
+<section class="topic" id="experience" data-title="Your experience (CV)" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Your experience: turning the CV into answers</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Every interview</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="cv-pitch">60–90 second "tell me about yourself" rehearsed out loud</label>
+    <label class="check"><input type="checkbox" id="cv-projects">Can go deep on every CV project for 5 minutes</label>
+    <label class="check"><input type="checkbox" id="cv-numbers">Added real numbers to each story</label>
+    <label class="check"><input type="checkbox" id="cv-stars">STAR stories mapped to my projects</label>
+    <label class="check"><input type="checkbox" id="cv-risks">Prepared for the tricky CV questions</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Anything on the CV can become a ten-minute conversation.</li>
+    <li>For each project know: the problem, your part, one hard decision, the result, what you would change.</li>
+    <li>Say "I" for your work and "we" for the team's.</li>
+    <li>Bring numbers: users, size, time saved.</li>
+    <li>Keep confidential details out: describe the approach, not the client's data.</li>
+  </ul>
+  </div>
+  <div class="key"><b>Rule:</b> anything on your CV is fair game for a 10-minute deep dive. Interviewers often skip theory and ask "How did you build X? Why that way? What would you change?" Below are common project types with the questions you're likely to get; prepare your own <mark>[numbers]</mark>.</div>
+
+  <h3>"Tell me about yourself": a template</h3>
+  <div class="card">
+    <p>"I'm a frontend engineer with <mark>[number]</mark> years of experience, mostly <mark>[your main technologies]</mark>, building <mark>[kind of products]</mark>.</p>
+    <p>Most recently I worked on <mark>[product, in plain words]</mark>. I was responsible for <mark>[your area]</mark>. The part I'm most proud of is <mark>[one result, with a number]</mark>.</p>
+    <p>Before that I <mark>[one earlier highlight: leading a team, a hard migration, a launch]</mark>.</p>
+    <p>I'm looking for <mark>[what you want next: e.g. a product team where you can own the frontend architecture]</mark>, which is why this role interests me."</p>
+  </div>
+  <p class="hint">Structure: present (role, stack, scope) → two highlights with impact → past (leadership, domain) → why this job. Don't recite the CV; pick what matches the job description.</p>
+
+  <h3>Project deep dives by type</h3>
+  <p>Find the types closest to your own projects. For each one, answer the questions with facts: what you did, what went wrong, what you measured.</p>
+
+  <details class="qa"><summary>Microfrontends: several apps in one shell</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> how the shell loads each module (Module Federation, Web Components, or a mount API?), how routing is split, how auth and the session reach each module, how modules communicate, how shared packages are versioned and released, how styles are isolated, and how a failing module is contained.</p>
+    <p><strong>Likely questions:</strong></p>
+    <ul>
+      <li>Why microfrontends here rather than a monorepo? (Answer with the organizational reason.)</li>
+      <li>How do you share navigation between different frameworks?</li>
+      <li>What was the hardest integration bug, and how did you find it?</li>
+      <li>How did you avoid loading React twice?</li>
+      <li>What would you do differently?</li>
+    </ul>
+    <p class="hint">Review: <a href="#microfrontends">Microfrontends</a>, <a href="#tooling">Build tools</a>.</p>
+  </div></details>
+  <details class="qa"><summary>A widget or library that other apps install</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> the public API (props, or a <code>mount()</code> function for non-React hosts), theming (CSS variables, tokens, a config object), style isolation from the host page, React as a peer dependency, the build (formats, types), versioning and releases.</p>
+    <p><strong>Likely questions:</strong></p>
+    <ul>
+      <li>How do you stop the host's CSS breaking your widget, and the reverse?</li>
+      <li>How can clients change the branding without a fork?</li>
+      <li>How did you handle breaking changes for consumers?</li>
+      <li>Bundle size? <mark>[kB gzipped]</mark> What did you do to keep it small?</li>
+      <li>Where do secret keys live? (Never in the widget: use a backend proxy or short-lived tokens.)</li>
+    </ul>
+    <p class="hint">Review: <a href="#tooling">Building a library</a>, <a href="#ui-kit">UI kit</a>, <a href="#security">Security</a>.</p>
+  </div></details>
+  <details class="qa"><summary>A visual editor: diagrams, forms or page builder</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> how the document is modelled (a graph or a tree, a JSON schema, validation such as cycles and unreachable nodes), where editor state lives, undo and redo, autosave and conflicts, heavy parts loaded on demand, and how large documents stay fast.</p>
+    <p><strong>Likely questions:</strong></p>
+    <ul>
+      <li>How would you implement undo/redo?</li>
+      <li>How do you validate a document before saving?</li>
+      <li>Which library did you use for the canvas, and why? <mark>[your answer]</mark></li>
+      <li>How did you keep the editor responsive with many nodes?</li>
+    </ul>
+    <p class="hint">Review: <a href="#patterns">Command and State patterns</a>, <a href="#state-mgmt">State management</a>, <a href="#big-data">Heavy widgets</a>.</p>
+  </div></details>
+  <details class="qa"><summary>Live updates: chat, live dashboard, shared sessions</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> why you chose polling, SSE or WebSocket, how the connection is authenticated, reconnecting with backoff, messages that arrive late or twice, and what the user sees while offline.</p>
+    <p><strong>Likely questions:</strong></p>
+    <ul>
+      <li>How did you handle a dropped connection?</li>
+      <li>How did you show thousands of messages or log lines without freezing?</li>
+      <li>How did you test it?</li>
+    </ul>
+    <p class="hint">Review: <a href="#network">Real-time transports</a>, <a href="#big-data">Virtualization</a>.</p>
+  </div></details>
+  <details class="qa"><summary>An admin panel: roles, permissions, big tables</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> how permissions reach the UI, hiding or disabling actions, and why the frontend check is only UX: the server must enforce it. Then the table: server-side filters and sorting, filters in the URL, bulk actions.</p>
+    <p class="hint">Review: <a href="#auth">Auth and permissions</a>, <a href="#big-data">Large data</a>, <a href="#css-a11y">Accessibility</a>.</p>
+  </div></details>
+  <details class="qa"><summary>A system for professionals who use it all day</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> who the users are and how fast they must work, keyboard-first input, preventing mistakes, connected devices or other systems, and what happens when the network fails.</p>
+    <p><strong>Likely questions:</strong></p>
+    <ul>
+      <li>How did you design the UI for speed and fewer errors?</li>
+      <li>How did you learn what the users really need?</li>
+    </ul>
+    <p class="hint">Review: <a href="#a11y-deep">Accessible components</a>, <a href="#data-loading">Reliable data loading</a>.</p>
+  </div></details>
+  <details class="qa"><summary>A map or marketplace with search and filters</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> many markers on a map (clustering, loading by visible bounds, debounced <code>moveend</code>), keeping the map, the list and the URL in sync, live prices or bids, and conflicts when two users act at once.</p>
+    <p class="hint">Review: <a href="#big-data">Maps with many markers</a>, <a href="#network">Optimistic updates</a>.</p>
+  </div></details>
+  <details class="qa"><summary>A public service with payments</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> where the calculation rules live (the server decides, the client only previews), the payment flow and its failure states (redirects, pending payments, retries, idempotency), and accessibility and clarity for a wide audience.</p>
+    <p class="hint">Review: <a href="#solid">OCP (calculation rules)</a>, <a href="#web-attacks">Web attacks</a>.</p>
+  </div></details>
+  <details class="qa"><summary>An online shop</summary><div class="ans">
+    <p><strong>Be ready to explain:</strong> catalog filters in the URL, cart and checkout, product images and LCP, SEO, caching with prices that change.</p>
+    <p class="hint">Review: <a href="#http-seo">HTTP and SEO</a>, <a href="#perf">Performance</a>.</p>
+  </div></details>
+
+  <h3>Choose a STAR story for each question</h3>
+  <table>
+    <thead><tr><th>Question type</th><th>What makes a good story</th></tr></thead>
+    <tbody>
+      <tr><td>Hardest technical problem</td><td>A bug or integration where the first explanation was wrong, and how you found the real one</td></tr>
+      <tr><td>A design or architecture decision you drove</td><td>Two real options, why you chose one, and what it cost</td></tr>
+      <tr><td>Leadership and mentoring</td><td>One person or team that works better because of you: reviews, onboarding, interviews</td></tr>
+      <tr><td>Working with design and product</td><td>A feature you made simpler by talking to design or product before coding</td></tr>
+      <tr><td>Delivering under pressure</td><td>A fixed date: what you left out on purpose, and who agreed to it</td></tr>
+      <tr><td>A failure and what you learned</td><td><mark>[choose an honest one: a production bug, a wrong estimate, a library choice you reversed]</mark></td></tr>
+      <tr><td>Quality</td><td>Something you added that now catches mistakes: tests, checks in CI, monitoring</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Tricky questions about a CV</h3>
+  <details class="qa"><summary>"You have a second job or a side project. How do you manage both?"</summary><div class="ans">
+    <p>Give a clear, honest answer: how you split the time, that it doesn't conflict with the main job, and what it gives you. Check your contract, and decide in advance whether you would continue it next to the new job.</p>
+  </div></details>
+  <details class="qa"><summary>"You've done many different things. Are you a specialist or a generalist?"</summary><div class="ans">
+    <p>Name your core first, then show what the rest adds: "Frontend is my core. Working with the backend and design makes me better at it: I understand the API side, and I can talk to every role on the team."</p>
+  </div></details>
+  <details class="qa"><summary>"What would you do differently in your current project?"</summary><div class="ans">
+    <p>Have one real, specific answer ready (for example a shared contract you'd define earlier, more tests around integrations, or a state-management choice). Seniors are expected to be self-critical about architecture, without blaming others.</p></div></details>
+  <details class="qa"><summary>"What do you look for when you interview other developers?"</summary><div class="ans">
+    <p>Describe a process: fundamentals such as closures and the event loop, a small practical task, how the person explains trade-offs, communication. Then say what separates a good candidate from a great one, and one mistake you learned to avoid as an interviewer. If you have never interviewed, say so and describe how you would do it.</p>
+  </div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=ZcNT-FoLJ3o" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to answer "Tell me about yourself" for engineers<small>A Google recruiter's advice</small></span></a>
+    <a href="https://www.youtube.com/watch?v=0PN_W-7fBRo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How successful software engineers answer "Tell me about yourself"<small>Structure and examples</small></span></a>
+  </div></div>
+  <div class="review" data-review="experience"></div>
+</section>

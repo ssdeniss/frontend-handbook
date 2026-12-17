@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Promise states: pending settles once into fulfilled or rejected">
+  <rect x="40" y="50" width="160" height="50" rx="10" class="d-amb"/><text x="120" y="80" text-anchor="middle" class="d-tb">pending</text>
+  <rect x="380" y="10" width="200" height="50" rx="10" class="d-grn"/><text x="480" y="32" text-anchor="middle" class="d-tb">fulfilled</text><text x="480" y="50" text-anchor="middle" class="d-code">.then(value)</text>
+  <rect x="380" y="90" width="200" height="50" rx="10" class="d-red"/><text x="480" y="112" text-anchor="middle" class="d-tb">rejected</text><text x="480" y="130" text-anchor="middle" class="d-code">.catch(reason)</text>
+  <line x1="200" y1="70" x2="378" y2="38" class="d-line" marker-end="url(#arr)"/><line x1="200" y1="82" x2="378" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <text x="290" y="44" text-anchor="middle" class="d-code">resolve()</text><text x="290" y="120" text-anchor="middle" class="d-code">reject() / throw</text>
+  <text x="670" y="70" text-anchor="middle" class="d-m">settled once,</text><text x="670" y="88" text-anchor="middle" class="d-m">never changes</text>
+</svg>

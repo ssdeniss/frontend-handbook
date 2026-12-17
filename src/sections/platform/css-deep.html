@@ -1,0 +1,310 @@
+<section class="topic" id="css-deep" data-title="Modern CSS & Houdini" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Modern CSS and Houdini, with live examples</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="cd-layout">Flex shorthand, position, sticky, margins that collapse</label>
+    <label class="check"><input type="checkbox" id="cd-select">:has(), :is(), :where() and nesting</label>
+    <label class="check"><input type="checkbox" id="cd-prop">@property: why a plain variable does not animate</label>
+    <label class="check"><input type="checkbox" id="cd-motion">Popover, anchor, scroll-driven animation, view transitions</label>
+    <label class="check"><input type="checkbox" id="cd-houdini">Houdini: each API, its support, and a paint worklet from memory</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li><code>:has()</code> styles a parent by its content and replaces many class toggles.</li>
+    <li><code>@property</code> gives a variable a type, so it can be animated.</li>
+    <li>Houdini: <code>@property</code> and Typed OM work everywhere; <code>paint()</code> only in Chromium.</li>
+    <li>Height to auto: animate a grid row from <code>0fr</code> to <code>1fr</code>.</li>
+    <li><code>position: sticky</code> needs a <code>top</code> and no parent with <code>overflow</code> in between.</li>
+    <li>Vertical margins of neighbours collapse into the larger one, but not in flex or grid.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Browser versions in the table below come from MDN data. <a href="https://github.com/mdn/browser-compat-data" target="_blank" rel="noopener">MDN</a></p></div>
+  <div class="key"><b>Try it here:</b> the boxes marked "Live example" really run in this page. Change them, then open DevTools and look at the same element.</div>
+
+  <h3>Layout questions you always get</h3>
+  <div class="demo demo-flex">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"><i>1</i><i>2</i><i>3</i></div>
+    <div class="demo-ctl"><label data-dyn>justify-content <select data-set="--justify-content"><option>flex-start</option><option>center</option><option>space-between</option><option>space-around</option><option>flex-end</option></select></label><label data-dyn>align-items <select data-set="--align-items"><option>stretch</option><option>center</option><option>flex-start</option><option>flex-end</option></select></label><label data-dyn>flex-direction <select data-set="--flex-direction"><option>row</option><option>column</option><option>row-reverse</option></select></label></div>
+    <p class="hint"><code>justify-content</code> works along the main axis, <code>align-items</code> across it. Choose <code>column</code> and they swap directions.</p>
+  </div>
+  <table>
+    <thead><tr><th>Shorthand</th><th>Means</th><th>In words</th></tr></thead>
+    <tbody>
+      <tr><td><code>flex: 1</code></td><td><code>1 1 0%</code></td><td>ignore the content, share the space equally</td></tr>
+      <tr><td><code>flex: auto</code></td><td><code>1 1 auto</code></td><td>start from the content, then share what is left</td></tr>
+      <tr><td><code>flex: none</code></td><td><code>0 0 auto</code></td><td>never grow, never shrink: icons, avatars</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>position</th><th>Placed relative to</th><th>Keeps its place in the page</th></tr></thead>
+    <tbody>
+      <tr><td><code>relative</code></td><td>its own normal place</td><td>yes</td></tr>
+      <tr><td><code>absolute</code></td><td>the nearest positioned parent</td><td>no</td></tr>
+      <tr><td><code>fixed</code></td><td>the window, or a parent with <code>transform</code></td><td>no</td></tr>
+      <tr><td><code>sticky</code></td><td>its scroll container, inside its parent</td><td>yes</td></tr>
+    </tbody>
+  </table>
+<pre><code>/* Center anything */
+.center  { display: grid; place-items: center; }
+
+/* Footer at the bottom, even on a short page */
+.page    { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; }
+
+/* Three lines of text, then "…" */
+.clamp   { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+
+/* A photo that keeps its place while it loads */
+.photo   { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+
+/* Cover the parent, which is position: relative */
+.overlay { position: absolute; inset: 0; }
+
+/* Titles and buttons line up between neighbouring cards */
+.card    { display: grid; grid-template-rows: subgrid; grid-row: span 3; }</code></pre>
+
+  <h3>Selectors that replace JavaScript</h3>
+  <div class="demo demo-has">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"><label><input type="radio" name="demo-plan" checked> Free</label><label><input type="radio" name="demo-plan"> Team</label><label><input type="radio" name="demo-plan"> Company</label></div>
+    <p class="hint">The chosen card is styled by <code>label:has(:checked)</code>. No class is added and no script runs.</p>
+  </div>
+<pre><code>.plan:has(:checked)        { border-color: var(--accent); }   /* a parent reacts to its child */
+.field:has(:user-invalid)  { color: var(--red); }             /* only after the user has typed */
+body:has(dialog[open])     { overflow: hidden; }              /* stop the page behind a modal */
+
+:is(h1, h2, #title) a  { }   /* takes the specificity of the strongest item: the id */
+:where(h1, h2, #title) a { } /* the list adds 0: ideal for defaults people will override */
+
+.card {                      /* nesting works without Sass */
+  padding: 1rem;
+  &amp;:hover { background: var(--surface); }
+  @media (width &gt;= 40rem) { padding: 2rem; }
+}</code></pre>
+
+  <h3>Custom properties and @property</h3>
+  <p>A normal variable is just text, so the browser can't animate it. <code>@property</code> gives it a type. This is the part of Houdini that works in every browser today.</p>
+  <div class="demo demo-ring">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"><div><i class="ring plain"></i><p>Plain variable: jumps</p></div><div><i class="ring typed"></i><p>With @property: moves</p></div></div>
+    <div class="demo-ctl"><label><input type="checkbox"> Fill to 75%</label></div>
+  </div>
+<pre><code>@property --deg {
+  syntax: '&lt;angle&gt;';       /* the type: the browser can now count between two values */
+  inherits: false;
+  initial-value: 0deg;
+}
+.ring {
+  background: conic-gradient(var(--accent) var(--deg), var(--surface-2) 0);
+  transition: --deg 600ms ease-out;
+}
+.ring.done { --deg: 270deg; }</code></pre>
+  <table>
+    <thead><tr><th>Question</th><th>CSS variable</th><th>Sass variable</th></tr></thead>
+    <tbody>
+      <tr><td>When does it exist?</td><td>in the browser, at runtime</td><td>only during the build</td></tr>
+      <tr><td>Can it change with the theme or from JavaScript?</td><td>yes</td><td>no</td></tr>
+      <tr><td>Does it inherit through the page?</td><td>yes</td><td>no</td></tr>
+      <tr><td>Works inside a media query condition?</td><td>no</td><td>yes</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Animation without a library</h3>
+  <div class="demo demo-pop">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"><button class="btn demo-anchor" type="button" popovertarget="css-pop">Open the menu</button><div id="css-pop" class="css-pop" popover><p>Opened by HTML, placed and animated by CSS. Esc closes it.</p></div></div>
+  </div>
+<pre><code>&lt;button popovertarget="menu" class="trigger"&gt;Open the menu&lt;/button&gt;
+&lt;div id="menu" popover&gt;…&lt;/div&gt;
+
+.trigger { anchor-name: --trigger; }
+#menu {
+  position-anchor: --trigger;
+  position-area: bottom;                    /* under the button */
+  position-try-fallbacks: flip-block;       /* no room below? go above */
+  opacity: 0;                               /* the closed state, also used while closing */
+  transition: opacity .2s, display .2s allow-discrete, overlay .2s allow-discrete;
+}
+#menu:popover-open { opacity: 1; }
+@starting-style { #menu:popover-open { opacity: 0; } }   /* where the opening starts from */</code></pre>
+  <div class="demo demo-scroll">
+    <p class="demo-tag">Live example</p>
+    <div class="stage" tabindex="0"><i class="bar"></i><p>Scroll this box and watch the line at the top.</p><p>The line is a normal animation from 0 to 100% of the width.</p><p>Its clock is the scroll position, not time.</p><p>No scroll listener runs, so it stays smooth while JavaScript is busy.</p></div>
+  </div>
+<pre><code>.progress { transform-origin: left; animation: grow linear; animation-timeline: scroll(); }
+@keyframes grow { from { transform: scaleX(0); } }
+
+/* A card appears as it enters the screen */
+@supports (animation-timeline: view()) {
+  .card {
+    animation: appear linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 80%;
+  }
+}
+@keyframes appear { from { opacity: 0; transform: translateY(2rem); } }
+
+/* Two states of the page, animated: JavaScript changes the DOM, CSS does the rest */
+document.startViewTransition(() =&gt; showDetails(id));
+/* The same name before and after: the photo flies to its new place */
+.photo { view-transition-name: photo; }</code></pre>
+
+  <h3>CSS Houdini: your own CSS features</h3>
+  <p>Houdini is a group of browser APIs that open the steps of the CSS engine to your code. Instead of changing styles from JavaScript after the page is drawn, you plug into the drawing itself.</p>
+  <figure class="diagram">
+    <!-- image: css-deep/houdini-hooks-by-rendering-step-property.svg -->
+  </figure>
+
+  <h4 class="ex-title">Paint API: a background drawn by your code</h4>
+  <div class="demo demo-waves">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"></div>
+    <div class="demo-ctl"><label>Waves <input type="range" min="1" max="12" step="1" value="3" data-set="--wave-count" data-unit=""></label><label>Height <input type="range" min="0" max="40" step="1" value="18" data-set="--wave-height" data-unit=""></label></div>
+    <p class="hint">Each change of a variable calls <code>paint()</code> again. In Firefox and Safari you see the plain gradient: that is the fallback.</p>
+  </div>
+<pre><code>// waves.js: runs in a worklet, with no DOM, no window and no fetch
+registerPaint('waves', class {
+  static inputProperties = ['--wave-count', '--wave-height', '--wave-color'];
+
+  paint(ctx, { width, height }, props) {
+    const count = props.get('--wave-count').value;
+    const size = props.get('--wave-height').value;
+    ctx.fillStyle = props.get('--wave-color').toString();
+    ctx.beginPath();
+    ctx.moveTo(0, height);
+    for (let x = 0; x &lt;= width; x++) {
+      ctx.lineTo(x, height / 2 + Math.sin(x / width * count * 2 * Math.PI) * size);
+    }
+    ctx.lineTo(width, height);
+    ctx.fill();
+  }
+});</code></pre>
+<pre><code>// main.js
+if ('paintWorklet' in CSS) CSS.paintWorklet.addModule('/waves.js');
+
+/* styles.css */
+@property --wave-count  { syntax: '&lt;number&gt;'; inherits: true; initial-value: 3; }
+@property --wave-height { syntax: '&lt;number&gt;'; inherits: true; initial-value: 18; }
+@property --wave-color  { syntax: '&lt;color&gt;';  inherits: true; initial-value: green; }
+
+.hero { background: linear-gradient(transparent 50%, green 0); }   /* everybody */
+@supports (background: paint(waves)) {
+  .hero { background: paint(waves); }                              /* Chromium */
+}</code></pre>
+
+  <h4 class="ex-title">A ripple button: Paint API plus @property</h4>
+  <div class="demo demo-ripple">
+    <p class="demo-tag">Live example</p>
+    <div class="stage"><button type="button" class="ripple-btn">Click me</button></div>
+    <p class="hint">No extra elements in the page: the circle is part of the background.</p>
+  </div>
+<pre><code>registerPaint('ripple', class {
+  static inputProperties = ['--ripple', '--ripple-x', '--ripple-y'];
+
+  paint(ctx, { width, height }, props) {
+    const t = props.get('--ripple').value;          // 0 → 1 during the animation
+    if (t === 0 || t === 1) return;
+    ctx.globalAlpha = (1 - t) * 0.35;               // the label stays readable
+    ctx.fillStyle = 'white';
+    ctx.beginPath();
+    ctx.arc(props.get('--ripple-x').value, props.get('--ripple-y').value,
+            Math.hypot(width, height) * t, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+});
+
+// main.js: --ripple is registered as a &lt;number&gt;, so it can be animated
+button.addEventListener('click', e =&gt; {
+  button.style.setProperty('--ripple-x', e.offsetX);
+  button.style.setProperty('--ripple-y', e.offsetY);
+  button.animate({ '--ripple': [0, 1] }, 600);
+});</code></pre>
+
+  <h4 class="ex-title">Typed OM: numbers instead of strings</h4>
+  <div class="compare">
+    <div><span class="label bad">Strings: parse and glue</span>
+<pre><code>const w = getComputedStyle(el).width;   // "200px"
+el.style.width = parseFloat(w) + 20 + 'px';</code></pre></div>
+    <div><span class="label good">Typed values</span>
+<pre><code>const w = el.computedStyleMap().get('width');
+w.value;   // 200
+w.unit;    // "px"
+el.attributeStyleMap.set('width', w.add(CSS.px(20)));</code></pre></div>
+  </div>
+
+  <h3>What can I use in production?</h3>
+  <p>First version with support, from MDN data, December 2026. Anything not supported everywhere needs a fallback that still works.</p>
+  <table>
+    <thead><tr><th>Feature</th><th>Chrome</th><th>Firefox</th><th>Safari</th><th>Without it</th></tr></thead>
+    <tbody>
+      <tr><td><code>:has()</code></td><td>105</td><td>121</td><td>15.4</td><td>a class from JavaScript</td></tr>
+      <tr><td>subgrid</td><td>117</td><td>71</td><td>16</td><td>fixed row heights</td></tr>
+      <tr><td><code>@property</code></td><td>85</td><td>128</td><td>16.4</td><td>the value jumps</td></tr>
+      <tr><td>Typed OM</td><td>66</td><td>161</td><td>16.4</td><td><code>getComputedStyle</code></td></tr>
+      <tr><td><code>@starting-style</code></td><td>117</td><td>129</td><td>17.5</td><td>opens without animation</td></tr>
+      <tr><td>View transitions</td><td>111</td><td>144</td><td>18</td><td>the change is instant</td></tr>
+      <tr><td>Anchor positioning</td><td>125</td><td>147</td><td>26</td><td>Floating UI</td></tr>
+      <tr><td>Scroll-driven animations</td><td>115</td><td>159</td><td>26</td><td>the final state, no motion</td></tr>
+      <tr><td><code>paint()</code></td><td>65</td><td>no</td><td>no</td><td>gradient, SVG or a mask</td></tr>
+      <tr><td><code>interpolate-size</code></td><td>129</td><td>no</td><td>no</td><td>animate grid rows, see below</td></tr>
+    </tbody>
+  </table>
+
+  <details class="qa ex"><summary>Practice: a skeleton loader</summary><div class="ans">
+  <p>Grey lines with a light band that moves across them. One element per line, smooth, and quiet for people who asked for less motion.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>.skeleton { position: relative; overflow: hidden; height: 1rem; border-radius: .5rem; background: #8883; }
+.skeleton::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, #fff4, transparent);
+  transform: translateX(-100%);
+  animation: shine 1.4s infinite;
+}
+@keyframes shine { to { transform: translateX(100%); } }   /* transform only: no repaint of the page */
+@media (prefers-reduced-motion: reduce) { .skeleton::after { animation: none; } }</code></pre>
+  <p>Put <code>aria-busy="true"</code> on the container, and hide the lines from screen readers with <code>aria-hidden</code>.</p></details></div></details>
+
+  <details class="qa ex"><summary>Practice: diagonal stripes with the Paint API</summary><div class="ans">
+  <p>Write a worklet that fills any element with diagonal stripes. The distance between them comes from <code>--stripe</code>, a registered <code>&lt;number&gt;</code>.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>registerPaint('stripes', class {
+  static inputProperties = ['--stripe'];
+  paint(ctx, { width, height }, props) {
+    const step = props.get('--stripe').value;
+    ctx.strokeStyle = 'gray';
+    ctx.lineWidth = step / 4;
+    for (let x = -height; x &lt; width; x += step) {
+      ctx.beginPath();
+      ctx.moveTo(x, height);
+      ctx.lineTo(x + height, 0);
+      ctx.stroke();
+    }
+  }
+});</code></pre>
+  <p>Then say the honest part: for plain stripes <code>repeating-linear-gradient</code> is enough and works everywhere. Paint is worth it when the picture depends on the element's size or is different every time.</p></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is CSS Houdini, and would you use it in production?</summary><div class="ans">
+    <p>A group of APIs that let you extend CSS itself: typed variables, typed values in JavaScript, and custom painting, layout and animation. <code>@property</code> and Typed OM: yes, they work everywhere. The Paint API: only for decoration with a fallback, because only Chromium has it. Layout and Animation worklets never shipped, so I know the idea but don't plan on them.</p></div></details>
+  <details class="qa"><summary>What is a worklet? How is it different from a Web Worker?</summary><div class="ans">
+    <p>Both run apart from the page and have no DOM. A worker is a long-living thread that you send messages to. A worklet is a small script the browser calls itself at one step of its work, for example on every paint. It may be called often, restarted, or run in several copies, so it must not keep state and must be fast.</p></div></details>
+  <details class="qa"><summary><code>position: sticky</code> doesn't stick. What do you check?</summary><div class="ans">
+    <p>Three things. Is there a <code>top</code> (or another side)? Does any parent have <code>overflow: hidden</code>, <code>auto</code> or <code>scroll</code>? Then it sticks to that parent and not to the window; <code>overflow: clip</code> avoids this. Is the direct parent taller than the element? It only sticks inside its parent, so in a short wrapper it has nowhere to move.</p></div></details>
+  <details class="qa"><summary>How do you animate height to <code>auto</code>?</summary><div class="ans">
+    <p>The trick that works everywhere is a grid row that goes from <code>0fr</code> to <code>1fr</code>, with <code>overflow: hidden</code> and <code>min-height: 0</code> on the child. Chromium also has <code>interpolate-size: allow-keywords</code>, which allows <code>height: auto</code> directly. Both cause layout on every frame, so for a big list I animate <code>transform</code> and <code>opacity</code> instead.</p>
+<pre><code>.panel          { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s; }
+.panel.open     { grid-template-rows: 1fr; }
+.panel &gt; div    { overflow: hidden; min-height: 0; }</code></pre></div></details>
+  <details class="qa"><summary>The space between two blocks is 24px and not 40px, although the margins are 24 and 16. Why?</summary><div class="ans">
+    <p>Vertical margins of neighbouring blocks collapse: the larger one wins. The margin of a first child can also escape through its parent. It doesn't happen in flex or grid, or when there is padding or a border between them. I avoid the question by spacing children with <code>gap</code>.</p></div></details>
+  <details class="qa"><summary>When is JavaScript still better than CSS for animation?</summary><div class="ans">
+    <p>When the movement depends on something only known at runtime: dragging, physics, a path calculated from data, or a sequence the user can interrupt. Then I use the Web Animations API or a library, still on <code>transform</code> and <code>opacity</code>. Hover, open and close, page changes and scroll effects are CSS today.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=5eBar5TI71M" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Extending CSS with Houdini<small>Chrome for Developers</small></span></a>
+    <a href="https://www.youtube.com/watch?v=PSJyj2iE4u4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>CSS Houdini, paint worklets<small>TypeWithMe</small></span></a>
+    <a href="https://www.youtube.com/watch?v=IdxzJLQ3Mbs" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>I never thought of using CSS animations like this before!<small>Kevin Powell</small></span></a>
+  </div></div>
+  <div class="review" data-review="css-deep"></div>
+</section>

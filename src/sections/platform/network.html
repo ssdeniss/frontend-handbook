@@ -1,0 +1,243 @@
+<section class="topic" id="network" data-title="Networking & data" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Networking and data fetching</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="net-api">REST vs GraphQL vs tRPC, OpenAPI codegen</label>
+    <label class="check"><input type="checkbox" id="net-realtime">Polling vs SSE vs WebSockets</label>
+    <label class="check"><input type="checkbox" id="net-cache">HTTP caching: Cache-Control, ETag, 304</label>
+    <label class="check"><input type="checkbox" id="net-patterns">Optimistic updates, pagination, retries, deduplication</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Polling is the simplest, SSE streams one way, WebSocket goes both ways.</li>
+    <li>A WebSocket needs reconnects with growing delays, a heartbeat and catching up on missed messages.</li>
+    <li>Cursor pagination stays correct while data changes; offset is simpler but can skip or repeat rows.</li>
+    <li>Map the server's data at the border, so a renamed field breaks one file and not the UI.</li>
+    <li>GraphQL reports field errors in the body, often with status 200: check <code>errors</code>.</li>
+    <li>Large files go in parts straight to storage through signed URLs.</li>
+  </ul>
+  </div>
+
+  <table>
+    <thead><tr><th></th><th>REST</th><th>GraphQL</th><th>tRPC</th></tr></thead>
+    <tbody>
+      <tr><td>Shape</td><td>resources + HTTP verbs</td><td>one endpoint, client picks fields</td><td>call typed server functions</td></tr>
+      <tr><td>Strengths</td><td>simple, HTTP caching, universal</td><td>no over/under-fetching, one round trip for nested data</td><td>end-to-end types with zero codegen</td></tr>
+      <tr><td>Costs</td><td>several round trips, over-fetching</td><td>caching is harder, server complexity, N+1 queries</td><td>TypeScript on both ends, same monorepo</td></tr>
+      <tr><td>Types on the client</td><td>OpenAPI → generated client (orval, openapi-typescript)</td><td>GraphQL codegen</td><td>inferred directly</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Real-time: which transport?</h3>
+  <figure class="diagram">
+    <!-- image: network/short-polling-long-polling-server-sent.svg -->
+    <figcaption>Notifications, live prices, AI token streaming → SSE. Chat, collaboration, remote desktop (VNC/RFB) → WebSocket.</figcaption>
+  </figure>
+<pre><code>// SSE: built-in reconnection
+const events = new EventSource('/api/notifications');
+events.onmessage = e =&gt; addNotification(JSON.parse(e.data));
+
+// WebSocket with reconnect + exponential backoff
+function connect(url: string, onMessage: (d: unknown) =&gt; void, attempt = 0) {
+  const ws = new WebSocket(url);
+  ws.onopen = () =&gt; { attempt = 0; };
+  ws.onmessage = e =&gt; onMessage(JSON.parse(e.data));
+  ws.onclose = () =&gt; setTimeout(() =&gt; connect(url, onMessage, attempt + 1), Math.min(30_000, 500 * 2 ** attempt));
+  return ws;
+}</code></pre>
+
+  <h3>HTTP caching</h3>
+  <figure class="diagram">
+    <!-- image: network/http-cache-fresh-hit-served-locally.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Asset</th><th>Header</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Hashed JS/CSS (<code>app.3f9a.js</code>)</td><td><code>Cache-Control: public, max-age=31536000, immutable</code></td><td>the file name changes when content changes</td></tr>
+      <tr><td><code>index.html</code></td><td><code>Cache-Control: no-cache</code> + <code>ETag</code></td><td>always revalidate, so new deploys are picked up (no-cache ≠ no-store)</td></tr>
+      <tr><td>Private API data</td><td><code>Cache-Control: private, no-store</code></td><td>never store on shared caches or disk</td></tr>
+      <tr><td>Public, slow-changing data</td><td><code>max-age=60, stale-while-revalidate=600</code></td><td>instant response, refreshed in the background</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Optimistic update with TanStack Query</h3>
+<pre><code>const qc = useQueryClient();
+const toggleDone = useMutation({
+  mutationFn: (todo: Todo) =&gt; api.updateTodo({ ...todo, done: !todo.done }),
+  onMutate: async (todo) =&gt; {
+    await qc.cancelQueries({ queryKey: ['todos'] });
+    const previous = qc.getQueryData&lt;Todo[]&gt;(['todos']);
+    qc.setQueryData&lt;Todo[]&gt;(['todos'], old =&gt; old?.map(t =&gt; t.id === todo.id ? { ...t, done: !t.done } : t));
+    return { previous };                                   // snapshot for rollback
+  },
+  onError: (_err, _todo, ctx) =&gt; qc.setQueryData(['todos'], ctx?.previous),
+  onSettled: () =&gt; qc.invalidateQueries({ queryKey: ['todos'] }),   // re-sync with the server
+});</code></pre>
+
+  <h3>Where does the time of a request go?</h3>
+  <figure class="diagram">
+    <!-- image: network/one-request-dns-tcp-and-tls.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>What you see in the Network tab</th><th>Likely cause</th><th>What helps</th></tr></thead>
+    <tbody>
+      <tr><td>Long DNS, TCP, TLS</td><td>a new domain far away</td><td><code>preconnect</code>, a CDN, fewer domains</td></tr>
+      <tr><td>Long waiting</td><td>a slow query or no cache on the server</td><td>look at the backend: index, cache, streaming</td></tr>
+      <tr><td>Long download</td><td>a big answer or a slow network</td><td>fewer fields, pages, Brotli</td></tr>
+      <tr><td>Requests start one after another</td><td>a waterfall in the code</td><td><code>Promise.all</code>, load in the route</td></tr>
+      <tr><td>"Stalled" for a long time</td><td>HTTP/1.1: only 6 connections per domain</td><td>HTTP/2, HTTP/3</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Don't let the server's shape into your UI</h3>
+  <p>Types don't check data at runtime: <code>res.json() as Order</code> is a promise nobody keeps. Check once at the border and convert to what the UI needs.</p>
+<pre><code>const OrderDto = z.object({            // what the server sends
+  id: z.string(),
+  total_cents: z.number().int(),
+  created_at: z.iso.datetime(),
+});
+type Order = { id: string; total: number; createdAt: Date };      // what the UI uses
+
+const toOrder = (dto: z.infer&lt;typeof OrderDto&gt;): Order =&gt; ({
+  id: dto.id, total: dto.total_cents / 100, createdAt: new Date(dto.created_at),
+});
+
+async function getOrder(id: string, signal?: AbortSignal): Promise&lt;Order&gt; {
+  const res = await fetch(`/api/orders/${encodeURIComponent(id)}`, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return toOrder(OrderDto.parse(await res.json()));   // a wrong shape fails here, with a clear message
+}</code></pre>
+
+  <h3>The same screen with REST and GraphQL</h3>
+<pre><code>// REST: three requests, the last two wait for the first
+GET /orders/42             → { id, customerId, ... }
+GET /customers/7           → 30 fields, the screen needs 1
+GET /orders/42/lines
+
+// GraphQL: one request, only the needed fields
+query OrderScreen($id: ID!) {
+  order(id: $id) {
+    id
+    customer { name }
+    lines { title price }
+  }
+}
+
+// The answer can be 200 OK and still contain an error
+{ "data": { "order": null }, "errors": [{ "message": "Not allowed", "path": ["order"] }] }</code></pre>
+  <p>On the server each <code>customer</code> could become its own SQL query: the N+1 problem. DataLoader collects the ids of one tick and loads them together.</p>
+
+  <h3>A WebSocket that survives a real network</h3>
+  <figure class="diagram">
+    <!-- image: network/connected-then-silence-for-45-seconds.svg -->
+  </figure>
+<pre><code>class LiveSocket {
+  #url; #onEvent; #ws; #timer;
+  #attempt = 0; #lastId = 0; #closed = false;
+
+  constructor(url, onEvent) { this.#url = url; this.#onEvent = onEvent; this.#open(); }
+
+  #open() {
+    const ws = this.#ws = new WebSocket(`${this.#url}?after=${this.#lastId}`);   // ask for what we missed
+    ws.onopen = () =&gt; { this.#attempt = 0; this.#watch(); };
+    ws.onmessage = e =&gt; {
+      this.#watch();
+      const msg = JSON.parse(e.data);
+      if (msg.type === 'ping') return;
+      this.#lastId = msg.id;
+      this.#onEvent(msg);
+    };
+    ws.onclose = () =&gt; {
+      clearTimeout(this.#timer);
+      if (this.#closed) return;
+      const limit = Math.min(30_000, 500 * 2 ** this.#attempt++);
+      this.#timer = setTimeout(() =&gt; this.#open(), Math.random() * limit);       // jitter: not all clients at once
+    };
+  }
+  // The server pings every 20 s. Silence for 45 s means a dead connection that never sent "close".
+  #watch() {
+    clearTimeout(this.#timer);
+    this.#timer = setTimeout(() =&gt; this.#ws.close(), 45_000);
+  }
+  close() { this.#closed = true; clearTimeout(this.#timer); this.#ws.close(); }
+}</code></pre>
+
+  <h3>Uploading files</h3>
+  <table>
+    <thead><tr><th>Way</th><th>Good for</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td>Through your API</td><td>small files, simple rules</td><td>the server is busy with every byte</td></tr>
+      <tr><td>Presigned URL, straight to storage</td><td>images, documents</td><td>check type and size when you sign, and again after the upload</td></tr>
+      <tr><td>In parts</td><td>video, big exports, bad networks</td><td>someone must finish or delete half-done uploads</td></tr>
+    </tbody>
+  </table>
+<pre><code>// fetch can't report upload progress in every browser, so this is still XMLHttpRequest
+function upload(url, file, { onProgress, signal } = {}) {
+  return new Promise((resolve, reject) =&gt; {
+    signal?.throwIfAborted();
+    const xhr = new XMLHttpRequest();
+    xhr.open('PUT', url);
+    xhr.upload.onprogress = e =&gt; { if (e.lengthComputable) onProgress?.(e.loaded / e.total); };
+    xhr.onload = () =&gt; xhr.status &gt;= 200 &amp;&amp; xhr.status &lt; 300 ? resolve() : reject(new Error(`HTTP ${xhr.status}`));
+    xhr.onerror = () =&gt; reject(new Error('Network error'));
+    xhr.onabort = () =&gt; reject(signal.reason);
+    signal?.addEventListener('abort', () =&gt; xhr.abort(), { once: true });
+    xhr.send(file);
+  });
+}
+
+// Big files: send parts, so a lost connection costs one part and not the whole file
+async function uploadInParts(file, urls, { partSize = 8_000_000, done = new Set(), onProgress } = {}) {
+  for (const [i, url] of urls.entries()) {
+    if (done.has(i)) continue;                                        // resume: skip what is already there
+    await upload(url, file.slice(i * partSize, (i + 1) * partSize));  // slice doesn't read the file into memory
+    done.add(i);
+    onProgress?.(done.size / urls.length);
+  }
+}</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Offset or cursor pagination?</summary><div class="ans">
+    <p>Offset (<code>?page=3</code>) is simple and allows jumping to a page, but rows shift when data is inserted, causing duplicates or gaps, and big offsets are slow in the database. Cursor (<code>?after=id_123</code>) is stable and fast: the right choice for feeds and infinite scroll. Use offset for admin tables where "go to page 40" matters.</p></div></details>
+  <details class="qa"><summary>What does a data-fetching library give you over useEffect + fetch?</summary><div class="ans">
+    <p>A cache keyed by query, deduplication of identical requests, background refetching (on focus or reconnect), stale-while-revalidate, retries, pagination helpers, mutations with optimistic updates and invalidation, request cancellation, and DevTools. Hand-written effects usually get race conditions and loading states wrong.</p></div></details>
+  <details class="qa ex"><summary>Exercise: polling that behaves well</summary><div class="ans">
+  <p>Write <code>poll(fn, options)</code>: one request at a time, a pause after each answer, nothing in a background tab, slower after errors, and it can be stopped.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>async function poll(fn, { every = 5000, max = 60_000, signal }) {
+  let delay = every;
+  while (!signal.aborted) {
+    if (!document.hidden) {                       // a background tab asks for nothing
+      try { await fn(signal); delay = every; }
+      catch { delay = Math.min(max, delay * 2); } // the server has problems: ask less often
+    }
+    await new Promise(resolve =&gt; {
+      const timer = setTimeout(resolve, delay);
+      signal.addEventListener('abort', () =&gt; { clearTimeout(timer); resolve(); }, { once: true });
+    });
+  }
+}
+
+const stop = new AbortController();
+poll(loadStatus, { signal: stop.signal });   // later: stop.abort()</code></pre>
+  <p>Why not <code>setInterval</code>: it doesn't wait for the answer, so slow requests pile up and arrive in the wrong order.</p></details></div></details>
+  <details class="qa"><summary>How do you authenticate a WebSocket?</summary><div class="ans">
+    <p>The browser can't set headers on it. With cookies the handshake carries the session, and the server must check the <code>Origin</code> header, because CORS doesn't protect WebSockets. With tokens I get a one-time ticket over HTTP and send it in the first message or the URL; a long-lived token in the URL ends up in logs. The server also closes the socket when the session ends.</p></div></details>
+  <details class="qa"><summary>A user says "the page is slow". How do you find out whether it is the network?</summary><div class="ans">
+    <p>I open the Network tab with their connection speed and look at the shape: one long bar or many in a row. Waiting points to the server, download to the size, a staircase to our code. If the network is quiet but the page is busy, I move to the Performance tab. For all users I look at real-user data, not at my laptop.</p></div></details>
+  <details class="qa"><summary>GraphQL answers 200, but the screen is empty. Why?</summary><div class="ans">
+    <p>GraphQL reports field errors in the body, in <code>errors</code>, often with a partial <code>data</code>. A check of <code>res.ok</code> isn't enough. The client must look at both: show the parts that came and an error for the missing one, and monitoring must count these errors too.</p></div></details>
+  <details class="qa"><summary>How do you let users upload a 2 GB video?</summary><div class="ans">
+    <p>In parts, straight to storage. The server checks the user, the type and the size and returns signed URLs. The browser sends slices of about 8 MB, a few at a time, shows progress and retries only a failed part. The list of finished parts is saved, so a reload continues. After the last part the server joins them, checks the file and starts the processing in a queue.</p></div></details>
+  <details class="qa"><summary>The backend renamed a field and production broke. How do you prevent it?</summary><div class="ans">
+    <p>Three layers. The contract: types generated from OpenAPI in CI, so the build fails. The process: add the new field, move the clients, remove the old one later. The runtime: a schema at the border gives one clear error in monitoring instead of <code>undefined</code> somewhere in the UI.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=jwmVVEMxw50" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>WebSockets vs SSE vs long polling vs WebRTC vs WebTransport<small>All real-time options</small></span></a>
+    <a href="https://www.youtube.com/watch?v=K-bJN6WN8Kw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Polling vs long polling vs WebSockets vs SSE<small>Side-by-side comparison</small></span></a>
+    <a href="https://www.youtube.com/watch?v=TgZnpp5wJWU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>HTTP caching with ETags, explained by example<small>Conditional requests and 304</small></span></a>
+    <a href="https://www.youtube.com/watch?v=HiBDZgTNpXY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Everything you need to know about HTTP caching<small>Cache-Control in depth</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=rest+vs+graphql+vs+trpc" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="network"></div>
+</section>

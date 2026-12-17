@@ -1,0 +1,543 @@
+<section class="topic" id="closures-this" data-title="Closures & this" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Closures and <code>this</code>: in depth, with examples</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Every interview</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ct-what">What a closure is: lexical environments, the five rules</label>
+    <label class="check"><input type="checkbox" id="ct-patterns">Closure patterns: private state, factories, once, memoize, cleanup</label>
+    <label class="check"><input type="checkbox" id="ct-loops">Closures in loops and async code</label>
+    <label class="check"><input type="checkbox" id="ct-react">Stale closures in React and how to fix them</label>
+    <label class="check"><input type="checkbox" id="ct-memory">Closures and memory leaks</label>
+    <label class="check"><input type="checkbox" id="ct-rules">this: the five rules and their priority</label>
+    <label class="check"><input type="checkbox" id="ct-lost">Losing this, and every way to fix it</label>
+    <label class="check"><input type="checkbox" id="ct-arrow">Arrow functions, classes, DOM handlers, call/apply/bind</label>
+    <label class="check"><input type="checkbox" id="ct-quiz">Both output quizzes: 18 out of 18</label>
+  </div>
+
+  <nav class="subnav" aria-label="Closures and this sections">
+    <a href="#ct-s-what">What a closure is</a><a href="#ct-s-patterns">Closure patterns</a><a href="#ct-s-loops">Loops &amp; async</a><a href="#ct-s-react">Stale closures</a><a href="#ct-s-memory">Memory</a><a href="#ct-s-cquiz">Closure quiz</a><a href="#ct-s-rules">this rules</a><a href="#ct-s-lost">Losing this</a><a href="#ct-s-arrow">Arrows &amp; classes</a><a href="#ct-s-bind">call, apply, bind</a><a href="#ct-s-tquiz">this quiz</a><a href="#ct-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A closure is fixed by where the function is written; <code>this</code> by how it is called.</li>
+    <li>A closure sees the variable, so it reads the latest value.</li>
+    <li>Loops: <code>let</code> makes a new variable for each step, <code>var</code> shares one.</li>
+    <li>Stale closure in React: a handler keeps the values of the render that created it. Use an updater function, correct dependencies or a ref.</li>
+    <li>A method passed as a callback loses <code>this</code>: wrap it in an arrow function or use <code>bind</code>.</li>
+    <li><code>call</code> and <code>apply</code> run the function now; <code>bind</code> returns a new one.</li>
+  </ul>
+  </div>
+
+  <div class="key"><b>The two ideas side by side:</b> a <strong>closure</strong> decides which <em>variables</em> a function can see, fixed by <strong>where the function was written</strong>. <code>this</code> decides which <em>object</em> a function works on, fixed by <strong>how the function is called</strong> (except arrow functions, which take <code>this</code> from where they were written, like a variable). Mixing those two up causes most bugs in this area. Short versions of both are in <a href="#js">JavaScript core</a>.</div>
+
+  <!-- ===== WHAT ===== -->
+  <h3 class="principle" id="ct-s-what"><span class="badge b-s">1</span>What a closure is</h3>
+  <p class="def">A closure is a function together with the <strong>lexical environment</strong> it was created in. Every function keeps a hidden link (<code>[[Environment]]</code>) to the scope where it was defined, so it can keep reading and writing those variables even after the outer function has returned.</p>
+  <figure class="diagram">
+    <!-- image: closures-this/two-calls-of-createcounter-create-two.svg -->
+  </figure>
+<pre><code>function createCounter() {
+  let count = 0;                 // lives in this call's environment
+  return function increment() {  // remembers that environment
+    count += 1;
+    return count;
+  };
+}
+const a = createCounter();
+const b = createCounter();
+a(); a();                        // 1, 2
+b();                             // 1: a new call made a new, separate count</code></pre>
+  <table>
+    <thead><tr><th>Rule</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>1. A closure captures the <strong>variable</strong>, not its value at that moment</td><td><code>let x = 1; const f = () =&gt; x; x = 2; f()</code> → 2</td></tr>
+      <tr><td>2. Each call of the outer function creates a <strong>new</strong> environment</td><td>two counters don't share <code>count</code></td></tr>
+      <tr><td>3. Closures created in the <strong>same call share</strong> one environment</td><td>a getter and a setter returned together see the same variable</td></tr>
+      <tr><td>4. Scope is <strong>lexical</strong>: where the function is written, not where it's called</td><td>a function can't see the local variables of its caller</td></tr>
+      <tr><td>5. A closure keeps its environment <strong>alive</strong> as long as the function is reachable</td><td>the source of both private state and memory leaks</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Technically every function in JavaScript is a closure: even a top-level function closes over the module or global scope. The effect only becomes interesting when the function outlives the scope it was created in: returned, stored, passed as a callback or scheduled with a timer.</p>
+
+  <!-- ===== PATTERNS ===== -->
+  <h3 class="principle" id="ct-s-patterns"><span class="badge b-o">2</span>Closure patterns you use every day</h3>
+<pre><code>// 1) Private state: nothing outside can touch balance
+function createAccount(initial = 0) {
+  let balance = initial;
+  return {
+    deposit(amount) {
+      if (amount &lt;= 0) throw new RangeError('Amount must be positive');
+      balance += amount;
+      return balance;
+    },
+    get balance() { return balance; },
+  };
+}
+const acc = createAccount(100);
+acc.deposit(50);          // 150
+// acc.balance = 0;       // TypeError in strict mode (silently ignored in sloppy scripts): getter only
+acc.balance;              // 150
+
+// 2) Function factories: configure once, use many times
+const makeAdder = x =&gt; y =&gt; x + y;
+const add10 = makeAdder(10);
+add10(5);                 // 15
+
+function makePriceFormatter(locale, currency) {
+  const fmt = new Intl.NumberFormat(locale, { style: 'currency', currency });   // created once, reused
+  return amount =&gt; fmt.format(amount);
+}
+const formatMdl = makePriceFormatter('ro-MD', 'MDL');
+
+// 3) once: run a function only the first time
+function once(fn) {
+  let done = false, result;
+  return (...args) =&gt; {
+    if (!done) { done = true; result = fn(...args); }
+    return result;
+  };
+}
+const init = once(x =&gt; x * 2);
+init(5);                  // 10
+init(100);                // 10: the stored result
+
+// 4) memoize: a cache only this function can see
+function memoize(fn) {
+  const cache = new Map();
+  return x =&gt; {
+    if (!cache.has(x)) cache.set(x, fn(x));
+    return cache.get(x);
+  };
+}
+
+// 5) Subscriptions return a cleanup closure
+function subscribe(target, type, handler) {
+  target.addEventListener(type, handler);
+  return () =&gt; target.removeEventListener(type, handler);   // remembers target, type and handler
+}
+const unsubscribe = subscribe(window, 'resize', onResize);
+unsubscribe();
+
+// 6) Partial application: fix some arguments now, pass the rest later
+const log = (level, scope) =&gt; message =&gt; console.log(`[${level}] ${scope}: ${message}`);
+const warnAuth = log('warn', 'auth');
+warnAuth('token expires soon');</code></pre>
+  <p class="hint">Debounce, throttle and curry are closure patterns too; their implementations are in <a href="#js">JavaScript core</a> under "Write it yourself". Every custom React hook relies on closures, and so does the old module pattern (an IIFE returning a public API), which ES modules replaced.</p>
+
+  <!-- ===== LOOPS ===== -->
+  <h3 class="principle" id="ct-s-loops"><span class="badge b-l">3</span>Closures in loops and async code</h3>
+<pre><code>// var: ONE variable for the whole loop, all closures see its final value
+const fns = [];
+for (var i = 0; i &lt; 3; i++) fns.push(() =&gt; i);
+fns.map(f =&gt; f());               // [3, 3, 3]
+
+// Fix 1: let creates a new binding per iteration
+for (let i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 0 1 2
+
+// Fix 2 (pre-ES6): an IIFE gives each closure its own copy
+for (var i = 0; i &lt; 3; i++) fns.push((j =&gt; () =&gt; j)(i));        // 0 1 2
+
+// Fix 3: forEach / map callbacks get a new scope per call
+[0, 1, 2].forEach(i =&gt; setTimeout(() =&gt; console.log(i)));       // 0 1 2
+
+// Async: the closure sees the variable when the callback RUNS, not when it was created
+let status = 'loading';
+setTimeout(() =&gt; console.log(status), 100);   // 'done': the variable changed before the timer fired
+status = 'done';
+
+// Capture the current value explicitly when that's what you need
+const snapshot = status;
+setTimeout(() =&gt; console.log(snapshot), 100);</code></pre>
+
+  <!-- ===== REACT ===== -->
+  <h3 class="principle" id="ct-s-react"><span class="badge b-i">4</span>Stale closures in React</h3>
+  <p>Every render of a component is a new function call, so every handler and effect created during that render closes over <strong>that render's</strong> props and state. If it runs later, it still sees those old values: a "stale closure".</p>
+  <div class="compare">
+    <div><span class="label bad">The counter that stays at 1</span>
+<pre><code>function Timer() {
+  const [count, setCount] = useState(0);
+  useEffect(() =&gt; {
+    const id = setInterval(() =&gt; {
+      setCount(count + 1);   // count is always 0 here:
+    }, 1000);                // the effect closed over render #1
+    return () =&gt; clearInterval(id);
+  }, []);
+  return &lt;p&gt;{count}&lt;/p&gt;;
+}</code></pre></div>
+    <div><span class="label good">Functional update: no captured state needed</span>
+<pre><code>function Timer() {
+  const [count, setCount] = useState(0);
+  useEffect(() =&gt; {
+    const id = setInterval(() =&gt; {
+      setCount(c =&gt; c + 1);  // React passes the latest value
+    }, 1000);
+    return () =&gt; clearInterval(id);
+  }, []);
+  return &lt;p&gt;{count}&lt;/p&gt;;
+}</code></pre></div>
+  </div>
+<pre><code>// Two updates in one handler: both read the same render's value
+function Likes() {
+  const [likes, setLikes] = useState(0);
+  const likeTwice = () =&gt; {
+    setLikes(likes + 1);
+    setLikes(likes + 1);     // still 0 + 1 → shows 1
+    // setLikes(l =&gt; l + 1); setLikes(l =&gt; l + 1);   // → shows 2
+  };
+}
+
+// After await, state in the closure is old: don't trust it
+async function handleSave() {
+  await api.save(form);
+  console.log(form);         // the form from the render that created handleSave
+}
+
+// Need the latest value in a long-lived callback without re-subscribing: a ref
+const latest = useRef(value);
+useEffect(() =&gt; { latest.current = value; });          // update after every render
+useEffect(() =&gt; {
+  const id = setInterval(() =&gt; send(latest.current), 5000);
+  return () =&gt; clearInterval(id);
+}, []);</code></pre>
+  <table>
+    <thead><tr><th>Stale value in…</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>a state update based on old state</td><td>functional update <code>setX(prev =&gt; …)</code></td></tr>
+      <tr><td>an effect that should react to the value</td><td>add it to the dependency array (the ESLint rule catches missing ones)</td></tr>
+      <tr><td>an effect that only needs to <em>read</em> the latest value</td><td><code>useEffectEvent</code> (React 19.2) or a ref updated every render</td></tr>
+      <tr><td>a memoized callback (<code>useCallback</code> with <code>[]</code>)</td><td>correct dependencies, or a functional update so the callback needs none</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== MEMORY ===== -->
+  <h3 class="principle" id="ct-s-memory"><span class="badge b-d">5</span>Closures and memory</h3>
+  <p>A closure keeps its environment reachable for as long as the closure itself is reachable. That's usually what you want, but a long-lived closure (a global listener, a cache, a timer) can keep large data alive by accident.</p>
+  <div class="compare">
+    <div><span class="label bad">Keeps 50 MB alive for the page's lifetime</span>
+<pre><code>function setup() {
+  const bigData = loadHugeArray();          // 50 MB
+  const summary = summarize(bigData);
+  window.addEventListener('resize', () =&gt; {
+    render(summary, bigData.length);        // references bigData
+  });
+}</code></pre></div>
+    <div><span class="label good">Capture only what you need, and clean up</span>
+<pre><code>function setup() {
+  const bigData = loadHugeArray();
+  const summary = summarize(bigData);
+  const length = bigData.length;            // keep a number, not the array
+  const onResize = () =&gt; render(summary, length);
+  window.addEventListener('resize', onResize);
+  return () =&gt; window.removeEventListener('resize', onResize);
+}</code></pre></div>
+  </div>
+  <p class="hint">Engines keep only the variables that closures actually reference. But in V8, closures created in the same scope share one context object, so if <em>any</em> of them uses a big variable, it stays alive for all of them. Find leaks in DevTools → Memory by comparing heap snapshots and looking at "Retainers" (often a <code>(closure)</code> or a detached DOM node).</p>
+  <table>
+    <thead><tr><th></th><th>Closures (factory functions)</th><th>Classes</th></tr></thead>
+    <tbody>
+      <tr><td>Privacy</td><td>real privacy by scope</td><td><code>#private</code> fields</td></tr>
+      <tr><td>Methods</td><td>new function objects per instance</td><td>shared on the prototype</td></tr>
+      <tr><td><code>this</code></td><td>not needed: no binding bugs</td><td>can be lost when methods are passed around</td></tr>
+      <tr><td>Fits</td><td>hooks, small modules, callbacks</td><td>many instances, inheritance, <code>instanceof</code></td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== CLOSURE QUIZ ===== -->
+  <h3 class="principle" id="ct-s-cquiz"><span class="badge b-l">?</span>Closure quiz</h3>
+  <p>Say the answer out loud before opening. All answers were checked by running the code as an ES module.</p>
+  <details class="qa" data-quiz="code"><summary>C1 · Two counters</summary><div class="ans">
+<pre><code>function counter() { let n = 0; return () =&gt; ++n; }
+const a = counter(), b = counter();
+a(); a();
+console.log(a(), b());</code></pre>
+    <p><strong><code>3 1</code></strong>. Each call of <code>counter</code> creates its own <code>n</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C2 · A getter and a setter from the same call</summary><div class="ans">
+<pre><code>function box() { let v = 1; return { get: () =&gt; v, set: x =&gt; { v = x; } }; }
+const b = box();
+const { get } = b;
+b.set(5);
+console.log(get());</code></pre>
+    <p><strong><code>5</code></strong>. Both functions close over the same environment, and destructuring <code>get</code> doesn't change that (no <code>this</code> is involved).</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C3 · Variable, not value</summary><div class="ans">
+<pre><code>let x = 1;
+const f = () =&gt; x;
+x = 2;
+console.log(f());</code></pre>
+    <p><strong><code>2</code></strong>. The closure reads the current value of the variable when it runs.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C4 · var in a loop</summary><div class="ans">
+<pre><code>const fns = [];
+for (var i = 0; i &lt; 3; i++) fns.push(() =&gt; i);
+console.log(fns.map(f =&gt; f()).join(' '));</code></pre>
+    <p><strong><code>3 3 3</code></strong>. One function-scoped <code>i</code>, shared by all three closures. With <code>let</code>: <code>0 1 2</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C5 · The IIFE fix</summary><div class="ans">
+<pre><code>const fns = [];
+for (var i = 0; i &lt; 3; i++) fns.push((j =&gt; () =&gt; j)(i));
+console.log(fns.map(f =&gt; f()).join(' '));</code></pre>
+    <p><strong><code>0 1 2</code></strong>. Each immediately-invoked call creates a new <code>j</code> holding the value of <code>i</code> at that moment.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C6 · The parameter changes after the closure is created</summary><div class="ans">
+<pre><code>function make(n) {
+  const get = () =&gt; n;
+  n = n * 10;
+  return get;
+}
+console.log(make(2)());</code></pre>
+    <p><strong><code>20</code></strong>. Parameters are variables in the function's environment; the closure sees the later assignment.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C7 · Lexical scope, not the call site</summary><div class="ans">
+<pre><code>const v = 'outer';
+function read() { return v; }
+function call() { const v = 'inner'; return read(); }
+console.log(call());</code></pre>
+    <p><strong><code>outer</code></strong>. <code>read</code> was written at the top level, so it sees the top-level <code>v</code>, no matter who calls it.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>C8 · A stale closure without React</summary><div class="ans">
+<pre><code>let state = 0;
+const render = () =&gt; {
+  const count = state;
+  return { inc: () =&gt; { state = count + 1; } };
+};
+const ui = render();
+ui.inc();
+ui.inc();
+console.log(state);</code></pre>
+    <p><strong><code>1</code></strong>. Both calls use the <code>count</code> captured by the same "render" (0). This is exactly the React <code>setCount(count + 1)</code> bug.</p></div></details>
+
+  <!-- ===== THIS RULES ===== -->
+  <h3 class="principle" id="ct-s-rules"><span class="badge b-s">6</span><code>this</code>: the five rules</h3>
+  <p><code>this</code> is not the function, not its scope and not the place where it was defined. For regular functions it's an extra argument decided by the <strong>call</strong>. Check the rules in this order; the first that matches wins.</p>
+  <figure class="diagram">
+    <!-- image: closures-this/decision-chart-for-this-an-arrow.svg -->
+  </figure>
+<pre><code>// 1) new: this is the new object
+function User(name) { this.name = name; }
+const u = new User('Ana');                    // u.name === 'Ana'
+
+// 2) Explicit: call / apply / bind
+function greet(greeting) { return `${greeting}, ${this.name}`; }
+greet.call({ name: 'Ion' }, 'Hi');            // 'Hi, Ion'
+
+// 3) Method call: the object before the dot
+const ana = { name: 'Ana', greet };
+ana.greet('Hello');                           // 'Hello, Ana'
+
+// 4) Plain call: no object
+greet('Hey');                                 // TypeError in strict mode/modules (this is undefined)
+
+// 5) Arrow: no own this, uses the surrounding one
+const team = {
+  name: 'Core',
+  members: ['Ana', 'Ion'],
+  list() {
+    return this.members.map(m =&gt; `${m} (${this.name})`);   // arrow sees list()'s this
+  },
+};
+team.list();                                  // ['Ana (Core)', 'Ion (Core)']</code></pre>
+  <table>
+    <thead><tr><th>Where</th><th><code>this</code> is</th></tr></thead>
+    <tbody>
+      <tr><td>Top level of an ES module</td><td><code>undefined</code></td></tr>
+      <tr><td>Top level of a classic script</td><td><code>globalThis</code> (<code>window</code>)</td></tr>
+      <tr><td>Class methods and class bodies</td><td>always strict mode: <code>undefined</code> when called without an object</td></tr>
+      <tr><td><code>static</code> method</td><td>the class itself</td></tr>
+      <tr><td>Getter / setter</td><td>the object the property was read on (even if inherited)</td></tr>
+      <tr><td>DOM listener (regular function)</td><td>the element the listener is attached to (<code>event.currentTarget</code>)</td></tr>
+      <tr><td>Inline <code>onclick="…"</code> attribute</td><td>the element</td></tr>
+      <tr><td><code>setTimeout(obj.method)</code></td><td>not <code>obj</code>: the method is called without an object</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== LOSING THIS ===== -->
+  <h3 class="principle" id="ct-s-lost"><span class="badge b-o">7</span>Losing <code>this</code>, and how to fix it</h3>
+  <p><code>this</code> is decided by the call, so as soon as a method is <strong>passed somewhere</strong> (stored in a variable, given to a timer, an array method, an event listener, a promise, or destructured), the object is no longer part of the call.</p>
+<pre><code>class Player {
+  volume = 5;
+  louder() { this.volume += 1; return this.volume; }
+}
+const player = new Player();
+
+const fn = player.louder;
+fn();                                         // ❌ TypeError: this is undefined
+setTimeout(player.louder, 0);                 // ❌ same problem
+button.addEventListener('click', player.louder);   // ❌ this is the button
+const { louder } = player;                    // ❌ destructuring loses it too
+
+// Fix 1: wrap in an arrow (calls it as a method)
+setTimeout(() =&gt; player.louder(), 0);
+
+// Fix 2: bind once (e.g. in the constructor)
+const bound = player.louder.bind(player);
+button.addEventListener('click', bound);
+button.removeEventListener('click', bound);  // keep the reference to remove it
+
+// Fix 3: arrow class field: one bound function per instance
+class Player2 {
+  volume = 5;
+  louder = () =&gt; { this.volume += 1; return this.volume; };
+}
+
+// Fix 4: some APIs take a thisArg
+[1, 2].map(function () { return this.volume; }, player);   // [5, 5]</code></pre>
+  <table>
+    <thead><tr><th>Fix</th><th>Trade-off</th></tr></thead>
+    <tbody>
+      <tr><td>Arrow wrapper at the call site</td><td>simplest; creates a function each time (fine almost always)</td></tr>
+      <tr><td><code>bind</code></td><td>explicit; keep the bound reference if you need to remove the listener</td></tr>
+      <tr><td>Arrow class field</td><td>never loses <code>this</code>; one function per instance (not on the prototype), so subclasses can't use <code>super.method()</code> and it's harder to mock</td></tr>
+      <tr><td>Don't use <code>this</code>: closures or plain functions</td><td>how most React code avoids the problem entirely</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ===== ARROWS & CLASSES ===== -->
+  <h3 class="principle" id="ct-s-arrow"><span class="badge b-i">8</span>Arrow functions, classes and the DOM</h3>
+  <table>
+    <thead><tr><th></th><th>Regular function</th><th>Arrow function</th></tr></thead>
+    <tbody>
+      <tr><td><code>this</code></td><td>decided by the call</td><td>taken from the surrounding scope, can't be changed (even with <code>call</code>/<code>bind</code>)</td></tr>
+      <tr><td><code>arguments</code></td><td>yes</td><td>no (use <code>...args</code>)</td></tr>
+      <tr><td><code>new</code></td><td>can be a constructor</td><td>TypeError</td></tr>
+      <tr><td><code>prototype</code>, <code>super</code>, <code>new.target</code></td><td>yes</td><td>no (taken from outside)</td></tr>
+      <tr><td>Good for</td><td>object and prototype methods, constructors, DOM handlers that need <code>this</code></td><td>callbacks inside methods, short functions, React components and handlers</td></tr>
+      <tr><td>Bad for</td><td>callbacks that should see the outer <code>this</code></td><td>object literal methods (<code>this</code> is the outer scope), prototype methods</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Object literal: arrow as a method doesn't see the object
+const user = {
+  name: 'Ana',
+  arrow: () =&gt; this?.name,       // this of the module: undefined
+  regular() { return this.name; },
+};
+user.arrow();                    // undefined
+user.regular();                  // 'Ana'
+
+// DOM: regular function gets the element; arrow gets the outer this
+document.querySelectorAll('button').forEach(btn =&gt; {
+  btn.addEventListener('click', function () { this.classList.toggle('active'); });   // this === btn
+  btn.addEventListener('click', e =&gt; e.currentTarget.classList.toggle('active'));   // arrow: use the event
+});
+
+// Fluent APIs return this so calls can be chained
+class QueryBuilder {
+  #parts = [];
+  where(cond) { this.#parts.push(`WHERE ${cond}`); return this; }
+  limit(n) { this.#parts.push(`LIMIT ${n}`); return this; }
+  build() { return this.#parts.join(' '); }
+}
+new QueryBuilder().where('age &gt; 18').limit(10).build();</code></pre>
+  <p class="hint">Why old React class components needed <code>this.handleClick = this.handleClick.bind(this)</code>: JSX passes the method as a callback (<code>onClick={this.handleClick}</code>), so React calls it without the component as <code>this</code>. Arrow class fields and then hooks (no <code>this</code> at all) removed the problem.</p>
+
+  <!-- ===== BIND ===== -->
+  <h3 class="principle" id="ct-s-bind"><span class="badge b-d">9</span>call, apply and bind</h3>
+  <table>
+    <thead><tr><th>Method</th><th>Calls now?</th><th>Arguments</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>fn.call(obj, a, b)</code></td><td>yes</td><td>one by one</td><td>borrowing a method: <code>Array.prototype.slice.call(arguments)</code></td></tr>
+      <tr><td><code>fn.apply(obj, [a, b])</code></td><td>yes</td><td>as an array</td><td>when the arguments are already an array (today often replaced by spread)</td></tr>
+      <tr><td><code>fn.bind(obj, a)</code></td><td>no: returns a new function</td><td>can pre-fill some (partial application)</td><td>callbacks and listeners that must keep <code>this</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>// bind is permanent: binding again, call and apply can't change it…
+function f() { return this.n; }
+const g = f.bind({ n: 1 }).bind({ n: 2 });
+g();                          // 1
+g.call({ n: 3 });             // 1
+
+// …but new wins over bind
+function Point(x) { this.x = x; }
+const BoundPoint = Point.bind({ x: 'ignored' });
+new BoundPoint(7).x;          // 7
+
+// Write call yourself: run the function as a method of the object
+Function.prototype.myCall = function (thisArg, ...args) {
+  if (typeof this !== 'function') throw new TypeError('myCall must be called on a function');
+  const ctx = thisArg == null ? globalThis : Object(thisArg);   // like sloppy mode
+  const key = Symbol('fn');                                     // unique key: no clash with real properties
+  ctx[key] = this;
+  try { return ctx[key](...args); } finally { delete ctx[key]; }
+};
+Function.prototype.myApply = function (thisArg, args = []) { return this.myCall(thisArg, ...args); };
+function hi(greeting) { return `${greeting}, ${this.name}`; }
+hi.myCall({ name: 'Ana' }, 'Hi');   // 'Hi, Ana'</code></pre>
+  <p class="hint">This polyfill boxes primitives and uses <code>globalThis</code> for <code>null</code>, like sloppy mode; the native <code>call</code> on a strict-mode function passes <code>this</code> through unchanged. A <code>bind</code> polyfill is in <a href="#js">JavaScript core</a>.</p>
+
+  <!-- ===== THIS QUIZ ===== -->
+  <h3 class="principle" id="ct-s-tquiz"><span class="badge b-l">?</span><code>this</code> quiz</h3>
+  <p>All run as ES modules (strict mode), so a plain call gives <code>undefined</code>. <code>?.</code> is used where the original would throw, so you can see the value.</p>
+  <details class="qa" data-quiz="code"><summary>T1 · Method vs extracted function</summary><div class="ans">
+<pre><code>const user = { name: 'Ana', hi() { return this?.name; } };
+const hi = user.hi;
+console.log(user.hi(), hi());</code></pre>
+    <p><strong><code>Ana undefined</code></strong>. Same function, different call: only the first has an object before the dot.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T2 · Arrow function as a method</summary><div class="ans">
+<pre><code>const user = { name: 'Ana', hi: () =&gt; typeof this };
+console.log(user.hi());</code></pre>
+    <p><strong><code>undefined</code></strong>. The arrow takes <code>this</code> from the module's top level. An object literal isn't a scope.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T3 · Regular vs arrow function inside a method</summary><div class="ans">
+<pre><code>const user = {
+  name: 'Ana',
+  hi() {
+    function inner() { return this; }
+    const arrow = () =&gt; this.name;
+    return [inner(), arrow()];
+  },
+};
+console.log(...user.hi());</code></pre>
+    <p><strong><code>undefined Ana</code></strong>. <code>inner()</code> is a plain call; the arrow uses <code>hi</code>'s <code>this</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T4 · Binding twice</summary><div class="ans">
+<pre><code>function f() { return this.n; }
+const g = f.bind({ n: 1 }).bind({ n: 2 });
+console.log(g(), g.call({ n: 3 }));</code></pre>
+    <p><strong><code>1 1</code></strong>. The first <code>bind</code> fixes <code>this</code> for good; later <code>bind</code> and <code>call</code> can't change it.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T5 · new vs bind</summary><div class="ans">
+<pre><code>function P(x) { this.x = x; }
+const Bound = P.bind({ x: 'ignored' });
+const p = new Bound(7);
+console.log(p.x, p instanceof P);</code></pre>
+    <p><strong><code>7 true</code></strong>. <code>new</code> has the highest priority: it creates a fresh object and ignores the bound <code>this</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T6 · A class method as a callback</summary><div class="ans">
+<pre><code>class Counter { count = 0; inc() { this.count++; return this.count; } }
+const c = new Counter();
+const f = c.inc;
+f();</code></pre>
+    <p><strong>TypeError</strong>: "Cannot read properties of undefined (reading 'count')". Class code is always strict, so a plain call has no <code>this</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T7 · Passing a method to map</summary><div class="ans">
+<pre><code>const obj = { v: 42, get() { return this?.v; } };
+const cb = obj.get;
+console.log(cb(), [1].map(obj.get)[0], [1].map(obj.get, obj)[0]);</code></pre>
+    <p><strong><code>undefined undefined 42</code></strong>. <code>map</code> calls the callback without an object unless you pass <code>thisArg</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T8 · Event listeners</summary><div class="ans">
+<pre><code>const target = new EventTarget();
+target.addEventListener('ping', function () { console.log(this === target); });
+target.addEventListener('ping', () =&gt; console.log(this === undefined));
+target.dispatchEvent(new Event('ping'));</code></pre>
+    <p><strong><code>true true</code></strong>. A regular listener gets the target as <code>this</code>; the arrow keeps the module's <code>this</code> (<code>undefined</code>). Same in the browser for DOM elements.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T9 · Getters on an inherited object</summary><div class="ans">
+<pre><code>const cart = { items: [2, 3], get total() { return this.items.reduce((a, b) =&gt; a + b, 0); } };
+const other = Object.create(cart);
+other.items = [10];
+console.log(cart.total, other.total);</code></pre>
+    <p><strong><code>5 10</code></strong>. The getter lives on <code>cart</code>, but <code>this</code> is the object it was read on.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>T10 · Parentheses and the comma operator</summary><div class="ans">
+<pre><code>const o = { n: 1, f() { return this?.n; } };
+console.log((o.f)(), (0, o.f)());</code></pre>
+    <p><strong><code>1 undefined</code></strong>. Parentheses alone keep the method call; the comma operator evaluates to the bare function, so the call loses <code>o</code>. Bundlers emit <code>(0, fn)()</code> on purpose for this reason.</p></div></details>
+
+  <div class="qa-title" id="ct-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is a closure? Explain with an example.</summary><div class="ans">
+    <p>A function bundled with the lexical environment it was created in, so it keeps access to those variables after the outer function has returned. Example: <code>createCounter()</code> declares <code>let count = 0</code> and returns a function that increments it; each call of <code>createCounter</code> creates a separate <code>count</code>, and nothing outside can change it directly. Closures power private state, factories, memoization, debounce, event-handler cleanup and every React hook.</p></div></details>
+  <details class="qa"><summary>Where do closures cause bugs?</summary><div class="ans">
+    <p>Three classic places: loops with <code>var</code>, where all callbacks share one variable (use <code>let</code>); stale closures in React, where a callback or effect keeps reading the props and state of an old render (use functional updates, correct dependencies, or a ref); and memory leaks, where a long-lived callback (a global listener, timer or cache) keeps large data or DOM nodes reachable (capture less, and remove listeners in cleanup).</p></div></details>
+  <details class="qa"><summary>How is this determined?</summary><div class="ans">
+    <p>For regular functions, by how the function is called, in this priority: <code>new</code> gives the new object; <code>call</code>, <code>apply</code> or <code>bind</code> give the object you pass; a method call <code>obj.fn()</code> gives <code>obj</code>; a plain call gives <code>undefined</code> in strict mode (modules, classes) or <code>globalThis</code> in sloppy scripts. Arrow functions have no <code>this</code> of their own and use the <code>this</code> of the scope they were written in.</p></div></details>
+  <details class="qa"><summary>Why does this become undefined when I pass a method as a callback, and how do you fix it?</summary><div class="ans">
+    <p>Passing <code>obj.method</code> passes only the function; when the timer, array method or event system later calls it, there's no object before the dot, so <code>this</code> is <code>undefined</code> (or the element, for DOM listeners). Fixes: wrap it in an arrow (<code>() =&gt; obj.method()</code>), <code>bind</code> it once, define it as an arrow class field, pass a <code>thisArg</code> where the API accepts one, or avoid <code>this</code> with closures.</p></div></details>
+  <details class="qa"><summary>What's the difference between call, apply and bind?</summary><div class="ans">
+    <p><code>call</code> and <code>apply</code> invoke the function immediately with the given <code>this</code>; <code>call</code> takes arguments one by one, <code>apply</code> as an array. <code>bind</code> doesn't call anything: it returns a new function with <code>this</code> (and optionally some arguments) fixed permanently. A bound function can't be re-bound, but <code>new</code> still overrides its <code>this</code>.</p></div></details>
+  <details class="qa"><summary>When should you NOT use an arrow function?</summary><div class="ans">
+    <p>As a method in an object literal or on a prototype that needs <code>this</code> to be the object; as a constructor (it can't be used with <code>new</code>); as a DOM handler that relies on <code>this</code> being the element; and when you need <code>arguments</code> or a dynamic <code>this</code> (some library APIs call your function with a specific <code>this</code>, for example Mocha tests or jQuery callbacks).</p></div></details>
+  <details class="qa"><summary>What's a stale closure in React?</summary><div class="ans">
+    <p>Each render creates new handlers and effects that close over that render's props and state. If one of them runs later (an interval, a subscription, code after <code>await</code>, a memoized callback with missing dependencies), it still sees the old values. Typical symptom: a counter in <code>setInterval</code> stuck at 1. Fixes: functional updates <code>setX(x =&gt; x + 1)</code>, correct dependency arrays (enforced by the ESLint plugin), a ref holding the latest value, or <code>useEffectEvent</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=javascript+closures+explained+examples" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript closures explained<small>YouTube search</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=javascript+this+keyword+call+apply+bind" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The this keyword, call, apply and bind<small>YouTube search</small></span></a>
+  </div><a class="vmore" href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Closures" target="_blank" rel="noopener">MDN: closures →</a></div>
+  <div class="review" data-review="closures-this"></div>
+</section>

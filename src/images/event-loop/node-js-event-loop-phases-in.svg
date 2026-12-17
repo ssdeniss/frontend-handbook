@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 240" role="img" aria-label="Node.js event loop phases in order: timers, pending callbacks, poll for I/O, check for setImmediate, close callbacks; between every callback Node drains the nextTick queue and the promise microtask queue">
+  <rect x="20" y="30" width="120" height="64" rx="10" class="d-amb"/><text x="80" y="58" text-anchor="middle" class="d-tb">timers</text><text x="80" y="78" text-anchor="middle" class="d-m">setTimeout/Interval</text>
+  <rect x="165" y="30" width="120" height="64" rx="10" class="d-box"/><text x="225" y="58" text-anchor="middle" class="d-tb">pending</text><text x="225" y="78" text-anchor="middle" class="d-m">deferred I/O errors</text>
+  <rect x="310" y="30" width="130" height="64" rx="10" class="d-acc"/><text x="375" y="58" text-anchor="middle" class="d-tb">poll</text><text x="375" y="78" text-anchor="middle" class="d-m">I/O callbacks, waits</text>
+  <rect x="465" y="30" width="120" height="64" rx="10" class="d-grn"/><text x="525" y="58" text-anchor="middle" class="d-tb">check</text><text x="525" y="78" text-anchor="middle" class="d-m">setImmediate</text>
+  <rect x="610" y="30" width="130" height="64" rx="10" class="d-box"/><text x="675" y="58" text-anchor="middle" class="d-tb">close</text><text x="675" y="78" text-anchor="middle" class="d-m">'close' events</text>
+  <line x1="140" y1="62" x2="163" y2="62" class="d-line" marker-end="url(#arr)"/><line x1="285" y1="62" x2="308" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <line x1="440" y1="62" x2="463" y2="62" class="d-line" marker-end="url(#arr)"/><line x1="585" y1="62" x2="608" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <path d="M675 94 V124 H80 V96" class="d-dash" marker-end="url(#arr)"/>
+  <rect x="160" y="150" width="440" height="70" rx="10" class="d-vio"/>
+  <text x="380" y="176" text-anchor="middle" class="d-tb">after every callback:</text>
+  <text x="380" y="200" text-anchor="middle" class="d-m">process.nextTick queue, then promise microtasks</text>
+</svg>

@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="Query keys form a hierarchy; invalidating a prefix marks every key below it as stale">
+  <rect x="300" y="14" width="160" height="40" rx="8" class="d-acc"/><text x="380" y="39" text-anchor="middle" class="d-tb">['todos']</text>
+  <rect x="40" y="100" width="210" height="40" rx="8" class="d-grn"/><text x="145" y="125" text-anchor="middle" class="d-t">['todos', 'list', { done }]</text>
+  <rect x="275" y="100" width="210" height="40" rx="8" class="d-grn"/><text x="380" y="125" text-anchor="middle" class="d-t">['todos', 'detail', 5]</text>
+  <rect x="510" y="100" width="210" height="40" rx="8" class="d-grn"/><text x="615" y="125" text-anchor="middle" class="d-t">['todos', 'detail', 8]</text>
+  <line x1="340" y1="54" x2="160" y2="98" class="d-line" marker-end="url(#arr)"/><line x1="380" y1="54" x2="380" y2="98" class="d-line" marker-end="url(#arr)"/><line x1="420" y1="54" x2="600" y2="98" class="d-line" marker-end="url(#arr)"/>
+  <text x="380" y="162" text-anchor="middle" class="d-m">invalidateQueries({ queryKey: ['todos'] }) marks all three as stale</text>
+</svg>

@@ -1,0 +1,15 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="When state lives in Page, typing re-renders Page, the input and the slow table. When state moves down into SearchBox, only SearchBox re-renders">
+  <text x="185" y="22" text-anchor="middle" class="d-tb">State in the parent</text>
+  <text x="575" y="22" text-anchor="middle" class="d-tb">State moved down</text>
+  <rect x="110" y="40" width="150" height="52" rx="8" class="d-red"/><text x="185" y="62" text-anchor="middle" class="d-tb">Page</text><text x="185" y="80" text-anchor="middle" class="d-m">state: query</text>
+  <line x1="150" y1="94" x2="100" y2="126" class="d-line" marker-end="url(#arr)"/>
+  <line x1="220" y1="94" x2="270" y2="126" class="d-line" marker-end="url(#arr)"/>
+  <rect x="20" y="130" width="150" height="52" rx="8" class="d-red"/><text x="95" y="152" text-anchor="middle" class="d-tb">input</text><text x="95" y="170" text-anchor="middle" class="d-m">re-renders</text>
+  <rect x="200" y="130" width="150" height="52" rx="8" class="d-red"/><text x="275" y="152" text-anchor="middle" class="d-tb">SlowTable</text><text x="275" y="170" text-anchor="middle" class="d-m">re-renders</text>
+  <rect x="500" y="40" width="150" height="52" rx="8" class="d-box"/><text x="575" y="62" text-anchor="middle" class="d-tb">Page</text><text x="575" y="80" text-anchor="middle" class="d-m">not touched</text>
+  <line x1="540" y1="94" x2="490" y2="126" class="d-line" marker-end="url(#arr)"/>
+  <line x1="610" y1="94" x2="660" y2="126" class="d-line" marker-end="url(#arr)"/>
+  <rect x="400" y="130" width="170" height="52" rx="8" class="d-grn"/><text x="485" y="152" text-anchor="middle" class="d-tb">SearchBox</text><text x="485" y="170" text-anchor="middle" class="d-m">state: query</text>
+  <rect x="590" y="130" width="150" height="52" rx="8" class="d-box"/><text x="665" y="152" text-anchor="middle" class="d-tb">SlowTable</text><text x="665" y="170" text-anchor="middle" class="d-m">not touched</text>
+  <text x="380" y="216" text-anchor="middle" class="d-m">Red re-renders on every key press. Try this before reaching for memo.</text>
+</svg>

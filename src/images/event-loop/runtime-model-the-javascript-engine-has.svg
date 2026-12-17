@@ -1,0 +1,32 @@
+<svg viewBox="0 0 760 300" role="img" aria-label="Runtime model: the JavaScript engine has a heap and one call stack; the host provides Web APIs that do the waiting and put callbacks into task queues or the microtask queue; the event loop moves callbacks to the stack when it is empty and gives the browser chances to render">
+  <rect x="20" y="20" width="240" height="260" rx="12" class="d-vio"/>
+  <text x="140" y="46" text-anchor="middle" class="d-tb">JS engine (V8)</text>
+  <rect x="40" y="62" width="90" height="200" rx="8" class="d-box"/><text x="85" y="86" text-anchor="middle" class="d-t">Heap</text><text x="85" y="106" text-anchor="middle" class="d-m">objects</text>
+  <rect x="150" y="62" width="90" height="200" rx="8" class="d-acc"/><text x="195" y="86" text-anchor="middle" class="d-t">Call stack</text>
+  <rect x="160" y="200" width="70" height="24" rx="4" class="d-grn"/><text x="195" y="217" text-anchor="middle" class="d-m">onClick</text>
+  <rect x="160" y="228" width="70" height="24" rx="4" class="d-grn"/><text x="195" y="245" text-anchor="middle" class="d-m">main</text>
+  <rect x="300" y="20" width="200" height="110" rx="12" class="d-amb"/>
+  <text x="400" y="46" text-anchor="middle" class="d-tb">Host APIs</text>
+  <text x="400" y="72" text-anchor="middle" class="d-m">timers · fetch · DOM events</text>
+  <text x="400" y="92" text-anchor="middle" class="d-m">IndexedDB · workers</text>
+  <text x="400" y="112" text-anchor="middle" class="d-m">(do the waiting)</text>
+  <rect x="540" y="20" width="200" height="74" rx="10" class="d-box"/>
+  <text x="640" y="44" text-anchor="middle" class="d-tb">Task queues</text>
+  <text x="640" y="66" text-anchor="middle" class="d-m">input · timers · network</text>
+  <text x="640" y="84" text-anchor="middle" class="d-m">messages (one per source)</text>
+  <rect x="540" y="110" width="200" height="56" rx="10" class="d-grn"/>
+  <text x="640" y="134" text-anchor="middle" class="d-tb">Microtask queue</text>
+  <text x="640" y="154" text-anchor="middle" class="d-m">promises · await</text>
+  <rect x="540" y="182" width="200" height="56" rx="10" class="d-acc"/>
+  <text x="640" y="206" text-anchor="middle" class="d-tb">Rendering</text>
+  <text x="640" y="226" text-anchor="middle" class="d-m">rAF · style · layout · paint</text>
+  <line x1="500" y1="56" x2="538" y2="56" class="d-line" marker-end="url(#arr)"/>
+  <line x1="260" y1="100" x2="298" y2="84" class="d-dash" marker-end="url(#arr)"/>
+  <rect x="300" y="170" width="200" height="90" rx="12" class="d-acc"/>
+  <text x="400" y="198" text-anchor="middle" class="d-tb">Event loop</text>
+  <text x="400" y="220" text-anchor="middle" class="d-m">stack empty? take the</text>
+  <text x="400" y="240" text-anchor="middle" class="d-m">next callback</text>
+  <line x1="538" y1="138" x2="502" y2="200" class="d-line" marker-end="url(#arr)"/>
+  <line x1="538" y1="70" x2="480" y2="168" class="d-line" marker-end="url(#arr)"/>
+  <line x1="300" y1="215" x2="242" y2="215" class="d-line" marker-end="url(#arr)"/>
+</svg>

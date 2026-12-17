@@ -1,0 +1,332 @@
+<section class="topic" id="js-types" data-title="Data types & scope" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Data types and visibility: types, coercion, scope</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Every interview</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ty-list">The 8 types, typeof results and its quirks</label>
+    <label class="check"><input type="checkbox" id="ty-prim">Primitives in depth: number, bigint, string, symbol, null, undefined</label>
+    <label class="check"><input type="checkbox" id="ty-check">Checking types reliably</label>
+    <label class="check"><input type="checkbox" id="ty-coerce">Coercion: ToPrimitive, ToNumber, ToBoolean, ==</label>
+    <label class="check"><input type="checkbox" id="ty-scope">Visibility: global, module, function, block scope</label>
+    <label class="check"><input type="checkbox" id="ty-decl">var, let, const, function, class: the differences</label>
+    <label class="check"><input type="checkbox" id="ty-private">Private data: closures, #private, WeakMap, symbols, TS modifiers</label>
+    <label class="check"><input type="checkbox" id="ty-quiz">Output quiz: 10 out of 10</label>
+  </div>
+
+  <nav class="subnav" aria-label="Data types and scope sections">
+    <a href="#ty-s-types">The 8 types</a><a href="#ty-s-prim">Primitives</a><a href="#ty-s-check">Type checks</a><a href="#ty-s-coerce">Coercion</a><a href="#ty-s-scope">Scope</a><a href="#ty-s-decl">Declarations</a><a href="#ty-s-private">Private data</a><a href="#ty-s-quiz">Output quiz</a><a href="#ty-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Eight types: string, number, bigint, boolean, undefined, null, symbol and object.</li>
+    <li><code>typeof null</code> is <code>'object'</code>, an old bug. For arrays use <code>Array.isArray</code>.</li>
+    <li>Use <code>===</code>. The one useful <code>==</code> is <code>x == null</code>: null or undefined.</li>
+    <li><code>+</code> joins strings when one side is a string; <code>-</code>, <code>*</code> and <code>/</code> convert to numbers.</li>
+    <li><code>var</code> is function-scoped; <code>let</code> and <code>const</code> live in the block and can't be used before their line.</li>
+    <li>Private data: a closure, a <code>#field</code>, or a variable the module doesn't export.</li>
+  </ul>
+  </div>
+
+  <div class="key"><b>Two questions in almost every JavaScript interview:</b> "What data types does JavaScript have?" and "What's the difference between var, let and const?" This section goes deeper than the summary in <a href="#js">JavaScript core</a>: every type with its quirks, how conversion works, and every level of visibility from global to <code>#private</code>.</div>
+
+  <!-- ===== TYPES ===== -->
+  <h3 class="principle" id="ty-s-types"><span class="badge b-s">1</span>The 8 data types</h3>
+  <p>JavaScript has <strong>seven primitive types</strong> and <strong>one object type</strong>. Primitives are immutable values compared by value; everything else (arrays, functions, dates, maps…) is an object, accessed through a reference. Variables don't have types; values do.</p>
+  <table>
+    <thead><tr><th>Type</th><th>Example</th><th><code>typeof</code></th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>number</td><td><code>42</code>, <code>3.14</code>, <code>NaN</code>, <code>Infinity</code></td><td><code>'number'</code></td><td>64-bit floating point; integers are exact up to 2<sup>53</sup>−1</td></tr>
+      <tr><td>bigint</td><td><code>9007199254740993n</code></td><td><code>'bigint'</code></td><td>whole numbers of any size; can't be mixed with number</td></tr>
+      <tr><td>string</td><td><code>'hi'</code>, <code>`a ${b}`</code></td><td><code>'string'</code></td><td>immutable sequence of UTF-16 code units</td></tr>
+      <tr><td>boolean</td><td><code>true</code>, <code>false</code></td><td><code>'boolean'</code></td><td></td></tr>
+      <tr><td>undefined</td><td><code>undefined</code></td><td><code>'undefined'</code></td><td>"no value yet": missing argument, missing property, declared but not assigned</td></tr>
+      <tr><td>null</td><td><code>null</code></td><td><code>'object'</code> (!)</td><td>"intentionally empty"; the <code>typeof</code> result is a bug kept for compatibility</td></tr>
+      <tr><td>symbol</td><td><code>Symbol('id')</code></td><td><code>'symbol'</code></td><td>unique value, used as a collision-free property key</td></tr>
+      <tr><td>object</td><td><code>{}</code>, <code>[]</code>, <code>new Map()</code>, <code>new Date()</code>, <code>/re/</code></td><td><code>'object'</code></td><td>mutable, compared by reference</td></tr>
+      <tr><td>(object) function</td><td><code>() =&gt; {}</code>, <code>class A {}</code></td><td><code>'function'</code></td><td>a callable object; <code>typeof</code> gives it its own answer</td></tr>
+    </tbody>
+  </table>
+  <figure class="diagram">
+    <!-- image: js-types/primitives-are-stored-as-values-and.svg -->
+  </figure>
+
+  <!-- ===== PRIMITIVES ===== -->
+  <h3 class="principle" id="ty-s-prim"><span class="badge b-o">2</span>Primitives in depth</h3>
+<pre><code>// number: one type for integers and decimals (IEEE 754 double)
+0.1 + 0.2;                  // 0.30000000000000004
+Number.MAX_SAFE_INTEGER;    // 9007199254740991 (2^53 - 1): bigger ids must be strings or BigInt
+2 ** 53 === 2 ** 53 + 1;    // true: precision is lost above the safe range
+NaN === NaN;                // false: use Number.isNaN(x)
+0 === -0;                   // true, but Object.is(0, -0) is false and 1 / -0 is -Infinity
+
+// bigint
+const big = 9007199254740993n;
+big + 1n;                   // 9007199254740994n
+5n / 2n;                    // 2n (integer division)
+// 1n + 1;                  // TypeError: can't mix BigInt and number
+
+// string: immutable; every method returns a new string
+const s = 'hello';
+s.toUpperCase();            // 'HELLO'; s is unchanged
+// s[0] = 'H';              // ignored in sloppy mode, TypeError in strict mode
+
+// Autoboxing: primitives borrow methods from a temporary wrapper object
+'abc'.length;               // works: a String wrapper is created and thrown away
+typeof new String('abc');   // 'object': never create wrappers yourself
+
+// symbol: unique keys that don't clash and are skipped by JSON and Object.keys
+const id = Symbol('id');
+Symbol('id') === Symbol('id');        // false: every call is unique
+Symbol.for('id') === Symbol.for('id'); // true: the global symbol registry
+const user = { name: 'Ana', [id]: 7 };
+JSON.stringify(user);                  // '{"name":"Ana"}'
+// Well-known symbols customize language behavior: Symbol.iterator, Symbol.toPrimitive, Symbol.asyncIterator
+
+// null vs undefined
+let notSet;                 // undefined: declared, never assigned
+const empty = null;         // null: we set "nothing" on purpose
+null == undefined;          // true (and equal to nothing else)
+value ?? 'fallback';        // ?? treats both as missing</code></pre>
+
+  <!-- ===== CHECKS ===== -->
+  <h3 class="principle" id="ty-s-check"><span class="badge b-l">3</span>Checking types reliably</h3>
+  <table>
+    <thead><tr><th>To check</th><th>Reliable way</th><th>Not like this</th></tr></thead>
+    <tbody>
+      <tr><td>string, number, boolean, bigint, symbol, undefined, function</td><td><code>typeof x === 'string'</code></td><td></td></tr>
+      <tr><td>null</td><td><code>x === null</code></td><td><code>typeof x === 'object'</code> (also true for objects)</td></tr>
+      <tr><td>null or undefined</td><td><code>x == null</code> (the one good use of <code>==</code>) or <code>x ?? …</code></td><td><code>!x</code> (also true for 0 and '')</td></tr>
+      <tr><td>array</td><td><code>Array.isArray(x)</code></td><td><code>typeof</code> (gives 'object'); <code>instanceof Array</code> fails across iframes</td></tr>
+      <tr><td>NaN</td><td><code>Number.isNaN(x)</code></td><td><code>isNaN('abc')</code> (coerces, gives true)</td></tr>
+      <tr><td>an integer</td><td><code>Number.isInteger(x)</code>, <code>Number.isSafeInteger(x)</code></td><td></td></tr>
+      <tr><td>a plain object</td><td><code>Object.prototype.toString.call(x) === '[object Object]'</code></td><td><code>typeof x === 'object'</code> (arrays, null, dates)</td></tr>
+      <tr><td>an instance of your class</td><td><code>x instanceof User</code></td><td>checking <code>constructor.name</code> (breaks after minification)</td></tr>
+      <tr><td>external data (API, JSON)</td><td>a schema: Zod, Valibot</td><td>TypeScript types alone: they don't exist at runtime</td></tr>
+    </tbody>
+  </table>
+<pre><code>// A precise type name for any value
+const typeName = x =&gt; Object.prototype.toString.call(x).slice(8, -1);
+typeName(null);          // 'Null'
+typeName([]);            // 'Array'
+typeName(new Date());    // 'Date'
+typeName(new Map());     // 'Map'
+typeName(/a/);           // 'RegExp'
+
+// TypeScript: narrow unknown values with type guards
+function isUser(x: unknown): x is User {
+  return typeof x === 'object' &amp;&amp; x !== null &amp;&amp; 'id' in x &amp;&amp; typeof (x as any).id === 'string';
+}</code></pre>
+
+  <!-- ===== COERCION ===== -->
+  <h3 class="principle" id="ty-s-coerce"><span class="badge b-i">4</span>Type coercion</h3>
+  <p>When an operator needs a different type, JavaScript converts the value. Three internal conversions explain almost every "weird JavaScript" example:</p>
+  <table>
+    <thead><tr><th>Conversion</th><th>Rules</th><th>Examples</th></tr></thead>
+    <tbody>
+      <tr><td><strong>ToBoolean</strong> (<code>if</code>, <code>!</code>, <code>&amp;&amp;</code>, <code>||</code>)</td><td>exactly 8 falsy values: <code>false</code>, <code>0</code>, <code>-0</code>, <code>0n</code>, <code>''</code>, <code>null</code>, <code>undefined</code>, <code>NaN</code>; everything else is truthy</td><td><code>!![]</code> → true, <code>!!'0'</code> → true, <code>!!{}</code> → true</td></tr>
+      <tr><td><strong>ToNumber</strong> (<code>-</code>, <code>*</code>, <code>/</code>, unary <code>+</code>, comparisons)</td><td><code>''</code> → 0, <code>' 12 '</code> → 12, <code>'12px'</code> → NaN, <code>true</code> → 1, <code>null</code> → 0, <code>undefined</code> → NaN, objects → ToPrimitive first</td><td><code>'3' * '4'</code> → 12, <code>+[]</code> → 0, <code>null + 1</code> → 1</td></tr>
+      <tr><td><strong>ToPrimitive</strong> (objects in <code>+</code>, <code>==</code>, template strings)</td><td>calls <code>Symbol.toPrimitive</code> if defined, else <code>valueOf()</code> then <code>toString()</code> (or the reverse for string hints)</td><td><code>[] + []</code> → '', <code>[] + {}</code> → '[object Object]', <code>[1,2] + ''</code> → '1,2'</td></tr>
+      <tr><td><strong>The <code>+</code> rule</strong></td><td>after ToPrimitive, if either side is a string, concatenate; otherwise add numbers</td><td><code>1 + '2'</code> → '12', <code>1 + 2 + '3'</code> → '33', <code>'1' + 2 + 3</code> → '123'</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th><code>==</code> (loose equality) in short</th><th>Result</th></tr></thead>
+    <tbody>
+      <tr><td>same type</td><td>compares like <code>===</code></td></tr>
+      <tr><td><code>null == undefined</code></td><td><code>true</code>; neither equals anything else (<code>null == 0</code> is false)</td></tr>
+      <tr><td>number and string</td><td>the string becomes a number: <code>'' == 0</code> is true</td></tr>
+      <tr><td>boolean and anything</td><td>the boolean becomes a number first: <code>true == '1'</code> is true, <code>true == 'true'</code> is false</td></tr>
+      <tr><td>object and primitive</td><td>the object goes through ToPrimitive: <code>[1] == 1</code> is true</td></tr>
+      <tr><td>NaN</td><td>never equal to anything, including itself</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Relational operators use different rules from <code>==</code>: <code>null &gt;= 0</code> is true (null becomes 0) while <code>null == 0</code> is false. Rule of thumb: always use <code>===</code>, except <code>x == null</code>; convert explicitly with <code>Number()</code>, <code>String()</code>, <code>Boolean()</code>.</p>
+<pre><code>// Control conversion of your own objects
+const price = {
+  amount: 12.5, currency: 'EUR',
+  [Symbol.toPrimitive](hint) {
+    return hint === 'number' ? this.amount : `${this.amount} ${this.currency}`;
+  },
+};
++price;          // 12.5
+`${price}`;      // '12.5 EUR'</code></pre>
+
+  <!-- ===== SCOPE ===== -->
+  <h3 class="principle" id="ty-s-scope"><span class="badge b-d">5</span>Visibility: the levels of scope</h3>
+  <p>Scope decides <strong>where a name is visible</strong>. JavaScript scope is <strong>lexical</strong>: it's decided by where code is written, not where it's called. Lookups start in the current scope and walk outward to the global scope; inner scopes can see outer names, never the reverse.</p>
+  <figure class="diagram">
+    <!-- image: js-types/nested-scopes-global-scope-contains-module.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Scope</th><th>Created by</th><th>Visible to</th></tr></thead>
+    <tbody>
+      <tr><td>Global</td><td>top level of a classic <code>&lt;script&gt;</code>; <code>globalThis</code> properties</td><td>all code on the page: avoid putting things here</td></tr>
+      <tr><td>Module</td><td>top level of an ES module (<code>type="module"</code>, any bundled app)</td><td>only that file, plus what it <code>export</code>s</td></tr>
+      <tr><td>Function</td><td>every function call (a new scope per call)</td><td>the function body and functions nested in it</td></tr>
+      <tr><td>Block</td><td><code>{ }</code> of <code>if</code>, <code>for</code>, <code>while</code>, <code>try</code>, bare blocks</td><td>that block only, for <code>let</code>, <code>const</code>, <code>class</code></td></tr>
+      <tr><td>Closure</td><td>a function created inside another scope</td><td>keeps that scope alive and visible to itself after the outer function returns</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Lexical scope: where it's WRITTEN decides what it sees
+const label = 'global';
+function show() { console.log(label); }
+function run() { const label = 'local'; show(); }
+run();                                  // 'global': show was written at the top level
+
+// Shadowing: an inner name hides an outer one
+const theme = 'dark';
+function render() {
+  const theme = 'light';                // shadows the outer theme inside render()
+  return theme;
+}
+
+// Implicit globals: assigning to an undeclared name
+function oops() { total = 10; }        // sloppy script: creates a global; strict mode / modules: ReferenceError
+
+// Module scope: nothing leaks unless exported
+// counter.js
+let count = 0;                          // private to the module
+export const increment = () =&gt; ++count;
+export { count };                       // a LIVE read-only binding: importers see updates, can't assign</code></pre>
+
+  <!-- ===== DECLARATIONS ===== -->
+  <h3 class="principle" id="ty-s-decl"><span class="badge b-s">6</span>var, let, const, function, class</h3>
+  <table>
+    <thead><tr><th>Declaration</th><th>Scope</th><th>Hoisting</th><th>Before the line</th><th>Re-declare</th><th>Re-assign</th><th>Global object property</th></tr></thead>
+    <tbody>
+      <tr><td><code>var</code></td><td>function</td><td>yes, set to <code>undefined</code></td><td><code>undefined</code></td><td>yes</td><td>yes</td><td>yes, at the top level of a classic script</td></tr>
+      <tr><td><code>let</code></td><td>block</td><td>yes, uninitialized (TDZ)</td><td>ReferenceError</td><td>no</td><td>yes</td><td>no</td></tr>
+      <tr><td><code>const</code></td><td>block</td><td>yes, uninitialized (TDZ)</td><td>ReferenceError</td><td>no</td><td>no (but the object inside can change)</td><td>no</td></tr>
+      <tr><td><code>function</code> declaration</td><td>function (block in strict mode)</td><td>yes, with its body</td><td>callable</td><td>yes (sloppy)</td><td>yes</td><td>yes, at the top level of a classic script</td></tr>
+      <tr><td><code>class</code></td><td>block</td><td>yes, uninitialized (TDZ)</td><td>ReferenceError</td><td>no</td><td>yes</td><td>no</td></tr>
+    </tbody>
+  </table>
+<pre><code>// var leaks out of blocks; let doesn't
+if (true) { var a = 1; let b = 2; }
+a;                         // 1
+// b;                      // ReferenceError
+
+// The loop classic: one shared var vs a new let binding per iteration
+for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));   // 3 3 3
+for (let j = 0; j &lt; 3; j++) setTimeout(() =&gt; console.log(j));   // 0 1 2
+
+// const freezes the binding, not the value
+const cart = [];
+cart.push('tea');          // fine
+// cart = [];              // TypeError: assignment to constant variable
+const frozen = Object.freeze({ items: [] });   // shallow: frozen.items.push() still works</code></pre>
+  <p class="hint">Default in modern code: <code>const</code> everywhere, <code>let</code> when the variable is reassigned, never <code>var</code>. More on hoisting and the TDZ in <a href="#js-lang">Language deep dive</a> and <a href="#js">JavaScript core</a>.</p>
+
+  <!-- ===== PRIVATE ===== -->
+  <h3 class="principle" id="ty-s-private"><span class="badge b-o">7</span>Private data: hiding state from other code</h3>
+  <table>
+    <thead><tr><th>Technique</th><th>Truly private?</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>Closure (variables inside a factory or module)</td><td>yes</td><td>the classic module pattern; custom hooks keep state this way too</td></tr>
+      <tr><td><code>#private</code> class fields and methods</td><td>yes, enforced by the language</td><td>not visible to <code>Object.keys</code>, JSON or subclasses; <code>#x in obj</code> checks for it</td></tr>
+      <tr><td><code>WeakMap</code> keyed by the instance</td><td>yes</td><td>the pre-<code>#private</code> pattern; data is garbage-collected with the object</td></tr>
+      <tr><td>Module scope (not exported)</td><td>yes</td><td>the simplest choice in modern code</td></tr>
+      <tr><td><code>Symbol</code> keys</td><td>no, just hidden</td><td>skipped by <code>Object.keys</code> and JSON, but <code>Object.getOwnPropertySymbols</code> finds them</td></tr>
+      <tr><td>Non-enumerable properties (<code>defineProperty</code>)</td><td>no</td><td>hidden from loops and JSON, still readable</td></tr>
+      <tr><td><code>_underscore</code> naming</td><td>no</td><td>only a convention</td></tr>
+      <tr><td>TypeScript <code>private</code> / <code>protected</code></td><td>no: compile time only</td><td>erased in the output JavaScript; use <code>#field</code> for runtime privacy</td></tr>
+    </tbody>
+  </table>
+<pre><code>// 1) Closure
+function createCounter() {
+  let count = 0;                                     // no one outside can touch it
+  return { increment: () =&gt; ++count, get value() { return count; } };
+}
+
+// 2) #private fields
+class Account {
+  #balance = 0;                                      // enforced by the engine
+  static isAccount(obj) { return #balance in obj; }   // brand check
+  deposit(amount) {
+    if (amount &lt;= 0) throw new RangeError('Amount must be positive');
+    this.#balance += amount;
+  }
+  get balance() { return this.#balance; }
+}
+const acc = new Account();
+acc.deposit(50);
+acc.balance;                 // 50
+// acc.#balance;             // SyntaxError outside the class
+JSON.stringify(acc);         // '{}'
+
+// 3) TypeScript modifiers: checked by the compiler, gone at runtime
+class Service {
+  private token = 'abc';     // (service as any).token still works in JavaScript
+  #secret = 'xyz';           // truly private at runtime
+}</code></pre>
+
+  <!-- ===== QUIZ ===== -->
+  <h3 class="principle" id="ty-s-quiz"><span class="badge b-l">?</span>Output quiz</h3>
+  <p>Say the answer out loud before opening each one. All answers were checked by running the code as an ES module (strict mode), unless noted.</p>
+  <details class="qa" data-quiz="code"><summary>1 · typeof everything</summary><div class="ans">
+<pre><code>console.log(typeof null, typeof [], typeof function () {}, typeof NaN, typeof undeclaredVar, typeof class {});</code></pre>
+    <p><strong><code>object object function number undefined function</code></strong>. <code>typeof null</code> is a historic bug; <code>typeof</code> on an undeclared name doesn't throw; classes are functions.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>2 · The + operator</summary><div class="ans">
+<pre><code>console.log([] + [], [] + {}, 1 + '2', '3' * '4', true + 1, null + 1, undefined + 1);</code></pre>
+    <p><strong><code>""</code>, <code>"[object Object]"</code>, <code>"12"</code>, <code>12</code>, <code>2</code>, <code>1</code>, <code>NaN</code></strong>. Objects become strings via ToPrimitive, so <code>+</code> concatenates; <code>*</code> always converts to numbers; <code>null</code> → 0, <code>undefined</code> → NaN.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>3 · Loose equality</summary><div class="ans">
+<pre><code>console.log(null == undefined, null == 0, null &gt;= 0, NaN == NaN, [1] == 1, '' == 0);</code></pre>
+    <p><strong><code>true false true false true true</code></strong>. <code>null</code> only loosely equals <code>undefined</code>, but <code>&gt;=</code> converts it to 0.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>4 · A property on a primitive</summary><div class="ans">
+<pre><code>const s = 'hi';
+s.custom = 1;
+console.log(s.custom, s.length);</code></pre>
+    <p><strong>TypeError</strong> on the second line in strict mode (modules): you can't create a property on a primitive. In a sloppy script the assignment goes to a temporary wrapper and is lost, so it would log <code>undefined 2</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>5 · Number edge cases</summary><div class="ans">
+<pre><code>console.log(0.1 * 3, 0 === -0, Object.is(0, -0), 1 / -0, 2 ** 53 === 2 ** 53 + 1);</code></pre>
+    <p><strong><code>0.30000000000000004 true false -Infinity true</code></strong>. Binary floating point, signed zero, and lost precision above <code>Number.MAX_SAFE_INTEGER</code>.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>6 · Shadowing and the TDZ</summary><div class="ans">
+<pre><code>let x = 1;
+{
+  console.log(x);
+  let x = 2;
+}</code></pre>
+    <p><strong>ReferenceError</strong>. The inner <code>let x</code> is hoisted to the top of the block and shadows the outer <code>x</code>, but it's in the temporal dead zone until its line runs.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>7 · var vs let in a loop</summary><div class="ans">
+<pre><code>for (var i = 0; i &lt; 3; i++) setTimeout(() =&gt; console.log(i));
+for (let j = 0; j &lt; 3; j++) setTimeout(() =&gt; console.log(j));</code></pre>
+    <p><strong><code>3 3 3 0 1 2</code></strong>. One function-scoped <code>i</code> is shared by all callbacks and is 3 when they run; <code>let</code> creates a new binding per iteration.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>8 · #private fields</summary><div class="ans">
+<pre><code>class C { #n = 1; static has(o) { return #n in o; } }
+const c = new C();
+console.log(C.has(c), C.has({}), Object.keys(c), JSON.stringify(c));</code></pre>
+    <p><strong><code>true false [] {}</code></strong>. Private fields are invisible to reflection and JSON; <code>#n in o</code> is the brand check.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>9 · Symbols as keys</summary><div class="ans">
+<pre><code>const sym = Symbol('id');
+const o = { [sym]: 1, a: 2 };
+console.log(Object.keys(o), JSON.stringify(o), o[sym], Symbol('id') === Symbol('id'), Symbol.for('id') === Symbol.for('id'));</code></pre>
+    <p><strong><code>['a'] {"a":2} 1 false true</code></strong>. Symbol keys are skipped by <code>Object.keys</code> and JSON; each <code>Symbol()</code> is unique, while <code>Symbol.for</code> uses a shared registry.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>10 · BigInt</summary><div class="ans">
+<pre><code>console.log(typeof 10n, 10n + 1n, 5n / 2n);
+console.log(1n + 1);</code></pre>
+    <p><strong><code>bigint 11n 2n</code></strong>, then a <strong>TypeError</strong>: BigInt division truncates, and BigInt can't be mixed with number without an explicit conversion (<code>BigInt(1)</code> or <code>Number(1n)</code>).</p></div></details>
+
+  <div class="qa-title" id="ty-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What data types does JavaScript have?</summary><div class="ans">
+    <p>Eight: seven primitives (<code>number</code>, <code>bigint</code>, <code>string</code>, <code>boolean</code>, <code>undefined</code>, <code>null</code>, <code>symbol</code>) and <code>object</code>. Arrays, functions, dates, maps and so on are all objects. Primitives are immutable and copied by value; objects are mutable and accessed by reference. Add the <code>typeof</code> quirks: <code>null</code> gives <code>'object'</code> and functions give <code>'function'</code>.</p></div></details>
+  <details class="qa"><summary>What's the difference between null and undefined?</summary><div class="ans">
+    <p><code>undefined</code> means a value was never assigned: an uninitialized variable, a missing argument or property, a function with no <code>return</code>. <code>null</code> is an explicit "no value" set by the programmer. <code>null == undefined</code> is true but <code>===</code> is false; <code>typeof null</code> is <code>'object'</code>. JSON keeps <code>null</code> but drops <code>undefined</code> properties. Default parameters and destructuring defaults apply to <code>undefined</code> only.</p></div></details>
+  <details class="qa"><summary>How do you check whether a value is an array, null, or a plain object?</summary><div class="ans">
+    <p><code>Array.isArray(x)</code> for arrays (works across iframes, unlike <code>instanceof</code>); <code>x === null</code> for null; <code>Object.prototype.toString.call(x) === '[object Object]'</code> for plain objects. <code>typeof</code> is enough for primitives and functions. For data from outside, validate with a schema, because TypeScript types don't exist at runtime.</p></div></details>
+  <details class="qa"><summary>Explain type coercion with an example.</summary><div class="ans">
+    <p>JavaScript converts values when an operator needs another type. <code>'3' * '4'</code> is 12 because <code>*</code> converts to numbers; <code>1 + '2'</code> is '12' because <code>+</code> concatenates when either side is a string; <code>[] + {}</code> is '[object Object]' because objects go through ToPrimitive first; <code>if ([])</code> runs because every object is truthy. <code>==</code> also coerces, which is why <code>'' == 0</code> is true. Use <code>===</code> and explicit conversions.</p></div></details>
+  <details class="qa"><summary>What is scope, and what kinds of scope does JavaScript have?</summary><div class="ans">
+    <p>Scope is where a name is visible. JavaScript has global scope, module scope (the top level of an ES module), function scope (each call), and block scope (<code>let</code>, <code>const</code>, <code>class</code> inside <code>{ }</code>). Scope is lexical: decided by where code is written. Name lookup walks from the current scope outward; inner names can shadow outer ones. Closures keep their defining scope alive.</p></div></details>
+  <details class="qa"><summary>var vs let vs const?</summary><div class="ans">
+    <p><code>var</code> is function-scoped, hoisted as <code>undefined</code>, can be redeclared and, at the top level of a classic script, becomes a property of the global object. <code>let</code> and <code>const</code> are block-scoped, hoisted but in the temporal dead zone until their line, can't be redeclared and don't create global-object properties. <code>const</code> can't be reassigned, but the object it holds can still be mutated. Use <code>const</code> by default, <code>let</code> when reassigning, never <code>var</code>.</p></div></details>
+  <details class="qa"><summary>How do you make data private in JavaScript?</summary><div class="ans">
+    <p>Closures (variables in a factory function or module that aren't exported), <code>#private</code> class fields enforced by the engine, or a <code>WeakMap</code> keyed by the instance. Symbols and non-enumerable properties only hide data from loops and JSON; they're still reachable. TypeScript's <code>private</code> is a compile-time check that disappears in the emitted JavaScript.</p></div></details>
+  <details class="qa"><summary>Why is typeof null 'object'?</summary><div class="ans">
+    <p>A bug from the first JavaScript implementation: values were stored with a type tag, the tag for objects was 0, and <code>null</code> was represented as the null pointer (all zeros), so it read as an object. Fixing it would break existing websites, so it stays. Check for null with <code>x === null</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=javascript+data+types+primitives+vs+objects" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript data types: primitives vs objects<small>YouTube search</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=javascript+scope+var+let+const+tdz" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Scope, var/let/const and the TDZ<small>YouTube search</small></span></a>
+  </div><a class="vmore" href="https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Data_structures" target="_blank" rel="noopener">MDN: JavaScript data types →</a></div>
+  <div class="review" data-review="js-types"></div>
+</section>

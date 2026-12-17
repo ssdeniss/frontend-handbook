@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 240" role="img" aria-label="The browser calls your backend, which adds the API key, context and tools, calls the model provider, and streams tokens back">
+  <rect x="20" y="70" width="190" height="96" rx="12" class="d-acc"/><text x="115" y="98" text-anchor="middle" class="d-tb">Browser</text><text x="115" y="120" text-anchor="middle" class="d-m">chat UI, widget</text><text x="115" y="138" text-anchor="middle" class="d-m">renders the stream</text><text x="115" y="156" text-anchor="middle" class="d-m">no API keys here</text>
+  <rect x="285" y="50" width="200" height="136" rx="12" class="d-grn"/><text x="385" y="78" text-anchor="middle" class="d-tb">Your backend / BFF</text><text x="385" y="100" text-anchor="middle" class="d-m">auth and rate limits</text><text x="385" y="118" text-anchor="middle" class="d-m">system prompt, context (RAG)</text><text x="385" y="136" text-anchor="middle" class="d-m">tool execution</text><text x="385" y="154" text-anchor="middle" class="d-m">logging, cost tracking</text><text x="385" y="172" text-anchor="middle" class="d-m">secret API key</text>
+  <rect x="560" y="70" width="180" height="96" rx="12" class="d-vio"/><text x="650" y="104" text-anchor="middle" class="d-tb">Model provider</text><text x="650" y="126" text-anchor="middle" class="d-m">LLM API</text><text x="650" y="144" text-anchor="middle" class="d-m">streams tokens</text>
+  <line x1="210" y1="100" x2="283" y2="100" class="d-line" marker-end="url(#arr)"/><text x="246" y="92" text-anchor="middle" class="d-code">POST</text>
+  <line x1="485" y1="100" x2="558" y2="100" class="d-line" marker-end="url(#arr)"/>
+  <line x1="558" y1="140" x2="487" y2="140" class="d-line" marker-end="url(#arr-acc)" style="stroke:var(--accent)"/><line x1="283" y1="140" x2="212" y2="140" class="d-line" marker-end="url(#arr-acc)" style="stroke:var(--accent)"/>
+  <text x="246" y="160" text-anchor="middle" class="d-code" style="fill:var(--accent)">stream</text>
+  <text x="380" y="220" text-anchor="middle" class="d-m">The frontend never talks to the model provider directly with a secret key.</text>
+</svg>

@@ -1,0 +1,16 @@
+<svg viewBox="0 0 760 260" role="img" aria-label="Testing trophy: static at the base, unit, a wide integration layer, end-to-end at the top">
+  <path d="M330 14 H430 L445 54 H315 Z" class="d-vio"/>
+  <path d="M260 60 H500 L540 150 H220 Z" class="d-grn"/>
+  <path d="M290 156 H470 L455 196 H305 Z" class="d-acc"/>
+  <path d="M250 202 H510 L510 240 H250 Z" class="d-box"/>
+  <text x="380" y="40" text-anchor="middle" class="d-tb">E2E</text>
+  <text x="380" y="102" text-anchor="middle" class="d-tb">Integration</text><text x="380" y="122" text-anchor="middle" class="d-m">most tests live here</text>
+  <text x="380" y="181" text-anchor="middle" class="d-tb">Unit</text>
+  <text x="380" y="226" text-anchor="middle" class="d-tb">Static: TypeScript + ESLint</text>
+  <text x="570" y="38" class="d-m">Playwright · critical flows</text>
+  <text x="570" y="108" class="d-m">Testing Library + MSW</text>
+  <text x="570" y="181" class="d-m">Vitest · pure functions</text>
+  <text x="570" y="226" class="d-m">free, always on</text>
+  <text x="20" y="40" class="d-m">slower, costlier,</text><text x="20" y="56" class="d-m">more confidence ↑</text>
+  <text x="20" y="210" class="d-m">faster, cheaper ↓</text>
+</svg>

@@ -1,0 +1,328 @@
+<section class="topic" id="react-patterns" data-title="Patterns & internals" data-group="React">
+  <div class="topic-head">
+    <div><h2>React patterns and internals</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="rp-fiber">Fiber, reconciliation, the diffing rules</label>
+    <label class="check"><input type="checkbox" id="rp-compound">Compound components, control props</label>
+    <label class="check"><input type="checkbox" id="rp-reuse">Custom hooks vs HOCs vs render props</label>
+    <label class="check"><input type="checkbox" id="rp-forms">Controlled vs uncontrolled, React Hook Form</label>
+    <label class="check"><input type="checkbox" id="rp-errors">Error boundaries, Suspense, portals</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Compound components and slots beat a long list of boolean props.</li>
+    <li>Custom hooks are the default way to share logic; HOCs and render props are mostly older code.</li>
+    <li>Controlled: the parent owns the value. Uncontrolled: the component does. A good input supports both.</li>
+    <li>Headless libraries give behavior and accessibility; the look is yours.</li>
+    <li>Error boundaries catch errors during render, not in event handlers.</li>
+    <li><code>Activity</code> hides a screen and keeps its state.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p><code>Activity</code> is stable since React 19.2, <code>ViewTransition</code> since 19.3. <a href="https://react.dev/reference/react/Activity" target="_blank" rel="noopener">react.dev</a></p></div>
+
+  <h3>Reconciliation: the two rules that make diffing fast</h3>
+  <figure class="diagram">
+    <!-- image: react-patterns/reconciliation-rules-different-type-remounts-the.svg -->
+    <figcaption>Fiber is the data structure behind this: one node per component, so React can pause rendering, prioritize urgent updates, and resume.</figcaption>
+  </figure>
+<pre><code>// Bug: a component defined inside another is a NEW type on every render,
+// so it remounts each time and loses its state (and input focus)
+function Parent() {
+  const Input = () =&gt; &lt;input /&gt;;      // ✗ move it outside Parent
+  return &lt;Input /&gt;;
+}
+
+// Feature: change the key to reset a component's state on purpose
+&lt;ProfileForm key={userId} user={user} /&gt;</code></pre>
+
+  <h3>Compound components</h3>
+<pre><code>const TabsContext = createContext&lt;{ active: string; setActive(v: string): void } | null&gt;(null);
+const useTabs = () =&gt; {
+  const ctx = useContext(TabsContext);
+  if (!ctx) throw new Error('Tabs.* must be used inside &lt;Tabs&gt;');
+  return ctx;
+};
+
+function Tabs({ defaultValue, children }: { defaultValue: string; children: ReactNode }) {
+  const [active, setActive] = useState(defaultValue);
+  return &lt;TabsContext.Provider value={{ active, setActive }}&gt;{children}&lt;/TabsContext.Provider&gt;;
+}
+Tabs.List = ({ children }: { children: ReactNode }) =&gt; &lt;div role="tablist"&gt;{children}&lt;/div&gt;;
+Tabs.Tab = ({ value, children }: { value: string; children: ReactNode }) =&gt; {
+  const { active, setActive } = useTabs();
+  return &lt;button role="tab" aria-selected={active === value} onClick={() =&gt; setActive(value)}&gt;{children}&lt;/button&gt;;
+};
+Tabs.Panel = ({ value, children }: { value: string; children: ReactNode }) =&gt; {
+  const { active } = useTabs();
+  return active === value ? &lt;div role="tabpanel"&gt;{children}&lt;/div&gt; : null;
+};
+
+&lt;Tabs defaultValue="general"&gt;
+  &lt;Tabs.List&gt;&lt;Tabs.Tab value="general"&gt;General&lt;/Tabs.Tab&gt;&lt;Tabs.Tab value="roles"&gt;Roles&lt;/Tabs.Tab&gt;&lt;/Tabs.List&gt;
+  &lt;Tabs.Panel value="general"&gt;…&lt;/Tabs.Panel&gt;
+  &lt;Tabs.Panel value="roles"&gt;…&lt;/Tabs.Panel&gt;
+&lt;/Tabs&gt;</code></pre>
+  <p class="hint">Control props: accept optional <code>value</code> and <code>onValueChange</code>; when <code>value</code> is passed, the parent controls the state instead of the internal <code>useState</code>. Radix UI and Headless UI work this way.</p>
+
+  <h3>Reusing logic: three patterns</h3>
+  <table>
+    <thead><tr><th>Pattern</th><th>Example</th><th>Today</th></tr></thead>
+    <tbody>
+      <tr><td>Custom hook</td><td><code>const user = useUser()</code></td><td>the default choice: explicit, composable, typed</td></tr>
+      <tr><td>Higher-order component</td><td><code>export default withAuth(Page)</code></td><td>still fine for wrapping whole routes; hides where props come from, "wrapper hell"</td></tr>
+      <tr><td>Render props</td><td><code>&lt;DataTable renderRow={row =&gt; …} /&gt;</code></td><td>good when the caller controls the markup; otherwise a hook is simpler</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Controlled vs uncontrolled</h3>
+  <div class="compare">
+    <div><span class="label good">Controlled: React state is the source of truth</span>
+<pre><code>const [email, setEmail] = useState('');
+&lt;input value={email}
+  onChange={e =&gt; setEmail(e.target.value)} /&gt;
+// live validation, formatting,
+// dependent fields; re-renders per keystroke</code></pre></div>
+    <div><span class="label good">Uncontrolled: the DOM holds the value</span>
+<pre><code>&lt;form action={save}&gt;
+  &lt;input name="email" defaultValue="" /&gt;
+&lt;/form&gt;
+// read on submit (FormData or a ref);
+// fast for big forms. React Hook Form
+// is built on this idea.</code></pre></div>
+  </div>
+
+  <h3>Error boundaries and Suspense</h3>
+<pre><code>// Error boundaries are still class components (or the react-error-boundary package)
+class ErrorBoundary extends Component&lt;{ fallback: ReactNode; children: ReactNode }, { hasError: boolean }&gt; {
+  state = { hasError: false };
+  static getDerivedStateFromError() { return { hasError: true }; }
+  componentDidCatch(error: Error, info: ErrorInfo) { reportError(error, info.componentStack); }
+  render() { return this.state.hasError ? this.props.fallback : this.props.children; }
+}
+
+&lt;ErrorBoundary fallback={&lt;WidgetError /&gt;}&gt;        {/* one failing widget doesn't blank the page */}
+  &lt;Suspense fallback={&lt;WidgetSkeleton /&gt;}&gt;          {/* loading state for lazy code or data */}
+    &lt;RevenueChart /&gt;
+  &lt;/Suspense&gt;
+&lt;/ErrorBoundary&gt;
+// They don't catch errors in event handlers or async code: handle those with try/catch.
+
+// Portals render elsewhere in the DOM (modals, toasts) but keep React context and event bubbling
+createPortal(&lt;Modal /&gt;, document.body);</code></pre>
+
+  <h3>Who owns the state, the behavior and the markup?</h3>
+  <figure class="diagram">
+    <!-- image: react-patterns/a-ready-component-owns-everything-compound.svg -->
+    <figcaption>Compound components and headless hooks differ in form: one gives you elements to arrange, the other props to spread. With control props you can take the state too.</figcaption>
+  </figure>
+  <table>
+    <thead><tr><th>The problem</th><th>Pattern</th><th>Known from</th></tr></thead>
+    <tbody>
+      <tr><td>The same logic in two components</td><td>custom hook</td><td>TanStack Query</td></tr>
+      <tr><td>Parts that belong together, in a free order</td><td>compound components</td><td>Radix Tabs</td></tr>
+      <tr><td>A parent sometimes needs to control the state</td><td>control props</td><td><code>&lt;input value&gt;</code></td></tr>
+      <tr><td>Same behavior, completely different look</td><td>headless hook with prop getters</td><td>Downshift, React Aria</td></tr>
+      <tr><td>One screen needs a different rule</td><td>state reducer</td><td>Downshift</td></tr>
+      <tr><td>A button that is a link</td><td><code>as</code> or <code>asChild</code></td><td>Radix, MUI</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Controlled and uncontrolled in one component</h3>
+<pre><code>type Options&lt;T&gt; = { value?: T; defaultValue: T; onChange?: (next: T) =&gt; void };
+
+function useControllableState&lt;T&gt;({ value, defaultValue, onChange }: Options&lt;T&gt;) {
+  const [inner, setInner] = useState(defaultValue);
+  const controlled = value !== undefined;
+  const current = controlled ? value : inner;
+  const set = (next: T) =&gt; {
+    if (!controlled) setInner(next);              // the parent owns it: only report, don't store
+    if (next !== current) onChange?.(next);
+  };
+  return [current, set] as const;
+}
+
+function Switch({ checked, defaultChecked = false, onCheckedChange, label }: {
+  checked?: boolean; defaultChecked?: boolean; onCheckedChange?: (on: boolean) =&gt; void; label: string;
+}) {
+  const [on, setOn] = useControllableState({ value: checked, defaultValue: defaultChecked, onChange: onCheckedChange });
+  return &lt;button type="button" role="switch" aria-checked={on} onClick={() =&gt; setOn(!on)}&gt;{label}&lt;/button&gt;;
+}</code></pre>
+
+  <h3>Headless: behavior without markup</h3>
+<pre><code>const callAll = &lt;E,&gt;(...fns: (((e: E) =&gt; void) | undefined)[]) =&gt; (e: E) =&gt; fns.forEach(fn =&gt; fn?.(e));
+
+function useDisclosure() {
+  const [open, setOpen] = useState(false);
+  const id = useId();
+  return {
+    open,
+    getButtonProps: ({ onClick, ...rest }: ComponentProps&lt;'button'&gt; = {}) =&gt; ({
+      type: 'button' as const, 'aria-expanded': open, 'aria-controls': id, ...rest,
+      onClick: callAll(onClick, () =&gt; setOpen(o =&gt; !o)),      // yours first, then ours
+    }),
+    getPanelProps: (props: ComponentProps&lt;'div'&gt; = {}) =&gt; ({ ...props, id, hidden: !open }),
+  };
+}
+
+// The hook gives behavior and ARIA; every element and class is yours
+function Filters() {
+  const { open, getButtonProps, getPanelProps } = useDisclosure();
+  return (
+    &lt;section&gt;
+      &lt;button {...getButtonProps({ className: 'pill', onClick: () =&gt; track('filters') })}&gt;
+        {open ? 'Hide' : 'Show'} filters
+      &lt;/button&gt;
+      &lt;div {...getPanelProps({ className: 'panel' })}&gt;…&lt;/div&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+  <p>A prop getter merges your handler with its own. If you spread a plain object of props instead, the last <code>onClick</code> wins and one of them is lost.</p>
+
+  <h3>Ten flags or three slots</h3>
+  <div class="compare">
+    <div><span class="label bad">Every new wish is a new prop</span>
+<pre><code>&lt;Dialog
+  title="Delete order?"
+  showIcon
+  iconColor="red"
+  hideCloseButton
+  primaryText="Delete"
+  primaryDanger
+  onPrimary={remove}
+  secondaryText="Keep"
+/&gt;</code></pre></div>
+    <div><span class="label good">The caller arranges the content</span>
+<pre><code>&lt;Dialog&gt;
+  &lt;Dialog.Title&gt;&lt;TrashIcon /&gt; Delete order?&lt;/Dialog.Title&gt;
+  &lt;Dialog.Actions&gt;
+    &lt;Button onClick={close}&gt;Keep&lt;/Button&gt;
+    &lt;Button danger onClick={remove}&gt;Delete&lt;/Button&gt;
+  &lt;/Dialog.Actions&gt;
+&lt;/Dialog&gt;</code></pre></div>
+  </div>
+
+  <h3>A button that can be a link</h3>
+<pre><code>type ButtonProps&lt;E extends ElementType&gt; = { as?: E } &amp; Omit&lt;ComponentProps&lt;E&gt;, 'as'&gt;;
+
+function Button&lt;E extends ElementType = 'button'&gt;({ as, ...props }: ButtonProps&lt;E&gt;) {
+  const Tag: ElementType = as ?? 'button';
+  return &lt;Tag className="btn" {...props} /&gt;;
+}
+
+&lt;Button onClick={save}&gt;Save&lt;/Button&gt;
+&lt;Button as="a" href="/orders"&gt;Orders&lt;/Button&gt;      // a real link: middle click and "copy link" work
+&lt;Button as="a" hreff="/orders"&gt;Orders&lt;/Button&gt;     // TypeScript error: no such attribute</code></pre>
+
+  <h3>State reducer: let the caller change one rule</h3>
+<pre><code>type State = { open: boolean; selected: string | null };
+type Action = { type: 'toggle' } | { type: 'select'; item: string };
+
+const defaultReducer = (state: State, action: Action): State =&gt;
+  action.type === 'toggle' ? { ...state, open: !state.open } : { open: false, selected: action.item };
+
+function useMenu(reducer = defaultReducer) {
+  const [state, dispatch] = useReducer(reducer, { open: false, selected: null });
+  return { ...state, toggle: () =&gt; dispatch({ type: 'toggle' }), select: (item: string) =&gt; dispatch({ type: 'select', item }) };
+}
+
+// One screen wants the menu to stay open after a choice. The hook itself doesn't change.
+const keepOpen = (state: State, action: Action): State =&gt; {
+  const next = defaultReducer(state, action);
+  return action.type === 'select' ? { ...next, open: true } : next;
+};
+const menu = useMenu(keepOpen);</code></pre>
+
+  <h3>A real form: React Hook Form and zod</h3>
+  <p>The schema gives both the checks and the types. Typing doesn't re-render the form, because the inputs stay uncontrolled. The server must check the same data again.</p>
+<pre><code>const schema = z.object({
+  email: z.email('Enter a valid email'),
+  seats: z.coerce.number().int().min(1, 'At least one seat'),
+});
+
+function InviteForm({ onSend }: { onSend: (data: z.output&lt;typeof schema&gt;) =&gt; Promise&lt;void&gt; }) {
+  const { register, handleSubmit, setError, formState: { errors, isSubmitting } } = useForm({
+    resolver: zodResolver(schema),
+    defaultValues: { email: '', seats: 1 },
+  });
+
+  const submit = handleSubmit(async data =&gt; {
+    try { await onSend(data); }
+    catch { setError('root', { message: 'Could not send. Try again.' }); }
+  });
+
+  return (
+    &lt;form onSubmit={submit} noValidate&gt;
+      &lt;label&gt;Email &lt;input type="email" {...register('email')} aria-invalid={!!errors.email} aria-describedby="email-err" /&gt;&lt;/label&gt;
+      &lt;p id="email-err"&gt;{errors.email?.message}&lt;/p&gt;
+      &lt;label&gt;Seats &lt;input type="number" {...register('seats')} aria-invalid={!!errors.seats} aria-describedby="seats-err" /&gt;&lt;/label&gt;
+      &lt;p id="seats-err"&gt;{errors.seats?.message}&lt;/p&gt;
+      {errors.root &amp;&amp; &lt;p role="alert"&gt;{errors.root.message}&lt;/p&gt;}
+      &lt;button disabled={isSubmitting}&gt;Invite&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+
+  <h3>Hide without losing the state</h3>
+<pre><code>{/* Unmounts the form: the typed text and the scroll position are lost */}
+{tab === 'form' &amp;&amp; &lt;OrderForm /&gt;}
+
+{/* Hidden, but state and DOM stay. Effects are cleaned up while it is hidden. */}
+&lt;Activity mode={tab === 'form' ? 'visible' : 'hidden'}&gt;
+  &lt;OrderForm /&gt;
+&lt;/Activity&gt;</code></pre>
+  <p><code>&lt;Activity&gt;</code> is stable since React 19.2. For animated changes between screens, <code>&lt;ViewTransition&gt;</code> is stable since 19.3.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the virtual DOM, and is it what makes React fast?</summary><div class="ans">
+    <p>It's a lightweight tree of objects describing the UI. React diffs the new tree against the previous one and applies the minimal DOM changes. It isn't inherently faster than hand-written DOM updates; its value is a declarative model with acceptable performance. Fiber adds scheduling: interruptible rendering with priorities. Frameworks with fine-grained signals (Solid, Svelte 5, Angular signals) skip the diff entirely.</p></div></details>
+  <details class="qa"><summary>How would you design a reusable component library API?</summary><div class="ans">
+    <p>Compose with <code>children</code> and compound components instead of boolean props; forward refs and native attributes; support controlled and uncontrolled use; build in accessibility (roles, keyboard, focus); theme with CSS variables or design tokens; keep the bundle tree-shakeable (ESM, one export per component); document in Storybook with visual regression tests; version with semver and a changelog.</p></div></details>
+  <details class="qa ex"><summary>Exercise: build an accessible Accordion</summary><div class="ans">
+  <p>Use compound components: <code>Accordion</code>, <code>Item</code>, <code>Header</code>, <code>Panel</code>. One item is open at a time. It must work with a keyboard and a screen reader.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const AccordionContext = createContext&lt;{ open: string | null; toggle(id: string): void } | null&gt;(null);
+const ItemContext = createContext('');
+
+function Accordion({ defaultOpen = null, children }: { defaultOpen?: string | null; children: ReactNode }) {
+  const [open, setOpen] = useState(defaultOpen);
+  const toggle = (id: string) =&gt; setOpen(o =&gt; (o === id ? null : id));
+  return &lt;AccordionContext value={{ open, toggle }}&gt;{children}&lt;/AccordionContext&gt;;
+}
+
+function useAccordion() {
+  const ctx = use(AccordionContext);
+  if (!ctx) throw new Error('Accordion.* must be used inside &lt;Accordion&gt;');
+  const id = use(ItemContext);
+  return { id, isOpen: ctx.open === id, toggle: () =&gt; ctx.toggle(id) };
+}
+
+Accordion.Item = ({ id, children }: { id: string; children: ReactNode }) =&gt; &lt;ItemContext value={id}&gt;{children}&lt;/ItemContext&gt;;
+Accordion.Header = ({ children }: { children: ReactNode }) =&gt; {
+  const { id, isOpen, toggle } = useAccordion();
+  return &lt;h3&gt;&lt;button type="button" id={`${id}-h`} aria-expanded={isOpen} aria-controls={`${id}-p`} onClick={toggle}&gt;{children}&lt;/button&gt;&lt;/h3&gt;;
+};
+Accordion.Panel = ({ children }: { children: ReactNode }) =&gt; {
+  const { id, isOpen } = useAccordion();
+  return &lt;div role="region" id={`${id}-p`} aria-labelledby={`${id}-h`} hidden={!isOpen}&gt;{children}&lt;/div&gt;;
+};</code></pre>
+  <p>A real <code>&lt;button&gt;</code> gives the keyboard for free. If you only need to open and close, say that <code>&lt;details name="faq"&gt;</code> does it without JavaScript.</p></details></div></details>
+  <details class="qa"><summary>Headless library or a ready UI kit?</summary><div class="ans">
+    <p>A ready kit (MUI, Ant Design) when speed matters more than a unique look: admin panels, internal tools. Headless (Radix, React Aria) when the brand has its own design: I get focus, keyboard and ARIA, and write the styles. I don't write a select or a dialog from zero, because the accessibility details cost weeks.</p></div></details>
+  <details class="qa"><summary>A component has 25 props. What do you do?</summary><div class="ans">
+    <p>I group them. Props that describe content become <code>children</code> or slots. Flags that exclude each other become one <code>variant</code>. Props that are only passed on disappear when the caller renders the child. If two halves are never used together, they are two components. I move the callers step by step and keep the old props until the last one is gone.</p></div></details>
+  <details class="qa"><summary>Context re-renders too much. What are the options?</summary><div class="ans">
+    <p>Every reader renders when the value changes. I split it: rarely changing data in one context, often changing data in another, and functions separately. I keep the value stable with <code>useMemo</code> or the React Compiler. If components need small parts of a big state, a store with selectors (Zustand, Redux) fits better. First I check in the Profiler that it is really slow.</p></div></details>
+  <details class="qa"><summary>What breaks when a component switches from uncontrolled to controlled?</summary><div class="ans">
+    <p>React warns, and the value can jump. It usually happens because <code>value</code> is <code>undefined</code> until the data arrives. I pass <code>value={name ?? ''}</code>, or render the form after the data is loaded.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=vPRdY87_SH0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Un-Suck Your React Components - Composable &amp; Compound Components<small>Vincas Stonys</small></span></a>
+    <a href="https://www.youtube.com/watch?v=uTPyDA88us0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Build an Accessible Autocomplete Dropdown in React (Headless UI)<small>RKTech Learn</small></span></a>
+    <a href="https://www.youtube.com/watch?v=pxaKqm0w6c8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Inside Fiber: the in-depth overview<small>Matheus Albuquerque · Frontmania</small></span></a>
+    <a href="https://www.youtube.com/watch?v=0ympFIwQFJw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What is React Fiber?<small>React.js deep dive #2</small></span></a>
+    <a href="https://www.youtube.com/watch?v=hKXQmCFayCc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Advanced React patterns<small>Compound components, control props</small></span></a>
+    <a href="https://www.youtube.com/watch?v=WmI2qQYtNSo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Compound pattern in React<small>Step-by-step</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=react+error+boundary+suspense+patterns" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="react-patterns"></div>
+</section>

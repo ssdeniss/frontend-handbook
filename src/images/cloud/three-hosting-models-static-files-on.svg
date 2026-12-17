@@ -1,0 +1,25 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="Three hosting models: static files on a CDN, a server that renders HTML per request, and functions running at the edge">
+  <rect x="20" y="16" width="230" height="196" rx="10" class="d-grn"/>
+  <text x="135" y="44" text-anchor="middle" class="d-tb">Static on a CDN</text>
+  <text x="135" y="74" text-anchor="middle" class="d-m">build → files in storage</text>
+  <text x="135" y="96" text-anchor="middle" class="d-m">CDN serves everywhere</text>
+  <text x="135" y="132" text-anchor="middle" class="d-code">SPA, SSG, docs</text>
+  <text x="135" y="174" text-anchor="middle" class="d-m">cheapest, fastest,</text>
+  <text x="135" y="194" text-anchor="middle" class="d-m">no servers to run</text>
+
+  <rect x="265" y="16" width="230" height="196" rx="10" class="d-amb"/>
+  <text x="380" y="44" text-anchor="middle" class="d-tb">Server rendering</text>
+  <text x="380" y="74" text-anchor="middle" class="d-m">Node renders HTML</text>
+  <text x="380" y="96" text-anchor="middle" class="d-m">per request, CDN in front</text>
+  <text x="380" y="132" text-anchor="middle" class="d-code">Next.js SSR, RSC</text>
+  <text x="380" y="174" text-anchor="middle" class="d-m">SEO, fresh data;</text>
+  <text x="380" y="194" text-anchor="middle" class="d-m">servers or functions to run</text>
+
+  <rect x="510" y="16" width="230" height="196" rx="10" class="d-vio"/>
+  <text x="625" y="44" text-anchor="middle" class="d-tb">Edge functions</text>
+  <text x="625" y="74" text-anchor="middle" class="d-m">small code in CDN</text>
+  <text x="625" y="96" text-anchor="middle" class="d-m">locations near users</text>
+  <text x="625" y="132" text-anchor="middle" class="d-code">redirects, auth, A/B</text>
+  <text x="625" y="174" text-anchor="middle" class="d-m">very low latency;</text>
+  <text x="625" y="194" text-anchor="middle" class="d-m">limited runtime</text>
+</svg>

@@ -1,0 +1,18 @@
+<svg viewBox="0 0 760 250" role="img" aria-label="Three actors each depend on a different method of one Employee class; split into three classes">
+  <text x="190" y="20" text-anchor="middle" class="d-m d-bad">ONE CLASS, THREE ACTORS</text>
+  <rect x="20" y="36" width="90" height="34" rx="8" class="d-box"/><text x="65" y="58" text-anchor="middle" class="d-t">Finance</text>
+  <rect x="20" y="96" width="90" height="34" rx="8" class="d-box"/><text x="65" y="118" text-anchor="middle" class="d-t">HR</text>
+  <rect x="20" y="156" width="90" height="34" rx="8" class="d-box"/><text x="65" y="178" text-anchor="middle" class="d-t">IT / DBA</text>
+  <rect x="170" y="36" width="190" height="154" rx="10" class="d-red"/><text x="265" y="64" text-anchor="middle" class="d-tb">Employee</text>
+  <text x="265" y="100" text-anchor="middle" class="d-code">calculatePay()</text><text x="265" y="128" text-anchor="middle" class="d-code">reportHours()</text><text x="265" y="156" text-anchor="middle" class="d-code">save()</text>
+  <line x1="110" y1="53" x2="196" y2="96" class="d-line" marker-end="url(#arr)"/><line x1="110" y1="113" x2="196" y2="124" class="d-line" marker-end="url(#arr)"/><line x1="110" y1="173" x2="226" y2="153" class="d-line" marker-end="url(#arr)"/>
+  <text x="190" y="225" text-anchor="middle" class="d-m">a payroll change can break the HR report</text>
+
+  <line x1="400" y1="20" x2="400" y2="235" class="d-dash"/>
+
+  <text x="590" y="20" text-anchor="middle" class="d-m d-good">ONE CLASS PER ACTOR</text>
+  <rect x="440" y="36" width="300" height="44" rx="8" class="d-grn"/><text x="590" y="63" text-anchor="middle" class="d-t">Finance → PayCalculator</text>
+  <rect x="440" y="96" width="300" height="44" rx="8" class="d-grn"/><text x="590" y="123" text-anchor="middle" class="d-t">HR → HoursReporter</text>
+  <rect x="440" y="156" width="300" height="44" rx="8" class="d-grn"/><text x="590" y="183" text-anchor="middle" class="d-t">IT → EmployeeRepository</text>
+  <text x="590" y="225" text-anchor="middle" class="d-m">all three share a plain EmployeeData object</text>
+</svg>

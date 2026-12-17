@@ -1,0 +1,9 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="Signed upload: the browser asks the API for an upload URL, the API checks permissions and returns a short-lived signed URL, the browser PUTs the file directly to storage, then tells the API the upload is done">
+  <rect x="20" y="20" width="140" height="160" rx="10" class="d-box"/><text x="90" y="46" text-anchor="middle" class="d-tb">Browser</text>
+  <rect x="310" y="20" width="140" height="160" rx="10" class="d-acc"/><text x="380" y="46" text-anchor="middle" class="d-tb">Your API</text>
+  <rect x="600" y="20" width="140" height="160" rx="10" class="d-grn"/><text x="670" y="46" text-anchor="middle" class="d-tb">S3 / Blob</text>
+  <line x1="160" y1="72" x2="308" y2="72" class="d-line" marker-end="url(#arr)"/><text x="234" y="66" text-anchor="middle" class="d-m">1. ask for URL</text>
+  <line x1="308" y1="100" x2="162" y2="100" class="d-dash" marker-end="url(#arr)"/><text x="234" y="94" text-anchor="middle" class="d-m">2. signed URL</text>
+  <line x1="160" y1="132" x2="598" y2="132" class="d-line" marker-end="url(#arr)"/><text x="470" y="126" text-anchor="middle" class="d-m">3. PUT the file</text>
+  <line x1="160" y1="164" x2="308" y2="164" class="d-line" marker-end="url(#arr)"/><text x="234" y="158" text-anchor="middle" class="d-m">4. "done"</text>
+</svg>

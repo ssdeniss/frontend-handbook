@@ -1,0 +1,6 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="UserSource contract; ApiUserSource keeps it, CachedUserSource returning null breaks it">
+  <rect x="230" y="12" width="300" height="76" rx="12" class="d-acc"/><text x="380" y="36" text-anchor="middle" class="d-m">«interface»</text><text x="380" y="56" text-anchor="middle" class="d-tb">UserSource</text><text x="380" y="77" text-anchor="middle" class="d-code">getUser(id): Promise&lt;User&gt;</text>
+  <rect x="40" y="130" width="280" height="64" rx="10" class="d-grn"/><text x="180" y="156" text-anchor="middle" class="d-tb">ApiUserSource</text><text x="180" y="178" text-anchor="middle" class="d-m">always resolves a User: keeps the contract</text>
+  <rect x="440" y="130" width="280" height="64" rx="10" class="d-red"/><text x="580" y="156" text-anchor="middle" class="d-tb">CachedUserSource</text><text x="580" y="178" text-anchor="middle" class="d-m">resolves null on a miss: breaks it</text>
+  <line x1="180" y1="128" x2="320" y2="92" class="d-dash" marker-end="url(#arr)"/><line x1="580" y1="128" x2="440" y2="92" class="d-dash" marker-end="url(#arr)"/>
+</svg>

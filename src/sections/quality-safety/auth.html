@@ -1,0 +1,142 @@
+<section class="topic" id="auth" data-title="Auth & permissions" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Authentication and permissions</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="au-storage">Where tokens live, and why</label>
+    <label class="check"><input type="checkbox" id="au-refresh">Access and refresh tokens, rotation, concurrent 401s</label>
+    <label class="check"><input type="checkbox" id="au-rbac">RBAC in the UI: permissions, guards, &lt;Can&gt;</label>
+    <label class="check"><input type="checkbox" id="au-mfa">MFA, passkeys, OIDC login flow</label>
+    <label class="check"><input type="checkbox" id="au-sessions">Sessions across tabs and microfrontends, logout</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>The frontend decides what to show; the server decides what is allowed.</li>
+    <li>The safest setup for a SPA is a backend-for-frontend: no tokens in the browser at all.</li>
+    <li>Several 401s at once must share one refresh request, and each request is retried once.</li>
+    <li>Check permissions, not role names: <code>can('users:edit')</code>.</li>
+    <li>A server session can be ended at once; a JWT works until it expires, so keep it short.</li>
+    <li>Login: OIDC authorization code flow with PKCE. Passkeys resist phishing.</li>
+  </ul>
+  </div>
+  <div class="key"><b>The one rule:</b> the frontend decides what to <em>show</em>; the server decides what is <em>allowed</em>. Every permission check in the UI is UX. Users can edit JavaScript, call your API directly and read anything you send to the browser.</div>
+
+  <h3>Where should tokens live?</h3>
+  <table>
+    <thead><tr><th>Option</th><th>XSS can steal it?</th><th>CSRF risk?</th><th>Verdict</th></tr></thead>
+    <tbody>
+      <tr><td><code>localStorage</code></td><td>yes, any script can read it</td><td>no</td><td>avoid for long-lived tokens</td></tr>
+      <tr><td>Memory (a JS variable)</td><td>harder (lost on reload)</td><td>no</td><td>good for a short-lived access token</td></tr>
+      <tr><td><code>HttpOnly; Secure; SameSite</code> cookie</td><td>no, JS can't read it</td><td>limited by SameSite; add CSRF tokens for risky actions</td><td>good for the refresh token or session id</td></tr>
+      <tr><td>Backend-for-frontend (BFF)</td><td>no tokens in the browser at all</td><td>handled by the BFF cookie</td><td>the safest, recommended for SPAs today</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Any XSS is game over anyway (the attacker can act as the user in the page), but HttpOnly cookies stop them taking the token away and using it later.</p>
+
+  <h3>Refresh with rotation</h3>
+  <figure class="diagram">
+    <!-- image: auth/sequence-api-call-with-access-token.svg -->
+  </figure>
+<pre><code>// One refresh for many failing requests: without this, five parallel 401s start five refreshes,
+// and with rotation four of them fail and log the user out.
+let accessToken: string | null = null;
+let refreshing: Promise&lt;void&gt; | null = null;
+
+function refreshAccessToken() {
+  refreshing ??= fetch('/auth/refresh', { method: 'POST', credentials: 'include' })
+    .then(res =&gt; { if (!res.ok) throw new Error('Session expired'); return res.json(); })
+    .then(data =&gt; { accessToken = data.accessToken; })
+    .finally(() =&gt; { refreshing = null; });
+  return refreshing;
+}
+
+export async function apiFetch(url: string, init: RequestInit = {}, retried = false): Promise&lt;Response&gt; {
+  const headers = new Headers(init.headers);
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`);
+  const res = await fetch(url, { ...init, headers, credentials: 'include' });
+  if (res.status !== 401 || retried) return res;
+  await refreshAccessToken();                         // failure throws: redirect to login at the top level
+  return apiFetch(url, init, true);                   // retry once, never loop
+}</code></pre>
+
+  <h3>Permissions in the UI</h3>
+<pre><code>// Model: users have roles, roles grant permissions. The UI checks permissions, never role names,
+// so a new role doesn't mean changing components.
+type Permission = 'users:read' | 'users:edit' | 'documents:approve' | 'billing:manage';
+
+const SessionContext = createContext&lt;{ permissions: Set&lt;Permission&gt; } | null&gt;(null);
+
+export function usePermission(p: Permission) {
+  const session = useContext(SessionContext);
+  return session?.permissions.has(p) ?? false;
+}
+
+export function Can({ permission, children, fallback = null }: {
+  permission: Permission; children: React.ReactNode; fallback?: React.ReactNode;
+}) {
+  return usePermission(permission) ? &lt;&gt;{children}&lt;/&gt; : &lt;&gt;{fallback}&lt;/&gt;;
+}
+
+// Usage
+&lt;Can permission="users:edit" fallback={&lt;span title="You don't have access"&gt;Read only&lt;/span&gt;}&gt;
+  &lt;button onClick={edit}&gt;Edit user&lt;/button&gt;
+&lt;/Can&gt;
+
+// Route guard (React Router loader); in Next.js use middleware or check in the server component
+export async function adminLoader() {
+  const session = await getSession();
+  if (!session) throw redirect('/login?next=/admin');
+  if (!session.permissions.includes('users:read')) throw new Response('Forbidden', { status: 403 });
+  return session;
+}</code></pre>
+  <div class="smells">
+    <div><b>Hide or disable?</b>
+      <ul>
+        <li><strong>Hide</strong> things the user will never be able to use (admin menus)</li>
+        <li><strong>Disable with a reason</strong> when they could get access or need to know it exists ("Ask an owner to approve")</li>
+        <li>Always handle a 403 from the API gracefully: permissions can change mid-session</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"We hide the button, so the user can't do it." Anyone can call the endpoint. The API must check the permission and the resource (can this user edit <em>this</em> document, in <em>this</em> organization?).</p></div>
+  </div>
+
+  <h3>Login flows: OIDC, MFA, passkeys</h3>
+  <table>
+    <thead><tr><th>Piece</th><th>What to know</th></tr></thead>
+    <tbody>
+      <tr><td>OAuth 2.0 / OIDC</td><td>log in at an identity provider; SPAs use the authorization code flow with PKCE; OIDC adds an ID token with who the user is</td></tr>
+      <tr><td>MFA</td><td>password, then a second factor: TOTP app, SMS (weakest), email link, security key. The UI is a step with its own state: challenge, retry limits, "trust this device"</td></tr>
+      <tr><td>Passkeys (WebAuthn)</td><td>public-key login bound to the site, so phishing-resistant; the browser handles biometrics. <code>navigator.credentials.create/get</code></td></tr>
+      <tr><td>Session timeout</td><td>warn before expiry, keep drafts, re-authenticate for sensitive actions (step-up auth)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Sessions across tabs and microfrontends</h3>
+<pre><code>// Log out everywhere: other tabs hear about it
+const auth = new BroadcastChannel('auth');
+export function logout() {
+  accessToken = null;
+  fetch('/auth/logout', { method: 'POST', credentials: 'include' });
+  auth.postMessage({ type: 'logout' });
+  location.assign('/login');
+}
+auth.onmessage = e =&gt; { if (e.data.type === 'logout') location.assign('/login'); };
+
+// Microfrontends: the shell owns the session and exposes a small auth client in a shared package
+// (getToken(), onLogout(), permissions). Remotes never implement login themselves.</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How did you build RBAC on the frontend?</summary><div class="ans">
+    <p>Prepare your real answer. A strong one: permissions (not role names) come from the session; a <code>usePermission</code> hook and a <code>&lt;Can&gt;</code> component for UI; route guards for whole pages; admin screens to assign roles; a 403 handler for permissions that change mid-session; and the backend enforcing everything, including resource-level checks. Mention multi-tenant scoping if you had organizations.</p></div></details>
+  <details class="qa"><summary>JWT or server sessions?</summary><div class="ans">
+    <p>Sessions (an opaque id in an HttpOnly cookie, state on the server) are simple and instantly revocable. JWTs are self-contained and good across services, but can't be revoked before they expire, so keep them short-lived with refresh rotation. For a typical web app, a session cookie or a BFF is the simpler, safer default.</p></div></details>
+  <details class="qa"><summary>Several requests get a 401 at the same time. What happens?</summary><div class="ans">
+    <p>Without care, each triggers its own refresh; with rotation, the second refresh uses an already-revoked token and the user is logged out. Share one in-flight refresh promise, retry each request once after it resolves, and send the user to login only if the refresh itself fails.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=nI8PYZNFtac" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React login with JWT access and refresh tokens<small>Cookies and interceptors</small></span></a>
+    <a href="https://www.youtube.com/watch?v=16-1mTdGBoM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Refreshing tokens with Axios interceptors<small>Retry after 401</small></span></a>
+    <a href="https://www.youtube.com/watch?v=95fuP8jpWlk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Refresh token rotation with Auth.js v5<small>Next.js</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=oauth+pkce+explained" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="auth"></div>
+</section>

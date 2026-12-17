@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="Pipeline: commit, checks (lint, types, tests), build, preview deploy, staging with E2E, production canary, monitoring with rollback">
+  <rect x="10" y="50" width="90" height="56" rx="8" class="d-box"/><text x="55" y="76" text-anchor="middle" class="d-tb">Commit</text><text x="55" y="94" text-anchor="middle" class="d-m">MR / PR</text>
+  <rect x="115" y="50" width="120" height="56" rx="8" class="d-acc"/><text x="175" y="72" text-anchor="middle" class="d-tb">Checks</text><text x="175" y="90" text-anchor="middle" class="d-m">lint · types · unit</text>
+  <rect x="250" y="50" width="100" height="56" rx="8" class="d-acc"/><text x="300" y="72" text-anchor="middle" class="d-tb">Build</text><text x="300" y="90" text-anchor="middle" class="d-m">size budget</text>
+  <rect x="365" y="50" width="110" height="56" rx="8" class="d-vio"/><text x="420" y="72" text-anchor="middle" class="d-tb">Preview</text><text x="420" y="90" text-anchor="middle" class="d-m">per branch</text>
+  <rect x="490" y="50" width="110" height="56" rx="8" class="d-amb"/><text x="545" y="72" text-anchor="middle" class="d-tb">Staging</text><text x="545" y="90" text-anchor="middle" class="d-m">E2E smoke</text>
+  <rect x="615" y="50" width="135" height="56" rx="8" class="d-grn"/><text x="682" y="72" text-anchor="middle" class="d-tb">Production</text><text x="682" y="90" text-anchor="middle" class="d-m">canary → 100%</text>
+  <line x1="100" y1="78" x2="113" y2="78" class="d-line" marker-end="url(#arr)"/><line x1="235" y1="78" x2="248" y2="78" class="d-line" marker-end="url(#arr)"/><line x1="350" y1="78" x2="363" y2="78" class="d-line" marker-end="url(#arr)"/><line x1="475" y1="78" x2="488" y2="78" class="d-line" marker-end="url(#arr)"/><line x1="600" y1="78" x2="613" y2="78" class="d-line" marker-end="url(#arr)"/>
+  <path d="M682 106 V140 H300 V108" class="d-dash" marker-end="url(#arr)" style="stroke:var(--red)"/><text x="490" y="158" text-anchor="middle" class="d-m" style="fill:var(--red)">errors or Web Vitals worse → roll back to the previous build</text>
+  <text x="380" y="30" text-anchor="middle" class="d-m">every step fails fast; the same build artifact is promoted, never rebuilt</text>
+</svg>

@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 280" role="img" aria-label="Nested scopes: global scope contains module scope, which contains function scope, which contains block scope; name lookup goes from the inside out">
+  <rect x="20" y="14" width="560" height="252" rx="12" class="d-vio"/>
+  <text x="40" y="40" class="d-tb">Global</text><text x="150" y="40" class="d-m">window / globalThis, top-level var in classic scripts</text>
+  <rect x="40" y="54" width="520" height="198" rx="10" class="d-acc"/>
+  <text x="60" y="80" class="d-tb">Module</text><text x="170" y="80" class="d-m">top level of an ES module: private unless exported</text>
+  <rect x="60" y="94" width="480" height="144" rx="10" class="d-amb"/>
+  <text x="80" y="120" class="d-tb">Function</text><text x="190" y="120" class="d-m">parameters, var, inner functions</text>
+  <rect x="80" y="134" width="440" height="90" rx="10" class="d-grn"/>
+  <text x="100" y="160" class="d-tb">Block { }</text><text x="210" y="160" class="d-m">let, const, class inside if/for/{ }</text>
+  <text x="100" y="196" class="d-code">console.log(name)</text><text x="300" y="196" class="d-m">← lookup starts here</text>
+  <line x1="640" y1="230" x2="640" y2="40" class="d-line" marker-end="url(#arr)"/>
+  <text x="660" y="130" class="d-tb">lookup</text><text x="660" y="150" class="d-tb">goes</text><text x="660" y="170" class="d-tb">outward</text>
+</svg>

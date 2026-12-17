@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 260" role="img" aria-label="Sequence: API call with access token returns 401; client calls refresh with the refresh cookie; server returns a new access token and rotates the refresh cookie; client retries the original call">
+  <rect x="60" y="10" width="140" height="34" rx="8" class="d-acc"/><text x="130" y="32" text-anchor="middle" class="d-tb">Browser</text>
+  <rect x="310" y="10" width="140" height="34" rx="8" class="d-grn"/><text x="380" y="32" text-anchor="middle" class="d-tb">API</text>
+  <rect x="560" y="10" width="140" height="34" rx="8" class="d-vio"/><text x="630" y="32" text-anchor="middle" class="d-tb">Auth server</text>
+  <line x1="130" y1="44" x2="130" y2="250" class="d-dash"/><line x1="380" y1="44" x2="380" y2="250" class="d-dash"/><line x1="630" y1="44" x2="630" y2="250" class="d-dash"/>
+  <line x1="130" y1="70" x2="378" y2="70" class="d-line" marker-end="url(#arr)"/><text x="254" y="64" text-anchor="middle" class="d-code">GET /orders · Bearer (expired)</text>
+  <line x1="380" y1="98" x2="132" y2="98" class="d-line" marker-end="url(#arr)" style="stroke:var(--red)"/><text x="254" y="92" text-anchor="middle" class="d-code" style="fill:var(--red)">401</text>
+  <line x1="130" y1="128" x2="628" y2="128" class="d-line" marker-end="url(#arr)"/><text x="380" y="122" text-anchor="middle" class="d-code">POST /refresh · HttpOnly refresh cookie</text>
+  <line x1="630" y1="160" x2="132" y2="160" class="d-line" marker-end="url(#arr-acc)" style="stroke:var(--accent)"/><text x="380" y="154" text-anchor="middle" class="d-code" style="fill:var(--accent)">new access token + NEW refresh cookie (old one revoked)</text>
+  <line x1="130" y1="192" x2="378" y2="192" class="d-line" marker-end="url(#arr)"/><text x="254" y="186" text-anchor="middle" class="d-code">retry GET /orders</text>
+  <line x1="380" y1="222" x2="132" y2="222" class="d-line" marker-end="url(#arr)" style="stroke:var(--green)"/><text x="254" y="216" text-anchor="middle" class="d-code" style="fill:var(--green)">200</text>
+  <text x="630" y="210" text-anchor="middle" class="d-m">reuse of an old refresh</text><text x="630" y="226" text-anchor="middle" class="d-m">token = theft: revoke all</text>
+</svg>

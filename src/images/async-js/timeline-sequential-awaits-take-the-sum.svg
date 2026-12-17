@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 210" role="img" aria-label="Timeline: sequential awaits take the sum, Promise.all takes the longest, a pool of two sits between">
+  <text x="10" y="36" class="d-tb">for…await</text><text x="10" y="52" class="d-m">sequential</text>
+  <rect x="140" y="22" width="150" height="26" rx="5" class="d-acc"/><rect x="292" y="22" width="110" height="26" rx="5" class="d-acc"/><rect x="404" y="22" width="180" height="26" rx="5" class="d-acc"/><rect x="586" y="22" width="90" height="26" rx="5" class="d-acc"/>
+  <text x="690" y="40" class="d-m">sum ≈ 530</text>
+  <text x="10" y="102" class="d-tb">Promise.all</text><text x="10" y="118" class="d-m">all at once</text>
+  <rect x="140" y="80" width="150" height="10" rx="3" class="d-grn"/><rect x="140" y="93" width="110" height="10" rx="3" class="d-grn"/><rect x="140" y="106" width="180" height="10" rx="3" class="d-grn"/><rect x="140" y="119" width="90" height="10" rx="3" class="d-grn"/>
+  <text x="340" y="112" class="d-m">longest ≈ 180</text>
+  <text x="10" y="168" class="d-tb">Pool of 2</text><text x="10" y="184" class="d-m">limited</text>
+  <rect x="140" y="152" width="150" height="14" rx="3" class="d-amb"/><rect x="292" y="152" width="180" height="14" rx="3" class="d-amb"/>
+  <rect x="140" y="170" width="110" height="14" rx="3" class="d-amb"/><rect x="252" y="170" width="90" height="14" rx="3" class="d-amb"/>
+  <text x="490" y="172" class="d-m">≈ 330: protects the server and connection limit</text>
+</svg>

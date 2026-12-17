@@ -1,0 +1,15 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="Query lifecycle: fetch, fresh until staleTime, stale, inactive when no component uses it, garbage collected after gcTime">
+  <rect x="20" y="40" width="120" height="56" rx="8" class="d-acc"/><text x="80" y="64" text-anchor="middle" class="d-tb">Fetching</text><text x="80" y="84" text-anchor="middle" class="d-m">queryFn runs</text>
+  <rect x="180" y="40" width="130" height="56" rx="8" class="d-grn"/><text x="245" y="64" text-anchor="middle" class="d-tb">Fresh</text><text x="245" y="84" text-anchor="middle" class="d-m">served, no refetch</text>
+  <rect x="350" y="40" width="130" height="56" rx="8" class="d-amb"/><text x="415" y="64" text-anchor="middle" class="d-tb">Stale</text><text x="415" y="84" text-anchor="middle" class="d-m">served + refetch</text>
+  <rect x="520" y="40" width="110" height="56" rx="8" class="d-box"/><text x="575" y="64" text-anchor="middle" class="d-tb">Inactive</text><text x="575" y="84" text-anchor="middle" class="d-m">no observers</text>
+  <rect x="660" y="40" width="80" height="56" rx="8" class="d-red"/><text x="700" y="64" text-anchor="middle" class="d-tb">GC</text><text x="700" y="84" text-anchor="middle" class="d-m">removed</text>
+  <line x1="140" y1="68" x2="178" y2="68" class="d-line" marker-end="url(#arr)"/>
+  <line x1="310" y1="68" x2="348" y2="68" class="d-line" marker-end="url(#arr)"/>
+  <line x1="480" y1="68" x2="518" y2="68" class="d-line" marker-end="url(#arr)"/>
+  <line x1="630" y1="68" x2="658" y2="68" class="d-line" marker-end="url(#arr)"/>
+  <text x="245" y="122" text-anchor="middle" class="d-m">after staleTime</text>
+  <text x="575" y="122" text-anchor="middle" class="d-m">after gcTime</text>
+  <path d="M415 96 V150 H80 V98" class="d-dash" marker-end="url(#arr)"/>
+  <text x="250" y="170" text-anchor="middle" class="d-m">refetch triggers: mount, window focus, reconnect, invalidate</text>
+</svg>

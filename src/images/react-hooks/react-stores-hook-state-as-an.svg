@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="React stores hook state as an ordered list per component; a conditional hook shifts the list">
+  <text x="10" y="30" class="d-tb">Render 1</text>
+  <rect x="110" y="12" width="150" height="30" rx="6" class="d-acc"/><text x="185" y="32" text-anchor="middle" class="d-code">#0 useState(name)</text>
+  <rect x="270" y="12" width="150" height="30" rx="6" class="d-acc"/><text x="345" y="32" text-anchor="middle" class="d-code">#1 useState(age)</text>
+  <rect x="430" y="12" width="150" height="30" rx="6" class="d-acc"/><text x="505" y="32" text-anchor="middle" class="d-code">#2 useEffect</text>
+  <text x="10" y="90" class="d-tb">Render 2</text>
+  <rect x="110" y="72" width="150" height="30" rx="6" class="d-acc"/><text x="185" y="92" text-anchor="middle" class="d-code">#0 useState(name)</text>
+  <rect x="270" y="72" width="150" height="30" rx="6" class="d-red"/><text x="345" y="92" text-anchor="middle" class="d-code">#1 useEffect ✗</text>
+  <rect x="430" y="72" width="150" height="30" rx="6" class="d-red" stroke-dasharray="4 4"/><text x="505" y="92" text-anchor="middle" class="d-m">#2 missing</text>
+  <text x="600" y="92" class="d-m">age hook skipped by an if</text>
+  <text x="380" y="135" text-anchor="middle" class="d-m">Hooks have no names: React matches them by call order. Conditional hooks shift every slot after them.</text>
+</svg>

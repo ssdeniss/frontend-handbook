@@ -1,0 +1,72 @@
+<section class="topic" id="principles" data-title="DRY · KISS · YAGNI" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>DRY, KISS, YAGNI and friends</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="p-all">I can explain each principle with its trade-off</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>DRY is about knowledge, not about code that looks alike.</li>
+    <li>The wrong abstraction costs more than duplication: wait for the third case.</li>
+    <li>KISS: the simplest solution that works, even if finding it takes longer.</li>
+    <li>YAGNI: don't build for imagined futures, except what is expensive to change later: public APIs, data models, accessibility, security.</li>
+    <li>The test: if this rule changes, must both places change?</li>
+  </ul>
+  </div>
+  <div class="key"><b>Senior signal:</b> anyone can define these. Name when each one <em>stops</em> being useful.</div>
+  <table>
+    <thead><tr><th>Principle</th><th>Meaning</th><th>Trade-off to mention</th></tr></thead>
+    <tbody>
+      <tr><td><strong>DRY</strong></td><td>Every piece of <em>knowledge</em> has one source of truth</td><td>Code that looks similar isn't always the same knowledge. The wrong abstraction costs more than duplication: rule of three, "AHA" (avoid hasty abstractions).</td></tr>
+      <tr><td><strong>KISS</strong></td><td>The simplest solution that works</td><td>Simple isn't the same as easy; a simple design can take more thought up front.</td></tr>
+      <tr><td><strong>YAGNI</strong></td><td>Don't build for imagined futures</td><td>Except things that are expensive to change later: public APIs, data models, accessibility, security.</td></tr>
+      <tr><td><strong>Separation of concerns</strong></td><td>UI, state, data access and domain logic kept apart</td><td>Too many layers in a small app.</td></tr>
+      <tr><td><strong>Law of Demeter</strong></td><td>Talk only to direct collaborators; avoid <code>a.b().c().d</code></td><td>Fluent APIs and builders are an accepted exception.</td></tr>
+      <tr><td><strong>Fail fast</strong></td><td>Validate early, throw clear errors</td><td>The UI should still degrade gracefully (error boundaries).</td></tr>
+      <tr><td><strong>Boy-scout rule</strong></td><td>Leave code cleaner than you found it</td><td>Keep refactors in separate commits from behavior changes.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The wrong abstraction, in code</h3>
+  <p>Two cards looked alike, so someone merged them. Each new request then added one more flag. This is DRY applied to looks instead of knowledge.</p>
+  <div class="compare">
+    <div><span class="label bad">One component, many flags</span>
+<pre><code>function Card({ item, isUser, compact, hidePrice, onBan }) {
+  return (
+    &lt;article className={compact ? 'sm' : ''}&gt;
+      &lt;h3&gt;{isUser ? item.name : item.title}&lt;/h3&gt;
+      {!isUser &amp;&amp; !hidePrice &amp;&amp; &lt;Price value={item.price} /&gt;}
+      {isUser &amp;&amp; onBan &amp;&amp; &lt;button onClick={onBan}&gt;Ban&lt;/button&gt;}
+    &lt;/article&gt;
+  );
+}</code></pre></div>
+    <div><span class="label good">Share only what is really the same</span>
+<pre><code>const CardFrame = ({ title, children }) =&gt; (
+  &lt;article&gt;&lt;h3&gt;{title}&lt;/h3&gt;{children}&lt;/article&gt;
+);
+
+const UserCard = ({ user, onBan }) =&gt; (
+  &lt;CardFrame title={user.name}&gt;
+    &lt;button onClick={onBan}&gt;Ban&lt;/button&gt;
+  &lt;/CardFrame&gt;
+);
+const ProductCard = ({ product }) =&gt; (
+  &lt;CardFrame title={product.title}&gt;
+    &lt;Price value={product.price} /&gt;
+  &lt;/CardFrame&gt;
+);</code></pre></div>
+  </div>
+  <p><strong>How to tell the difference:</strong> ask "if this rule changes, must both places change?" A VAT rate used in two files is one piece of knowledge, so keep it in one place. Two cards that happen to look the same today are not.</p>
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>When is duplication better than an abstraction?</summary><div class="ans">
+    <p>When you can't yet name what the copies have in common, or when they change for different reasons. I copy once, wait for the third case, and extract only the part that stayed the same. If a shared component already collects flags, I go back: copy it into each place, delete the branches that place doesn't use, and look again for what is really shared.</p></div></details>
+  <details class="qa"><summary>Give an example of YAGNI from frontend work.</summary><div class="ans">
+    <p>A theme system with five themes when the product has one, a plugin API for a single plugin, a wrapper around every library "in case we replace it". I build the one case we have and keep the code easy to change. The exceptions are decisions that are expensive to reverse: URL structure, public package APIs, accessibility, and translations if a second language is already planned.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=9O9waEL-BIo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>DRY, KISS, YAGNI explained<small>Including when DRY goes too far</small></span></a>
+    <a href="https://www.youtube.com/watch?v=TAgQCliUDmg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Programming principles crash course<small>KISS, YAGNI, Law of Demeter, DRY</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=DRY+KISS+YAGNI+programming+principles" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="principles"></div>
+</section>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frontend Handbook</title>
+<meta name="description" content="What a senior frontend developer should know: explanations, diagrams, tested code and interview questions, in English and Russian.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('fe-prep-theme') || 'dark'; } catch {}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- image: icons.svg -->
+
+<button class="icon-btn menu-btn" aria-label="Open navigation" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+
+<aside class="side" aria-label="Study navigation">
+  <div class="brand"><span class="logo" aria-hidden="true">FE</span><div><b>Frontend Handbook</b><span>React · TypeScript · Clean Code</span></div></div>
+  <div class="tools">
+    <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off"><kbd>/</kbd><button type="button" id="q-clear" data-dyn aria-label="Clear search" hidden>×</button></label>
+    <button class="icon-btn lang-btn" id="lang" type="button" data-dyn aria-label="Переключить на русский" lang="ru">RU</button>
+    <button class="icon-btn" id="theme" aria-label="Toggle light or dark theme"><svg class="i"><use href="#i-sun"/></svg></button>
+  </div>
+  <p class="hits-n" id="hits-n" role="status" data-dyn></p>
+  <ul class="nav hits" id="hits" data-dyn hidden></ul>
+  <nav class="nav" id="nav"></nav>
+  <div class="side-foot"><span data-dyn data-ui="overall">Overall progress</span> <b id="pct" data-dyn>0%</b><div class="bar"><i id="pct-bar"></i></div></div>
+</aside>
+
+<main>
+<div class="wrap">
+
+<!-- ================= DASHBOARD ================= -->
+<header id="top">
+  <h1>Frontend Handbook</h1>
+  <p class="lead">One place for what a senior frontend developer should know: explanations, diagrams, tested code and questions. Look things up at work, or refresh them before an interview.</p>
+</header>
+
+<div class="dash">
+  <div class="panel">
+    <h2 class="panel-title">Your progress</h2>
+    <div class="overall"><b id="dash-pct" data-dyn>0%</b><span id="dash-count" data-dyn>0 of 0 topics</span></div>
+    <div class="bar overall-bar"><i id="dash-bar"></i></div>
+    <div class="stats"><span><b id="dash-sections" data-dyn>0</b> <span>sections complete</span></span><span><b id="dash-reviews" data-dyn>0</b> <span>reviews logged</span></span></div>
+    <a class="next" id="next" href="#clean-code"><span><span>Continue:</span> <span id="next-name" data-dyn>Clean Code</span></span><svg class="i"><use href="#i-arrow"/></svg></a>
+  </div>
+  <div class="panel">
+    <h2 class="panel-title">Your weak spots</h2>
+    <div class="due-list" id="due"></div>
+    <div class="quiz-btn-row"><button class="btn primary" type="button" data-quiz-open>Quiz me</button><span class="hint" style="align-self:center">Random interview questions, flashcard style · press <kbd>q</kbd></span></div>
+  </div>
+</div>
+
+<!-- sections -->
+
+</div>
+</main>
+
+<dialog class="quiz" id="quiz" aria-labelledby="quiz-title">
+  <div class="quiz-head">
+    <h2 id="quiz-title">Quiz me</h2>
+    <label class="sr-only" for="quiz-scope">Questions from</label>
+    <select id="quiz-scope"></select>
+    <button class="btn" type="button" data-quiz-close aria-label="Close quiz">Close</button>
+  </div>
+  <div class="quiz-body">
+    <div class="quiz-meta"><a id="quiz-section" href="#"></a><span id="quiz-tally"></span></div>
+    <div class="quiz-q" id="quiz-q"></div>
+    <p class="muted" id="quiz-prompt">Answer out loud first, then check.</p>
+    <div class="quiz-ans" id="quiz-ans" hidden></div>
+  </div>
+  <div class="quiz-actions">
+    <button class="btn primary" type="button" id="quiz-show">Show answer <kbd>Space</kbd></button>
+    <button class="btn primary" type="button" id="quiz-knew" hidden>Knew it <kbd>1</kbd></button>
+    <button class="btn again" type="button" id="quiz-again" hidden>Review again <kbd>2</kbd></button>
+    <button class="btn" type="button" id="quiz-skip">Skip <kbd>→</kbd></button>
+  </div>
+</dialog>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<section class="topic" id="fullstack" data-title="Fullstack: Node, API, SQL" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Fullstack basics: Node.js, API, database, events</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="fs-api">A small API from memory: routes, validation, errors, user check</label>
+    <label class="check"><input type="checkbox" id="fs-sql">Join, group, index, transaction, N+1</label>
+    <label class="check"><input type="checkbox" id="fs-events">Events, brokers and duplicate messages</label>
+    <label class="check"><input type="checkbox" id="fs-terms">CDN, Docker, MCP and JWT: what each does not do</label>
+    <label class="check"><input type="checkbox" id="fs-vue">Vue: ref, computed, watch, emit, slots</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Order of middleware: parse, log, authenticate, validate, handle; the error handler is last.</li>
+    <li>Node serves many users because it doesn't wait for I/O. Heavy calculations block everyone.</li>
+    <li>Business rules live in plain functions that know nothing about HTTP or SQL.</li>
+    <li>A slow list: look for N+1 queries, then <code>EXPLAIN ANALYZE</code>, then an index.</li>
+    <li>SQL always with parameters, never with string concatenation.</li>
+    <li>Events suit work that may happen later; an event can arrive twice, so the consumer must handle repeats.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>The samples were run with Express 5.3, Node 24 and Vue 3.5. Node 26 is the current LTS line; Node 24 gets fixes until April 2028. <a href="https://github.com/nodejs/Release#release-schedule" target="_blank" rel="noopener">Node.js</a></p></div>
+
+  <h3>One request through an Express API</h3>
+  <figure class="diagram">
+    <!-- image: fullstack/a-request-passes-json-parsing-the.svg -->
+  </figure>
+  <p>A middleware is a function <code>(req, res, next)</code>. It may change the request, answer itself, or call <code>next()</code>. The order of registration is the order of work, which is why the error handler is last.</p>
+<pre><code>// app.js: dependencies come in as arguments, so a test can pass a fake repository
+export function createApp({ articles, key }) {
+  const app = express();
+  app.use(express.json({ limit: '100kb' }));                 // 1. for every request, in this order
+
+  app.get('/api/articles/:id', async (req, res) =&gt; {
+    const article = await articles.find(Number(req.params.id));
+    if (!article) throw new HttpError(404, 'Article not found');
+    res.json(article);
+  });
+
+  app.post('/api/articles', requireUser(key), async (req, res) =&gt; {   // 2. only for this route
+    const input = ArticleInput.parse(req.body);
+    const article = await articles.create({ ...input, authorId: req.user.id });
+    res.status(201).location(`/api/articles/${article.id}`).json(article);
+  });
+
+  app.use((req, res) =&gt; res.status(404).json({ error: 'Not found' }));   // 3. nothing matched
+
+  app.use((err, req, res, next) =&gt; {                          // 4. four arguments: the error handler, last
+    if (err instanceof z.ZodError) return res.status(400).json({ errors: z.flattenError(err).fieldErrors });
+    if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
+    console.error(err);                                       // full details to the log,
+    res.status(500).json({ error: 'Something went wrong' });  // nothing internal to the client
+  });
+  return app;
+}</code></pre>
+<pre><code>class HttpError extends Error {
+  constructor(status, message) { super(message); this.status = status; }
+}
+const ArticleInput = z.object({ title: z.string().trim().min(3).max(120), topic: z.enum(['sport', 'tech', 'city']) });
+
+// Checks the signature, the expiry date, who issued the token and for whom
+const requireUser = key =&gt; async (req, res, next) =&gt; {
+  const token = req.get('authorization')?.replace('Bearer ', '') ?? '';
+  let payload;
+  try {
+    ({ payload } = await jwtVerify(token, key, { issuer: 'news', audience: 'news-api', algorithms: ['HS256'] }));
+  } catch { return res.status(401).json({ error: 'Sign in first' }); }
+  req.user = { id: payload.sub, role: payload.role };
+  next();
+};</code></pre>
+  <p>Since Express 5 a rejected promise in a route reaches the error handler by itself. In Express 4 you need <code>try/catch</code> and <code>next(err)</code>.</p>
+
+  <h3>NestJS next to Spring Boot and Angular</h3>
+  <table>
+    <thead><tr><th>NestJS</th><th>Spring Boot</th><th>Angular</th><th>Job</th></tr></thead>
+    <tbody>
+      <tr><td><code>@Controller()</code>, <code>@Get()</code></td><td><code>@RestController</code>, <code>@GetMapping</code></td><td>—</td><td>routes</td></tr>
+      <tr><td><code>@Injectable()</code></td><td><code>@Service</code></td><td><code>@Injectable()</code></td><td>business logic, injected by the framework</td></tr>
+      <tr><td>Guard</td><td>Spring Security filter</td><td>Route guard</td><td>may this user continue?</td></tr>
+      <tr><td>Pipe</td><td><code>@Valid</code></td><td>—</td><td>validate and convert input</td></tr>
+      <tr><td>Interceptor</td><td><code>HandlerInterceptor</code></td><td>HTTP interceptor</td><td>work before and after</td></tr>
+      <tr><td>Exception filter</td><td><code>@ControllerAdvice</code></td><td><code>ErrorHandler</code></td><td>errors to answers</td></tr>
+    </tbody>
+  </table>
+  <p>Express gives you freedom and no structure, which suits small services. Nest gives a structure, dependency injection and OpenAPI support, which suits a team. Fastify is close to Express, with schemas built in and higher speed.</p>
+
+  <h3>SQL: the part that gets asked</h3>
+<pre><code>CREATE TABLE authors  (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+CREATE TABLE articles (
+  id INTEGER PRIMARY KEY, title TEXT NOT NULL, topic TEXT NOT NULL,
+  author_id INTEGER NOT NULL REFERENCES authors(id)
+);
+CREATE TABLE likes (                             -- many-to-many: a user likes many articles and the reverse
+  article_id INTEGER REFERENCES articles(id),
+  user_id INTEGER,
+  PRIMARY KEY (article_id, user_id)              -- one like per user, guaranteed by the database
+);
+CREATE INDEX articles_topic_id ON articles (topic, id);</code></pre>
+<pre><code>-- Every article with its author and number of likes, also the ones nobody liked
+SELECT a.id, a.title, au.name AS author, COUNT(l.user_id) AS likes
+FROM articles a
+JOIN authors au   ON au.id = a.author_id         -- must exist: inner join
+LEFT JOIN likes l ON l.article_id = a.id         -- may be missing: left join
+WHERE a.topic = ? AND a.id &gt; ?                   -- values go separately: no SQL injection
+GROUP BY a.id, a.title, au.name
+ORDER BY a.id
+LIMIT 10;
+
+-- Authors with more than one article: WHERE filters rows, HAVING filters groups
+SELECT au.name, COUNT(*) AS n
+FROM authors au JOIN articles a ON a.author_id = au.id
+GROUP BY au.id, au.name
+HAVING COUNT(*) &gt; 1;</code></pre>
+  <table>
+    <thead><tr><th>Term</th><th>In one sentence</th></tr></thead>
+    <tbody>
+      <tr><td>Database index</td><td>a sorted copy of some columns: reading gets fast, writing a bit slower; <code>(topic, id)</code> helps a filter by topic, not one by id alone</td></tr>
+      <tr><td>Transaction</td><td>several changes that happen together or not at all</td></tr>
+      <tr><td>N+1 queries</td><td>one query for the list and one more per row; use a join or load all ids with <code>IN</code></td></tr>
+      <tr><td>Normal form</td><td>each fact is stored once; copy data only for a measured reason</td></tr>
+      <tr><td>NoSQL</td><td>documents read as a whole, or a very flexible shape; you give up joins and strict rules</td></tr>
+      <tr><td>Migration</td><td>a versioned script that changes the schema; add the new column first, deploy, remove the old one later</td></tr>
+    </tbody>
+  </table>
+<pre><code>-- Sell the last item. Two buyers at the same moment must not both succeed.
+BEGIN;
+UPDATE stock SET count = count - 1 WHERE product_id = 7 AND count &gt; 0;   -- 0 rows changed? sold out: ROLLBACK
+INSERT INTO orders (product_id, user_id) VALUES (7, 42);
+COMMIT;                                                                  -- both lines, or none</code></pre>
+
+  <h3>Event-driven: when services talk through events</h3>
+  <figure class="diagram">
+    <!-- image: fullstack/the-order-service-publishes-an-order.svg -->
+  </figure>
+  <p>The order service doesn't know who listens. A slow email service no longer slows the checkout, and a new listener needs no change in orders. The price: the data agrees a moment later, errors are harder to follow, and messages can come twice or in another order.</p>
+<pre><code>// Brokers usually promise "at least once", so the same message can come twice
+async function onOrderPaid(event) {
+  await db.transaction(async tx =&gt; {
+    const { changes } = await tx.run('INSERT INTO handled (event_id) VALUES (?) ON CONFLICT DO NOTHING', [event.id]);
+    if (changes === 0) return;                         // seen before: do nothing
+    await tx.run('INSERT INTO invoices (order_id, total) VALUES (?, ?)', [event.orderId, event.total]);
+  });                                                  // one transaction: both rows or none
+}</code></pre>
+
+  <h3>CDN, Docker, MCP: short and correct</h3>
+  <table>
+    <thead><tr><th>Term</th><th>What it does</th><th>What it doesn't do</th></tr></thead>
+    <tbody>
+      <tr><td>CDN</td><td>keeps copies of files near the users: less delay, less load on your server</td><td>replace the backend; and a wrong cache header shows one user's page to another</td></tr>
+      <tr><td>Docker</td><td>packs the app with everything it needs, so it runs the same everywhere</td><td>store data: without a volume it is gone with the container</td></tr>
+      <tr><td>MCP</td><td>a standard way to give an AI agent tools and data: Jira, GitHub, Figma, a database</td><td>make the model smarter or its context bigger; the rights are those of the token you give it</td></tr>
+      <tr><td>JWT</td><td>carries signed claims the server can check without a database</td><td>hide them: anyone can read the payload; and it stays valid until it expires</td></tr>
+    </tbody>
+  </table>
+<pre><code># Dockerfile: install first, copy code second, so a code change doesn't reinstall everything
+FROM node:24-alpine
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci --omit=dev
+COPY . .
+USER node
+CMD ["node", "server.js"]
+
+# compose.yaml: the API and its database with one command, docker compose up
+services:
+  api:
+    build: .
+    ports: ["3001:3001"]
+    environment: { DATABASE_URL: "postgres://app:app@db:5432/news" }
+    depends_on: { db: { condition: service_healthy } }
+  db:
+    image: postgres:18
+    environment: { POSTGRES_USER: app, POSTGRES_PASSWORD: app, POSTGRES_DB: news }
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "app"], interval: 3s }</code></pre>
+
+  <h3>Vue for a React developer</h3>
+<pre><code>&lt;script setup&gt;
+import { ref, computed, watch } from 'vue';
+
+const props = defineProps({ articles: Array });
+const emit = defineEmits(['like']);
+
+const query = ref('');                                   // .value in the script, not in the template
+const found = computed(() =&gt; props.articles.filter(a =&gt; a.title.includes(query.value)));   // no dependency array
+watch(query, q =&gt; console.log('search', q));
+&lt;/script&gt;
+
+&lt;template&gt;
+  &lt;input v-model="query" placeholder="Search" /&gt;
+  &lt;p v-if="!found.length"&gt;Nothing found&lt;/p&gt;
+  &lt;ul v-else&gt;
+    &lt;li v-for="a in found" :key="a.id"&gt;
+      {{ a.title }} &lt;button @click="emit('like', a.id)"&gt;♥&lt;/button&gt;
+    &lt;/li&gt;
+  &lt;/ul&gt;
+&lt;/template&gt;</code></pre>
+  <table>
+    <thead><tr><th>React</th><th>Vue 3</th><th>Difference</th></tr></thead>
+    <tbody>
+      <tr><td><code>useState</code></td><td><code>ref()</code></td><td>you change <code>.value</code>; only the parts that read it update</td></tr>
+      <tr><td><code>useMemo</code></td><td><code>computed()</code></td><td>dependencies are found for you</td></tr>
+      <tr><td><code>useEffect</code></td><td><code>watch()</code>, <code>onMounted()</code></td><td>the setup code runs once, not on every render</td></tr>
+      <tr><td><code>children</code></td><td><code>&lt;slot /&gt;</code></td><td>slots can have names</td></tr>
+      <tr><td><code>onLike</code></td><td><code>emit('like')</code></td><td>the child sends an event</td></tr>
+      <tr><td>Context, Zustand</td><td><code>provide</code>/<code>inject</code>, Pinia</td><td>the same ideas</td></tr>
+      <tr><td>Next.js</td><td>Nuxt</td><td>the same role</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is middleware, and why does the order matter?</summary><div class="ans">
+    <p>A function between the request and the route. It can add something to the request, change the answer, or stop and answer itself, for example with 401. They run in the order you register them: the JSON parser must come before a route that reads the body, the user check before the protected routes, and the error handler at the end.</p></div></details>
+  <details class="qa"><summary>Node.js has one thread. How does it serve thousands of users?</summary><div class="ans">
+    <p>Most of the time a server waits for a database or a network. Node doesn't wait: it starts the operation and takes the next request, and the callback runs when the answer comes. It breaks when my code calculates for a long time, because then everyone waits. Such work goes to a worker thread or a queue. To use all processor cores you run several processes or containers.</p></div></details>
+  <details class="qa"><summary>A list endpoint takes 4 seconds. What do you do?</summary><div class="ans">
+    <p>Measure where the time goes: the query, the number of queries, or the size of the answer. In the log I look for N+1. Then <code>EXPLAIN ANALYZE</code> on the slow query: a full scan on a filtered column asks for an index. Then I return less: paging and only the needed fields. A cache is the last step, because it also brings the question when to clear it.</p></div></details>
+  <details class="qa"><summary>Where do you keep business rules in a Node project?</summary><div class="ans">
+    <p>In plain functions or services that know nothing about HTTP or SQL. The route translates a request into a call and the result into a status. The repository knows the database. Then I can test a rule without a server, and the same rule works for a queue message or a script.</p></div></details>
+  <details class="qa"><summary>When would you choose events instead of a direct HTTP call?</summary><div class="ans">
+    <p>When the caller doesn't need the answer now and the work may happen later: emails, invoices, search index, statistics. If the user waits for the result, such as a price or a login, I call directly. With events I plan for duplicates, for messages that always fail (a dead-letter queue), and for saving the event in the same transaction as the data, the outbox pattern.</p></div></details>
+  <details class="qa"><summary>SQL or NoSQL for a news site?</summary><div class="ans">
+    <p>SQL, for example PostgreSQL: articles, authors, topics and likes are clearly related, and editors need correct data. It also stores JSON for the flexible parts. Reading is much more frequent than writing, so I would put a cache or CDN in front and add a search engine if search becomes important. A document store fits when each record is read as a whole and its shape varies a lot.</p></div></details>
+  <details class="qa"><summary>REST: which status codes do you return, and when?</summary><div class="ans">
+    <p>200 for data, 201 with a <code>Location</code> for something new, 204 when there is nothing to say. 400 for wrong input with the reason per field, 401 when I don't know who you are, 403 when I know and you may not, 404 when it doesn't exist, 409 for a conflict, 429 for too many requests. 500 is always my fault, and its details go to the log only.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=oNlMrpnUSFE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Folder Structure for API's: Beginner, Intermediate, and Advanced<small>PedroTech</small></span></a>
+    <a href="https://www.youtube.com/watch?v=NAEP-qL4VHc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The Only SQL Joins Explanation You Will Ever Need<small>Cloud X Berry</small></span></a>
+  </div></div>
+  <div class="review" data-review="fullstack"></div>
+</section>

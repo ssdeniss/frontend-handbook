@@ -1,0 +1,28 @@
+<svg viewBox="0 0 760 250" role="img" aria-label="Marble diagram: outer values a, b, c each start an inner request; switchMap cancels the old, mergeMap runs all in parallel, concatMap queues, exhaustMap ignores while busy">
+  <text x="20" y="30" class="d-tb">source</text>
+  <line x1="140" y1="25" x2="740" y2="25" class="d-line"/>
+  <circle cx="200" cy="25" r="11" class="d-acc"/><text x="200" y="30" text-anchor="middle" class="d-code">a</text>
+  <circle cx="290" cy="25" r="11" class="d-acc"/><text x="290" y="30" text-anchor="middle" class="d-code">b</text>
+  <circle cx="380" cy="25" r="11" class="d-acc"/><text x="380" y="30" text-anchor="middle" class="d-code">c</text>
+  <text x="560" y="30" class="d-m">each request takes ~150px of time</text>
+
+  <text x="20" y="80" class="d-tb">switchMap</text><line x1="140" y1="75" x2="740" y2="75" class="d-line"/>
+  <circle cx="530" cy="75" r="11" class="d-grn"/><text x="530" y="80" text-anchor="middle" class="d-code">C</text>
+  <text x="560" y="80" class="d-m">a, b cancelled · search, routes</text>
+
+  <text x="20" y="130" class="d-tb">mergeMap</text><line x1="140" y1="125" x2="740" y2="125" class="d-line"/>
+  <circle cx="350" cy="125" r="11" class="d-grn"/><text x="350" y="130" text-anchor="middle" class="d-code">A</text>
+  <circle cx="440" cy="125" r="11" class="d-grn"/><text x="440" y="130" text-anchor="middle" class="d-code">B</text>
+  <circle cx="530" cy="125" r="11" class="d-grn"/><text x="530" y="130" text-anchor="middle" class="d-code">C</text>
+  <text x="560" y="130" class="d-m">all in parallel · independent saves</text>
+
+  <text x="20" y="180" class="d-tb">concatMap</text><line x1="140" y1="175" x2="740" y2="175" class="d-line"/>
+  <circle cx="350" cy="175" r="11" class="d-grn"/><text x="350" y="180" text-anchor="middle" class="d-code">A</text>
+  <circle cx="500" cy="175" r="11" class="d-grn"/><text x="500" y="180" text-anchor="middle" class="d-code">B</text>
+  <circle cx="650" cy="175" r="11" class="d-grn"/><text x="650" y="180" text-anchor="middle" class="d-code">C</text>
+  <text x="560" y="200" class="d-m">queued, in order · ordered writes</text>
+
+  <text x="20" y="235" class="d-tb">exhaustMap</text><line x1="140" y1="230" x2="740" y2="230" class="d-line"/>
+  <circle cx="350" cy="230" r="11" class="d-grn"/><text x="350" y="235" text-anchor="middle" class="d-code">A</text>
+  <text x="400" y="235" class="d-m">b and c ignored while A runs · login, submit buttons</text>
+</svg>

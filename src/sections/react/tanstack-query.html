@@ -1,0 +1,402 @@
+<section class="topic" id="tanstack-query" data-title="TanStack Query" data-group="React">
+  <div class="topic-head">
+    <div><h2>TanStack Query (React Query)</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="tq-why">Why a server-state library, and what it replaces</label>
+    <label class="check"><input type="checkbox" id="tq-api">An API layer: fetch, errors, AbortSignal</label>
+    <label class="check"><input type="checkbox" id="tq-usequery">useQuery: options, states, dependent queries, select</label>
+    <label class="check"><input type="checkbox" id="tq-keys">Query keys and queryOptions factories</label>
+    <label class="check"><input type="checkbox" id="tq-cache">The cache: staleTime, gcTime, refetching, invalidation</label>
+    <label class="check"><input type="checkbox" id="tq-mutations">useMutation, invalidation, optimistic updates</label>
+    <label class="check"><input type="checkbox" id="tq-pages">Pagination, infinite queries, prefetching</label>
+    <label class="check"><input type="checkbox" id="tq-ssr">SSR, Suspense and testing</label>
+  </div>
+
+  <nav class="subnav" aria-label="TanStack Query sections">
+    <a href="#tq-s-why">Why</a><a href="#tq-s-setup">Setup &amp; API layer</a><a href="#tq-s-query">useQuery</a><a href="#tq-s-keys">Query keys</a><a href="#tq-s-cache">Cache</a><a href="#tq-s-mut">Mutations</a><a href="#tq-s-pages">Pagination</a><a href="#tq-s-ssr">SSR &amp; tests</a><a href="#tq-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>It is a cache of server data addressed by query keys.</li>
+    <li><code>staleTime</code> (0 by default): how long data counts as fresh. <code>gcTime</code> (5 minutes): how long unused data stays in memory.</li>
+    <li>Everything the request depends on belongs in the key; this also prevents race conditions.</li>
+    <li>After a mutation invalidate the list, or write the answer into the cache.</li>
+    <li>Optimistic update: cancel queries, save the old data, change the cache, roll back on error, refetch at the end.</li>
+    <li>It doesn't replace Redux: this is server state, Redux is client state.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>TanStack Query 5. Defaults: data is stale at once, unused data is removed after 5 minutes, a failed query is retried 3 times. <a href="https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults" target="_blank" rel="noopener">tanstack.com</a></p></div>
+
+  <div class="key"><b>One sentence to remember:</b> TanStack Query is a <em>cache of server data</em>, keyed by query keys. Components ask for data by key; the library decides whether to fetch, share an in-flight request, serve cached data, or refetch in the background. Examples use v5 (the current major version); name the version you used.</div>
+
+  <!-- ===== WHY ===== -->
+  <h3 class="principle" id="tq-s-why"><span class="badge b-s">1</span>Why not just useEffect + fetch?</h3>
+  <div class="compare">
+    <div><span class="label bad">Hand-written: and still buggy</span>
+<pre><code>function User({ id }) {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() =&gt; {
+    let ignore = false;
+    setLoading(true);
+    fetch(`/api/users/${id}`)
+      .then(r =&gt; r.json())
+      .then(d =&gt; { if (!ignore) setUser(d); })
+      .catch(e =&gt; { if (!ignore) setError(e); })
+      .finally(() =&gt; { if (!ignore) setLoading(false); });
+    return () =&gt; { ignore = true; };
+  }, [id]);
+  // no cache, no dedupe, no retry, no refetch on focus,
+  // two components = two requests
+}</code></pre></div>
+    <div><span class="label good">With TanStack Query</span>
+<pre><code>function User({ id }) {
+  const { data: user, isPending, isError, error } = useQuery({
+    queryKey: ['users', id],
+    queryFn: ({ signal }) =&gt; api.get(`/users/${id}`, { signal }),
+  });
+
+  if (isPending) return &lt;Spinner /&gt;;
+  if (isError) return &lt;ErrorMessage error={error} /&gt;;
+  return &lt;h1&gt;{user.name}&lt;/h1&gt;;
+}
+// cached by key, shared between components,
+// deduplicated, retried, refetched when stale,
+// race-free when id changes</code></pre></div>
+  </div>
+  <table>
+    <thead><tr><th>You get</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>Caching by key</td><td>going back to a page shows data instantly from the cache</td></tr>
+      <tr><td>Deduplication</td><td>ten components using <code>['users', 1]</code> make one request</td></tr>
+      <tr><td>Background refetching</td><td>stale data is shown immediately and updated quietly (stale-while-revalidate)</td></tr>
+      <tr><td>Retries</td><td>failed queries retry 3 times with exponential backoff by default</td></tr>
+      <tr><td>No race conditions</td><td>results are stored per key, so an old response can't overwrite the new id's data</td></tr>
+      <tr><td>Cancellation</td><td>the <code>signal</code> aborts requests nobody needs any more</td></tr>
+      <tr><td>Mutations + invalidation</td><td>after a write, mark related queries stale and they refetch</td></tr>
+      <tr><td>DevTools</td><td>see every key, its state, data and timers</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">It manages <strong>server state</strong> (data owned by the backend). Keep UI state (modals, form inputs, selected tab) in React state or a client store. That split removes most of what people used to put in Redux.</p>
+
+  <!-- ===== SETUP ===== -->
+  <h3 class="principle" id="tq-s-setup"><span class="badge b-o">2</span>Setup and the API layer</h3>
+<pre><code>// main.tsx
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 60_000,          // data is fresh for 1 minute (default is 0)
+      retry: 2,                   // default is 3
+      refetchOnWindowFocus: true, // default; refetch stale queries when the tab regains focus
+    },
+  },
+});
+
+createRoot(root).render(
+  &lt;QueryClientProvider client={queryClient}&gt;
+    &lt;App /&gt;
+    &lt;ReactQueryDevtools /&gt;
+  &lt;/QueryClientProvider&gt;,
+);</code></pre>
+  <p>The <code>queryFn</code> must <strong>throw</strong> on failure, otherwise the query counts as a success. <code>fetch</code> only rejects on network errors, not on 404 or 500, so wrap it once:</p>
+<pre><code>// api.ts: one place for base URL, auth, errors and JSON
+export class ApiError extends Error {
+  constructor(public status: number, public body: unknown) {
+    super(`Request failed with ${status}`);
+  }
+}
+
+async function request&lt;T&gt;(path: string, init: RequestInit = {}): Promise&lt;T&gt; {
+  const res = await fetch(`/api${path}`, {
+    ...init,
+    credentials: 'include',                       // session cookie
+    headers: { 'Content-Type': 'application/json', ...init.headers },
+  });
+  if (!res.ok) throw new ApiError(res.status, await res.json().catch(() =&gt; null));
+  return res.status === 204 ? (undefined as T) : res.json();
+}
+
+export const api = {
+  get: &lt;T&gt;(path: string, opts?: { signal?: AbortSignal }) =&gt; request&lt;T&gt;(path, opts),
+  post: &lt;T&gt;(path: string, body: unknown) =&gt; request&lt;T&gt;(path, { method: 'POST', body: JSON.stringify(body) }),
+  patch: &lt;T&gt;(path: string, body: unknown) =&gt; request&lt;T&gt;(path, { method: 'PATCH', body: JSON.stringify(body) }),
+  delete: (path: string) =&gt; request&lt;void&gt;(path, { method: 'DELETE' }),
+};</code></pre>
+  <p class="hint">With axios it's the same idea: axios already throws on non-2xx statuses, and it accepts <code>{ signal }</code>. Validate untrusted responses with a schema (Zod) inside the <code>queryFn</code> if the API isn't typed end to end.</p>
+
+  <!-- ===== useQuery ===== -->
+  <h3 class="principle" id="tq-s-query"><span class="badge b-l">3</span>useQuery in practice</h3>
+<pre><code>const {
+  data,          // the cached result (undefined until the first success)
+  error,         // the thrown error
+  status,        // 'pending' | 'error' | 'success'   — do we have data?
+  fetchStatus,   // 'fetching' | 'paused' | 'idle'   — is a request running?
+  isPending,     // no data yet
+  isLoading,     // isPending &amp;&amp; isFetching: first load in progress
+  isFetching,    // any request in flight, including background refetches
+  isError, isSuccess, isPlaceholderData,
+  refetch,
+} = useQuery({
+  queryKey: ['orders', { status, page }],
+  queryFn: ({ signal }) =&gt; api.get&lt;Order[]&gt;(`/orders?status=${status}&amp;page=${page}`, { signal }),
+  staleTime: 30_000,
+  enabled: !!status,                 // don't run until we have a status
+  select: orders =&gt; orders.filter(o =&gt; !o.archived),   // derive; only this component sees it
+  placeholderData: keepPreviousData, // keep showing the last page while the next one loads
+});</code></pre>
+  <table>
+    <thead><tr><th>State</th><th>Show</th></tr></thead>
+    <tbody>
+      <tr><td><code>isPending</code></td><td>a skeleton: no data yet</td></tr>
+      <tr><td><code>isError</code> and no data</td><td>an error message with a retry button (<code>refetch</code>)</td></tr>
+      <tr><td>data and <code>isFetching</code></td><td>the data, plus a small "updating" indicator if you want</td></tr>
+      <tr><td>data and <code>isError</code></td><td>the old data with a non-blocking warning: a background refetch failed</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Common query patterns</h3>
+<pre><code>// Dependent query: wait for the user before loading their projects
+const { data: user } = useQuery({ queryKey: ['me'], queryFn: getMe });
+const { data: projects } = useQuery({
+  queryKey: ['projects', user?.id],
+  queryFn: () =&gt; getProjects(user!.id),
+  enabled: !!user,
+});
+
+// Search: the key includes the debounced term, so each term is cached separately
+const term = useDebounce(input, 300);
+const results = useQuery({
+  queryKey: ['search', term],
+  queryFn: ({ signal }) =&gt; api.get(`/search?q=${encodeURIComponent(term)}`, { signal }),
+  enabled: term.length &gt;= 2,
+  placeholderData: keepPreviousData,
+});
+
+// Several queries in parallel
+const [usersQ, rolesQ] = useQueries({
+  queries: [
+    { queryKey: ['users'], queryFn: getUsers },
+    { queryKey: ['roles'], queryFn: getRoles },
+  ],
+});
+
+// Polling
+useQuery({ queryKey: ['job', id], queryFn: () =&gt; getJob(id),
+  refetchInterval: q =&gt; (q.state.data?.done ? false : 2000) });</code></pre>
+
+  <!-- ===== KEYS ===== -->
+  <h3 class="principle" id="tq-s-keys"><span class="badge b-i">4</span>Query keys and queryOptions</h3>
+  <p>A query key is an array that <strong>uniquely describes the data</strong>, including every variable the <code>queryFn</code> uses. Keys are hashed deterministically, so <code>{ page: 1, status: 'open' }</code> and <code>{ status: 'open', page: 1 }</code> are the same key. Invalidation matches by prefix.</p>
+  <figure class="diagram">
+    <!-- image: tanstack-query/query-keys-form-a-hierarchy-invalidating.svg -->
+  </figure>
+<pre><code>// todos.queries.ts: one factory per feature, keys and fetchers in one place
+import { queryOptions } from '@tanstack/react-query';
+
+export const todoQueries = {
+  all: () =&gt; ['todos'] as const,
+  lists: () =&gt; [...todoQueries.all(), 'list'] as const,
+  list: (filters: { done?: boolean }) =&gt;
+    queryOptions({
+      queryKey: [...todoQueries.lists(), filters],
+      queryFn: ({ signal }) =&gt; api.get&lt;Todo[]&gt;(`/todos?done=${filters.done ?? ''}`, { signal }),
+    }),
+  detail: (id: number) =&gt;
+    queryOptions({
+      queryKey: [...todoQueries.all(), 'detail', id],
+      queryFn: ({ signal }) =&gt; api.get&lt;Todo&gt;(`/todos/${id}`, { signal }),
+      staleTime: 5 * 60_000,
+    }),
+};
+
+// Fully typed everywhere you use it
+const { data } = useQuery(todoQueries.detail(id));          // data: Todo | undefined
+queryClient.prefetchQuery(todoQueries.list({ done: false }));
+queryClient.setQueryData(todoQueries.detail(id).queryKey, updated);   // typed too</code></pre>
+  <div class="smells">
+    <div><b>Key rules</b>
+      <ul>
+        <li>Put every variable the <code>queryFn</code> reads into the key</li>
+        <li>Go from general to specific: entity → kind → params</li>
+        <li>Keep keys serializable (no functions or class instances)</li>
+        <li>Define keys in one factory per feature, not as strings scattered in components</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"The query didn't refetch when the filter changed." The filter was used in the <code>queryFn</code> but not in the key, so React Query thought it was the same data. The ESLint plugin <code>@tanstack/eslint-plugin-query</code> catches this.</p></div>
+  </div>
+
+  <!-- ===== CACHE ===== -->
+  <h3 class="principle" id="tq-s-cache"><span class="badge b-d">5</span>How the cache works</h3>
+  <figure class="diagram">
+    <!-- image: tanstack-query/query-lifecycle-fetch-fresh-until-staletime.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Setting</th><th>Default</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td><code>staleTime</code></td><td><code>0</code></td><td>how long data counts as fresh. Fresh data is never refetched automatically. Raise it for data that rarely changes.</td></tr>
+      <tr><td><code>gcTime</code></td><td>5 minutes</td><td>how long an <em>unused</em> query stays in memory before it's removed (called <code>cacheTime</code> before v5)</td></tr>
+      <tr><td><code>refetchOnMount</code></td><td><code>true</code></td><td>refetch stale data when a new component starts using it</td></tr>
+      <tr><td><code>refetchOnWindowFocus</code></td><td><code>true</code></td><td>refetch stale data when the user returns to the tab</td></tr>
+      <tr><td><code>refetchOnReconnect</code></td><td><code>true</code></td><td>refetch stale data after the network comes back</td></tr>
+      <tr><td><code>retry</code></td><td><code>3</code></td><td>retries with exponential backoff before showing an error</td></tr>
+      <tr><td>structural sharing</td><td>on</td><td>unchanged parts of new data keep their old references, so memoized children don't re-render</td></tr>
+    </tbody>
+  </table>
+  <p class="hint"><strong>staleTime vs gcTime</strong> is the classic question: staleTime decides <em>when to refetch</em>; gcTime decides <em>when to forget</em>. With the defaults, data is refetched on every new mount and focus, but still shown instantly from the cache while that happens.</p>
+<pre><code>const queryClient = useQueryClient();
+
+queryClient.invalidateQueries({ queryKey: ['todos'] });            // mark stale + refetch active ones
+queryClient.setQueryData(['todos', 'detail', 5], updatedTodo);     // write to the cache directly
+queryClient.getQueryData(['todos', 'detail', 5]);                  // read without subscribing
+queryClient.prefetchQuery(todoQueries.detail(8));                  // warm the cache (on hover)
+await queryClient.ensureQueryData(todoQueries.detail(8));          // cached or fetch (router loaders)
+queryClient.cancelQueries({ queryKey: ['todos'] });                // abort in-flight requests
+queryClient.removeQueries({ queryKey: ['todos'] });                // drop from cache
+queryClient.clear();                                               // on logout: drop everything</code></pre>
+
+  <!-- ===== MUTATIONS ===== -->
+  <h3 class="principle" id="tq-s-mut"><span class="badge b-s">6</span>Mutations: calling the API to change data</h3>
+<pre><code>function AddTodo() {
+  const queryClient = useQueryClient();
+
+  const addTodo = useMutation({
+    mutationFn: (title: string) =&gt; api.post&lt;Todo&gt;('/todos', { title }),
+    onSuccess: newTodo =&gt; {
+      // Option 1: refetch every todo list
+      queryClient.invalidateQueries({ queryKey: todoQueries.lists() });
+      // Option 2: put the server's response straight into the detail cache
+      queryClient.setQueryData(todoQueries.detail(newTodo.id).queryKey, newTodo);
+    },
+    onError: error =&gt; toast.error(error.message),
+  });
+
+  return (
+    &lt;form onSubmit={e =&gt; {
+      e.preventDefault();
+      const form = e.currentTarget;                 // currentTarget is null after the event ends
+      const title = new FormData(form).get('title') as string;
+      addTodo.mutate(title, { onSuccess: () =&gt; form.reset() });
+    }}&gt;
+      &lt;input name="title" required /&gt;
+      &lt;button disabled={addTodo.isPending}&gt;{addTodo.isPending ? 'Adding…' : 'Add'}&lt;/button&gt;
+      {addTodo.isError &amp;&amp; &lt;p role="alert"&gt;{addTodo.error.message}&lt;/p&gt;}
+    &lt;/form&gt;
+  );
+}</code></pre>
+  <table>
+    <thead><tr><th>Piece</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>mutate</code> / <code>mutateAsync</code></td><td><code>mutate</code> handles errors through callbacks; <code>mutateAsync</code> returns a promise you must <code>try/catch</code></td></tr>
+      <tr><td><code>onMutate</code> → <code>onError</code> / <code>onSuccess</code> → <code>onSettled</code></td><td>lifecycle callbacks; <code>onMutate</code>'s return value reaches <code>onError</code> as context (for rollback)</td></tr>
+      <tr><td>No retries by default</td><td>mutations aren't retried unless you set <code>retry</code>, because writes may not be safe to repeat</td></tr>
+      <tr><td>Return the promise from <code>onSettled</code></td><td><code>return queryClient.invalidateQueries(…)</code> keeps the mutation pending until the refetch finishes</td></tr>
+    </tbody>
+  </table>
+  <p>For an <strong>optimistic update</strong> (cancel queries, snapshot, write the cache, roll back on error, invalidate when settled), see the example in <a href="#network">Networking &amp; data</a>. A simpler option in v5: render <code>mutation.variables</code> as a pending item while <code>isPending</code>, without touching the cache.</p>
+
+  <!-- ===== PAGINATION ===== -->
+  <h3 class="principle" id="tq-s-pages"><span class="badge b-o">7</span>Pagination, infinite lists and prefetching</h3>
+<pre><code>// Paged table: keep the old page visible while the next loads, and prefetch the one after
+function OrdersTable() {
+  const [page, setPage] = useState(1);
+  const queryClient = useQueryClient();
+  const { data, isPlaceholderData } = useQuery({
+    queryKey: ['orders', page],
+    queryFn: () =&gt; api.get&lt;Page&lt;Order&gt;&gt;(`/orders?page=${page}`),
+    placeholderData: keepPreviousData,
+  });
+
+  useEffect(() =&gt; {
+    if (data?.hasMore) queryClient.prefetchQuery({
+      queryKey: ['orders', page + 1],
+      queryFn: () =&gt; api.get&lt;Page&lt;Order&gt;&gt;(`/orders?page=${page + 1}`),
+    });
+  }, [data, page, queryClient]);
+
+  return (&lt;&gt;
+    &lt;Table rows={data?.items ?? []} dimmed={isPlaceholderData} /&gt;
+    &lt;button disabled={page === 1} onClick={() =&gt; setPage(p =&gt; p - 1)}&gt;Previous&lt;/button&gt;
+    &lt;button disabled={isPlaceholderData || !data?.hasMore} onClick={() =&gt; setPage(p =&gt; p + 1)}&gt;Next&lt;/button&gt;
+  &lt;/&gt;);
+}
+
+// Infinite feed with cursor pagination
+const feed = useInfiniteQuery({
+  queryKey: ['feed'],
+  queryFn: ({ pageParam, signal }) =&gt; api.get&lt;FeedPage&gt;(`/feed?cursor=${pageParam}`, { signal }),
+  initialPageParam: '',
+  getNextPageParam: lastPage =&gt; lastPage.nextCursor ?? undefined,   // undefined = no more pages
+});
+const items = feed.data?.pages.flatMap(p =&gt; p.items) ?? [];
+// feed.fetchNextPage(), feed.hasNextPage, feed.isFetchingNextPage
+// trigger fetchNextPage from an IntersectionObserver sentinel; virtualize long lists</code></pre>
+
+  <!-- ===== SSR & TESTS ===== -->
+  <h3 class="principle" id="tq-s-ssr"><span class="badge b-l">8</span>SSR, Suspense and testing</h3>
+<pre><code>// Next.js App Router: prefetch on the server, hydrate the cache on the client
+// app/todos/page.tsx (server component)
+export default async function TodosPage() {
+  const queryClient = new QueryClient();                  // a new client per request
+  await queryClient.prefetchQuery(todoQueries.list({ done: false }));
+  return (
+    &lt;HydrationBoundary state={dehydrate(queryClient)}&gt;
+      &lt;TodoList /&gt;                                        {/* client component using useQuery: no loading state */}
+    &lt;/HydrationBoundary&gt;
+  );
+}
+
+// Suspense: data is always defined, loading and errors go to the boundaries
+function TodoDetails({ id }) {
+  const { data } = useSuspenseQuery(todoQueries.detail(id));
+  return &lt;h2&gt;{data.title}&lt;/h2&gt;;
+}</code></pre>
+<pre><code>// Testing: a fresh client per test, no retries, the network mocked with MSW
+function renderWithClient(ui) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(&lt;QueryClientProvider client={client}&gt;{ui}&lt;/QueryClientProvider&gt;);
+}
+
+test('shows the user name', async () =&gt; {
+  server.use(http.get('/api/users/1', () =&gt; HttpResponse.json({ id: 1, name: 'Ana' })));
+  renderWithClient(&lt;User id={1} /&gt;);
+  expect(await screen.findByRole('heading', { name: 'Ana' })).toBeInTheDocument();
+});</code></pre>
+  <div class="smells">
+    <div><b>Common mistakes</b>
+      <ul>
+        <li>Creating the <code>QueryClient</code> inside a component (new empty cache on every render); create it once, or in <code>useState(() =&gt; new QueryClient())</code></li>
+        <li>Copying query data into <code>useState</code>: you lose updates; derive with <code>select</code> or during render</li>
+        <li>A <code>queryFn</code> that doesn't throw on HTTP errors</li>
+        <li>Forgetting <code>queryClient.clear()</code> on logout (the next user sees cached data)</li>
+        <li>One shared client across server requests in SSR (data leaks between users)</li>
+      </ul></div>
+    <div><b>Alternatives to name</b>
+      <p><strong>SWR</strong> (smaller, similar idea), <strong>RTK Query</strong> (if the app already uses Redux Toolkit; cache by endpoint and tags), <strong>Apollo / urql</strong> (GraphQL with a normalized cache), and framework loaders (Next.js server components, React Router loaders), which often pair with TanStack Query.</p></div>
+  </div>
+
+  <div class="qa-title" id="tq-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the difference between staleTime and gcTime?</summary><div class="ans">
+    <p><code>staleTime</code> (default 0) is how long data stays fresh; fresh data is served from the cache without refetching. When it's stale, it's still served immediately but refetched on mount, focus, reconnect or invalidation. <code>gcTime</code> (default 5 minutes) is how long a query with no components using it stays in memory before being garbage-collected. So staleTime controls refetching, gcTime controls memory.</p></div></details>
+  <details class="qa"><summary>How do you call the API and update the UI after a POST?</summary><div class="ans">
+    <p>A <code>useMutation</code> with the POST as <code>mutationFn</code>. In <code>onSuccess</code>, either invalidate the related queries (<code>invalidateQueries({ queryKey: ['todos'] })</code>), which refetches them, or write the response into the cache with <code>setQueryData</code> to skip a request. For instant feedback, update optimistically in <code>onMutate</code> and roll back in <code>onError</code>. Show <code>isPending</code> on the button and the error message.</p></div></details>
+  <details class="qa"><summary>How do you design query keys?</summary><div class="ans">
+    <p>Arrays from general to specific, containing every variable the query depends on: <code>['todos', 'list', { done, page }]</code>, <code>['todos', 'detail', id]</code>. Keep them in a per-feature factory with <code>queryOptions</code>, so keys and fetchers live together, types flow to <code>useQuery</code> and <code>setQueryData</code>, and invalidating <code>['todos']</code> hits everything for that entity.</p></div></details>
+  <details class="qa"><summary>TanStack Query or Redux?</summary><div class="ans">
+    <p>Different jobs. TanStack Query manages server state: caching, refetching, deduplication, mutations. Redux (or Zustand) manages client state. Most "global state" is really server data, so with TanStack Query the client store often shrinks to a few UI values. If the app is already on Redux Toolkit, RTK Query gives similar features inside Redux.</p></div></details>
+  <details class="qa"><summary>Why does my query refetch every time I focus the window, and should I turn it off?</summary><div class="ans">
+    <p>Because <code>staleTime</code> is 0 by default, so the data is always stale and <code>refetchOnWindowFocus</code> refetches it. Don't turn the feature off globally; set a sensible <code>staleTime</code> per query (or as a default) based on how often the data changes. Then focus refetches only happen when the data is old enough to matter.</p></div></details>
+  <details class="qa"><summary>How does TanStack Query avoid race conditions?</summary><div class="ans">
+    <p>Results are stored per query key. When <code>id</code> changes from 1 to 2, the component observes <code>['users', 2]</code>; a late response for <code>['users', 1]</code> goes into the cache for key 1 and never shows as user 2. If the <code>queryFn</code> uses the <code>signal</code>, the request for the query nobody observes any more can also be cancelled.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/results?search_query=tanstack+query+v5+tutorial" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TanStack Query v5 tutorials<small>YouTube search: pick a recent one</small></span></a>
+    <a href="https://www.youtube.com/results?search_query=tkdodo+react+query" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Talks by TkDodo (React Query maintainer)<small>Query keys, cache, mental model</small></span></a>
+  </div><a class="vmore" href="https://tanstack.com/query/latest/docs/framework/react/overview" target="_blank" rel="noopener">Official docs →</a></div>
+  <div class="review" data-review="tanstack-query"></div>
+</section>

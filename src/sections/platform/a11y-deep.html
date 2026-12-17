@@ -1,0 +1,150 @@
+<section class="topic" id="a11y-deep" data-title="Accessible components" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Building an accessible component</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ax-why">Why accessibility matters: people, law, quality</label>
+    <label class="check"><input type="checkbox" id="ax-name">Name, role, state: what a screen reader needs</label>
+    <label class="check"><input type="checkbox" id="ax-keyboard">Keyboard patterns for tabs, menus, dialogs</label>
+    <label class="check"><input type="checkbox" id="ax-focus">Focus: visible, trapped, returned</label>
+    <label class="check"><input type="checkbox" id="ax-test">Testing by keyboard, screen reader and axe</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Order: native element, then name, role and state, then keyboard, focus and announcements.</li>
+    <li>ARIA changes what is announced. It never adds behavior.</li>
+    <li>A modal moves focus inside, keeps it there, closes on Escape and returns focus.</li>
+    <li>Tabs and menus: one Tab stop, then arrow keys (roving tabindex).</li>
+    <li>A live region must be in the page before its text changes.</li>
+    <li>Five-minute test: keyboard only, 200% zoom, an automatic checker, a screen reader.</li>
+  </ul>
+  </div>
+  <div class="key"><b>The order to answer in:</b> native element first → name, role, state → keyboard → focus → announcements → how you tested it. ARIA changes only what is <em>announced</em>; it never adds behavior.</div>
+
+  <h3>Why teams care</h3>
+  <ul>
+    <li><strong>People:</strong> about 1 in 6 people live with a disability (WHO), and everyone has a broken arm, bright sun or a noisy train sometimes.</li>
+    <li><strong>Law:</strong> the European Accessibility Act has applied since 28 June 2025 to many consumer services such as e-commerce and banking; public-sector sites in the EU had rules earlier. The usual target is WCAG 2.1 or 2.2 level AA.</li>
+    <li><strong>Quality:</strong> semantic markup also helps SEO, keyboard power users, and tests that query by role.</li>
+  </ul>
+  <figure class="diagram">
+    <!-- image: a11y-deep/what-the-browser-exposes-to-assistive.svg -->
+    <figcaption>Check it yourself: DevTools → Elements → Accessibility pane.</figcaption>
+  </figure>
+
+  <h3>The same control, broken and fixed</h3>
+  <div class="compare">
+    <div><span class="label bad">Mouse only</span>
+<pre><code>&lt;div className="toggle" onClick={toggle}&gt;
+  &lt;ChevronIcon /&gt;
+&lt;/div&gt;
+// no name, no role, no state,
+// Tab skips it, Enter does nothing</code></pre></div>
+    <div><span class="label good">Works for everyone</span>
+<pre><code>&lt;button type="button" onClick={toggle}
+  aria-expanded={open}
+  aria-controls="details"&gt;
+  &lt;ChevronIcon aria-hidden="true" /&gt;
+  Show details
+&lt;/button&gt;
+&lt;div id="details" hidden={!open}&gt;…&lt;/div&gt;</code></pre></div>
+  </div>
+
+  <h3>Patterns to know</h3>
+  <table>
+    <thead><tr><th>Widget</th><th>Roles and states</th><th>Keyboard</th></tr></thead>
+    <tbody>
+      <tr><td>Accordion</td><td><code>button</code> + <code>aria-expanded</code></td><td>Enter, Space</td></tr>
+      <tr><td>Tabs</td><td><code>tablist</code>, <code>tab</code> + <code>aria-selected</code>, <code>tabpanel</code></td><td>arrows, Home, End; Tab goes to the panel</td></tr>
+      <tr><td>Menu button</td><td><code>aria-haspopup</code>, <code>aria-expanded</code>, <code>menu</code>, <code>menuitem</code></td><td>arrows, Esc closes and returns focus</td></tr>
+      <tr><td>Dialog</td><td><code>&lt;dialog&gt;</code> with <code>showModal()</code>, <code>aria-labelledby</code></td><td>Esc; focus stays inside, then returns to the trigger</td></tr>
+      <tr><td>Combobox</td><td><code>combobox</code>, <code>listbox</code>, <code>option</code>, <code>aria-activedescendant</code></td><td>arrows move the option, focus stays in the input</td></tr>
+      <tr><td>Switch</td><td><code>switch</code> + <code>aria-checked</code></td><td>Space</td></tr>
+      <tr><td>Toast</td><td><code>role="status"</code>; <code>role="alert"</code> for errors</td><td>does not steal focus</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Tabs, written from scratch</h3>
+  <p>A favourite task, because it needs all the skills at once. The key idea is the <strong>roving tabindex</strong>: only the active tab has <code>tabIndex=0</code>, so Tab enters the group once and arrows move inside it.</p>
+<pre><code>type Item = { id: string; title: string; content: React.ReactNode };
+
+function Tabs({ label, items }: { label: string; items: Item[] }) {
+  const [active, setActive] = useState(0);
+  const buttons = useRef&lt;(HTMLButtonElement | null)[]&gt;([]);
+  const uid = useId();
+
+  const onKeyDown = (e: React.KeyboardEvent) =&gt; {
+    const last = items.length - 1;
+    const moves: Record&lt;string, number&gt; = {
+      ArrowRight: active === last ? 0 : active + 1,
+      ArrowLeft: active === 0 ? last : active - 1,
+      Home: 0,
+      End: last,
+    };
+    const next = moves[e.key];
+    if (next === undefined) return;           // let Tab, Enter and the rest work as usual
+    e.preventDefault();
+    setActive(next);
+    buttons.current[next]?.focus();
+  };
+
+  return (
+    &lt;&gt;
+      &lt;div role="tablist" aria-label={label} onKeyDown={onKeyDown}&gt;
+        {items.map((item, i) =&gt; (
+          &lt;button key={item.id} type="button" role="tab"
+            ref={el =&gt; { buttons.current[i] = el; }}
+            id={`${uid}-tab-${item.id}`} aria-controls={`${uid}-panel-${item.id}`}
+            aria-selected={i === active} tabIndex={i === active ? 0 : -1}
+            onClick={() =&gt; setActive(i)}&gt;
+            {item.title}
+          &lt;/button&gt;
+        ))}
+      &lt;/div&gt;
+      {items.map((item, i) =&gt; (
+        &lt;div key={item.id} role="tabpanel" tabIndex={0} hidden={i !== active}
+          id={`${uid}-panel-${item.id}`} aria-labelledby={`${uid}-tab-${item.id}`}&gt;
+          {item.content}
+        &lt;/div&gt;
+      ))}
+    &lt;/&gt;
+  );
+}</code></pre>
+
+  <h3>Announcing changes and hiding things</h3>
+<pre><code>// The live region must already be in the DOM; then change its text
+&lt;p role="status" className="sr-only"&gt;{isLoading ? 'Loading results' : `${count} results found`}&lt;/p&gt;
+
+// Errors: tie the message to the field
+&lt;label htmlFor="email"&gt;Email&lt;/label&gt;
+&lt;input id="email" aria-invalid={!!error} aria-describedby={error ? 'email-error' : undefined} /&gt;
+{error &amp;&amp; &lt;p id="email-error"&gt;{error}&lt;/p&gt;}
+
+/* CSS: keep the focus ring, respect motion preferences */
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }</code></pre>
+
+  <h3>How to test in five minutes</h3>
+  <ol>
+    <li>Put the mouse away. Reach and use everything with Tab, Shift+Tab, Enter, Space, arrows and Esc. Can you always see where you are?</li>
+    <li>Zoom to 200% and 400%: nothing should be cut off.</li>
+    <li>Listen with NVDA (Windows), VoiceOver (Mac) or Orca (Linux): does each control say its name, role and state?</li>
+    <li>Run axe or Lighthouse, and add axe to CI. Automated tools catch only part of the problems, so they come last, not first.</li>
+  </ol>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Why does accessibility matter, and how do you sell it to the business?</summary><div class="ans">
+    <p>More customers can finish a purchase, legal risk drops (the European Accessibility Act, public tenders), and the product gets better keyboard support, SEO and test stability. Building it in from the start costs little; retrofitting is expensive. I put it into the UI kit, so every team gets it for free.</p></div></details>
+  <details class="qa"><summary>Roving tabindex or <code>aria-activedescendant</code>?</summary><div class="ans">
+    <p>Roving tabindex moves real focus between items: tabs, toolbars, menus. <code>aria-activedescendant</code> keeps focus in one element and only points at the active item: use it for a combobox, where the user must keep typing. With the second one you scroll the active item into view yourself.</p></div></details>
+  <details class="qa"><summary>What is wrong with <code>&lt;div role="button" onClick&gt;</code>?</summary><div class="ans">
+    <p>The role only changes the announcement. You still owe <code>tabIndex=0</code>, Enter and Space handlers, a disabled state and form behavior. <code>&lt;button type="button"&gt;</code> has all of that built in.</p></div></details>
+  <details class="qa"><summary>Name three ARIA mistakes you see in reviews.</summary><div class="ans">
+    <p><code>aria-hidden="true"</code> on something focusable (focus lands on silence); <code>aria-label</code> that does not match the visible text, which breaks voice control; and a live region mounted together with its message, which many screen readers never announce. Also <code>tabIndex</code> greater than 0, which wrecks the tab order.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=BMqW6CH1XOk&amp;t=651s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Making an interactive component truly accessible<small>PurpleSchool · from 10:51 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=2044s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Why accessibility matters<small>Senior mock interview · from 34:04 · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="a11y-deep"></div>
+</section>

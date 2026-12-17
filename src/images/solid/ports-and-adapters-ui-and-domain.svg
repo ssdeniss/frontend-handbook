@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="Ports and adapters: UI and domain in the center, ports as interfaces, adapters outside">
+  <rect x="250" y="60" width="260" height="110" rx="14" class="d-acc"/><text x="380" y="100" text-anchor="middle" class="d-tb">UI + domain logic</text><text x="380" y="124" text-anchor="middle" class="d-m">knows only the ports</text><text x="380" y="144" text-anchor="middle" class="d-code">OrdersApi · Storage · Analytics</text>
+  <rect x="20" y="20" width="170" height="40" rx="8" class="d-grn"/><text x="105" y="45" text-anchor="middle" class="d-t">fetch / REST adapter</text>
+  <rect x="20" y="95" width="170" height="40" rx="8" class="d-grn"/><text x="105" y="120" text-anchor="middle" class="d-t">localStorage adapter</text>
+  <rect x="20" y="170" width="170" height="40" rx="8" class="d-grn"/><text x="105" y="195" text-anchor="middle" class="d-t">Segment adapter</text>
+  <rect x="570" y="20" width="170" height="40" rx="8" class="d-amb"/><text x="655" y="45" text-anchor="middle" class="d-t">MSW / fake API</text>
+  <rect x="570" y="95" width="170" height="40" rx="8" class="d-amb"/><text x="655" y="120" text-anchor="middle" class="d-t">in-memory storage</text>
+  <rect x="570" y="170" width="170" height="40" rx="8" class="d-amb"/><text x="655" y="195" text-anchor="middle" class="d-t">vi.fn() analytics</text>
+  <line x1="190" y1="40" x2="248" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="190" y1="115" x2="248" y2="115" class="d-line" marker-end="url(#arr)"/><line x1="190" y1="190" x2="248" y2="150" class="d-line" marker-end="url(#arr)"/>
+  <line x1="570" y1="40" x2="512" y2="80" class="d-line" marker-end="url(#arr)"/><line x1="570" y1="115" x2="512" y2="115" class="d-line" marker-end="url(#arr)"/><line x1="570" y1="190" x2="512" y2="150" class="d-line" marker-end="url(#arr)"/>
+  <text x="105" y="226" text-anchor="middle" class="d-m d-good">production</text><text x="655" y="226" text-anchor="middle" class="d-m" style="fill:var(--amber)">tests and Storybook</text>
+</svg>

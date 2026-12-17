@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 120" role="img" aria-label="The cascade compares, in order: importance and origin, layer, specificity, order in the file">
+  <rect x="10" y="20" width="170" height="60" rx="8" class="d-red"/><text x="95" y="46" text-anchor="middle" class="d-tb">1. Importance</text><text x="95" y="64" text-anchor="middle" class="d-m">!important</text>
+  <line x1="184" y1="50" x2="200" y2="50" class="d-line" marker-end="url(#arr)"/>
+  <rect x="206" y="20" width="160" height="60" rx="8" class="d-vio"/><text x="286" y="46" text-anchor="middle" class="d-tb">2. Layer</text><text x="286" y="64" text-anchor="middle" class="d-m">@layer</text>
+  <line x1="370" y1="50" x2="386" y2="50" class="d-line" marker-end="url(#arr)"/>
+  <rect x="392" y="20" width="170" height="60" rx="8" class="d-acc"/><text x="477" y="46" text-anchor="middle" class="d-tb">3. Specificity</text><text x="477" y="64" text-anchor="middle" class="d-m">#id › .class › p</text>
+  <line x1="566" y1="50" x2="582" y2="50" class="d-line" marker-end="url(#arr)"/>
+  <rect x="588" y="20" width="162" height="60" rx="8" class="d-grn"/><text x="669" y="46" text-anchor="middle" class="d-tb">4. Order</text><text x="669" y="64" text-anchor="middle" class="d-m">the last one wins</text>
+  <text x="380" y="108" text-anchor="middle" class="d-m">A tie moves on to the next step. Rules outside any layer beat layered ones; inline styles beat both.</text>
+</svg>

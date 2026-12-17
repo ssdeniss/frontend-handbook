@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 214" role="img" aria-label="A plain script stops HTML parsing while it downloads and runs; async downloads in parallel and stops parsing only to run; defer downloads in parallel and runs after parsing">
+  <text x="12" y="37" text-anchor="start" class="d-code">script</text>
+  <text x="12" y="99" text-anchor="start" class="d-code">async</text>
+  <text x="12" y="161" text-anchor="start" class="d-code">defer</text>
+  <rect x="100" y="20" width="130" height="24" rx="5" class="d-acc"/><rect x="236" y="20" width="130" height="24" rx="5" class="d-amb"/><rect x="372" y="20" width="80" height="24" rx="5" class="d-red"/><rect x="458" y="20" width="240" height="24" rx="5" class="d-acc"/>
+  <rect x="100" y="82" width="266" height="24" rx="5" class="d-acc"/><rect x="236" y="110" width="130" height="12" rx="4" class="d-amb"/><rect x="372" y="82" width="80" height="24" rx="5" class="d-red"/><rect x="458" y="82" width="104" height="24" rx="5" class="d-acc"/>
+  <rect x="100" y="144" width="370" height="24" rx="5" class="d-acc"/><rect x="236" y="172" width="130" height="12" rx="4" class="d-amb"/><rect x="476" y="144" width="80" height="24" rx="5" class="d-red"/>
+  <rect x="100" y="196" width="12" height="12" rx="3" class="d-acc"/><rect x="290" y="196" width="12" height="12" rx="3" class="d-amb"/><rect x="480" y="196" width="12" height="12" rx="3" class="d-red"/>
+  <text x="118" y="206" text-anchor="start" class="d-m">HTML parsing</text>
+  <text x="308" y="206" text-anchor="start" class="d-m">script download</text>
+  <text x="498" y="206" text-anchor="start" class="d-m">script runs</text>
+</svg>

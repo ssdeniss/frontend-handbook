@@ -1,0 +1,712 @@
+<section class="topic" id="solid" data-title="SOLID" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>SOLID</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Asked often</span></div></div>
+  </div>
+
+  <nav class="subnav" aria-label="SOLID sections">
+    <a href="#solid-s">S</a><a href="#solid-o">O</a><a href="#solid-l">L</a><a href="#solid-i">I</a><a href="#solid-d">D</a>
+    <a href="#solid-react">In React</a><a href="#solid-kata">Refactor kata</a><a href="#solid-ex">Exercises</a><a href="#solid-review">Code review</a><a href="#solid-qa">Questions</a>
+  </nav>
+
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="s-srp">S — Single Responsibility</label>
+    <label class="check"><input type="checkbox" id="s-ocp">O — Open/Closed</label>
+    <label class="check"><input type="checkbox" id="s-lsp">L — Liskov Substitution</label>
+    <label class="check"><input type="checkbox" id="s-isp">I — Interface Segregation</label>
+    <label class="check"><input type="checkbox" id="s-dip">D — Dependency Inversion</label>
+    <label class="check"><input type="checkbox" id="s-kata">Did the CheckoutPage refactor kata</label>
+    <label class="check"><input type="checkbox" id="s-exercises">Solved the five exercises without peeking</label>
+    <label class="check"><input type="checkbox" id="s-review">Can spot violations in a code review</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li><b>S</b>: one reason to change. Data fetching moves to a hook, markup stays in the component.</li>
+    <li><b>O</b>: add behavior without editing what works: a map of options, composition, children.</li>
+    <li><b>L</b>: every implementation keeps the promises of its type, test fakes included.</li>
+    <li><b>I</b>: pass only the props a component needs, not the whole object.</li>
+    <li><b>D</b>: high-level code depends on an abstraction; the real API arrives through props, context or a parameter.</li>
+    <li>It can be overused: an interface with a single implementation only adds steps.</li>
+  </ul>
+  </div>
+
+  <figure class="diagram">
+    <!-- image: solid/the-five-solid-principles-summarised.svg -->
+    <figcaption>All five aim at one thing: when requirements change, you change as little working code as possible.</figcaption>
+  </figure>
+  <div class="key"><b>How to study this section:</b> for each letter, learn the one-sentence definition, one smell that reveals a violation, and one frontend example you can explain without notes. Then do the kata and the exercises. Interviewers rarely ask for definitions only; they ask "show me".</div>
+
+  <!-- ---------- S ---------- -->
+  <h3 class="principle" id="solid-s"><span class="badge b-s">S</span>Single Responsibility Principle</h3>
+  <p class="def">"A module should have one, and only one, reason to change." — Robert C. Martin. A "reason to change" is a <strong>person or group</strong> who will ask for changes: a module should serve one of them.</p>
+  <figure class="diagram">
+    <!-- image: solid/three-actors-each-depend-on-a.svg -->
+    <figcaption>Uncle Bob's classic example. If two different people could ask for changes to the same file, it probably has two responsibilities.</figcaption>
+  </figure>
+
+  <h4 class="ex-title">Example 1 — a service doing four jobs</h4>
+  <div class="compare">
+    <div><span class="label bad">Validation, storage, email, tracking</span>
+<pre><code>class UserService {
+  async register(input) {
+    if (!input.email.includes('@'))
+      throw new Error('Invalid email');
+    const user = await db.insert('users', input);
+    await smtp.send(input.email, 'Welcome!',
+      renderWelcome(user));
+    analytics.track('signup', { id: user.id });
+    return user;
+  }
+}</code></pre></div>
+    <div><span class="label good">Each job in its own unit</span>
+<pre><code>const validateSignup = (input: SignupInput) =&gt;
+  signupSchema.parse(input);
+
+class RegisterUser {
+  constructor(
+    private repo: UserRepository,
+    private mailer: WelcomeMailer,
+    private events: EventBus,
+  ) {}
+  async execute(input: SignupInput) {
+    const user = await this.repo.create(validateSignup(input));
+    await this.mailer.send(user);
+    this.events.emit('user:registered', user);
+    return user;
+  }
+}</code></pre></div>
+  </div>
+  <p>The use case <code>RegisterUser</code> still coordinates the steps. Coordinating is its one job. Email templates, the database and validation rules can now change without touching it.</p>
+
+  <h4 class="ex-title">Example 2 — a form: logic in a hook, markup in a component</h4>
+<pre><code>function useSignupForm(onSubmit: (v: SignupValues) =&gt; void) {
+  const [values, setValues] = useState({ email: '', password: '' });
+  const errors = validate(values);                          // derived during render, no effect
+  const isValid = Object.keys(errors).length === 0;
+  const handleChange = (e: ChangeEvent&lt;HTMLInputElement&gt;) =&gt;
+    setValues(v =&gt; ({ ...v, [e.target.name]: e.target.value }));
+  const handleSubmit = (e: FormEvent) =&gt; { e.preventDefault(); if (isValid) onSubmit(values); };
+  return { values, errors, isValid, handleChange, handleSubmit };
+}
+
+function SignupForm({ onSubmit }: { onSubmit: (v: SignupValues) =&gt; void }) {
+  const form = useSignupForm(onSubmit);
+  return (
+    &lt;form onSubmit={form.handleSubmit}&gt;
+      &lt;Field name="email" label="Email" value={form.values.email} error={form.errors.email} onChange={form.handleChange} /&gt;
+      &lt;Field name="password" label="Password" type="password" value={form.values.password} error={form.errors.password} onChange={form.handleChange} /&gt;
+      &lt;button disabled={!form.isValid}&gt;Sign up&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</code></pre>
+  <p class="hint">The hook can be tested without rendering, and a designer can restyle the form without reading any logic.</p>
+
+  <div class="smells">
+    <div><b>Smells that reveal it</b>
+      <ul>
+        <li>"And" in the name: <code>validateAndSave</code>, <code>fetchAndRender</code></li>
+        <li>Imports from unrelated areas (HTTP, date formatting, analytics, DOM) in one file</li>
+        <li>Testing it needs five mocks</li>
+        <li>Different features keep causing merge conflicts in the same file</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>SRP isn't "a function should do one thing"; that's a separate Clean Code rule about functions. SRP is about <em>who</em> causes change. Splitting too far gives "ravioli code": dozens of tiny files you have to open to follow one feature.</p></div>
+  </div>
+
+  <!-- ---------- O ---------- -->
+  <h3 class="principle" id="solid-o"><span class="badge b-o">O</span>Open/Closed Principle</h3>
+  <p class="def">"Software entities should be open for extension but closed for modification." — Bertrand Meyer. You add a new behavior by <strong>adding new code</strong>, while code that already works and is tested stays as it is.</p>
+  <figure class="diagram">
+    <!-- image: solid/open-closed-a-stable-core-with.svg -->
+  </figure>
+
+  <h4 class="ex-title">Example 1 — discount rules</h4>
+  <div class="compare">
+    <div><span class="label bad">Every promotion edits this function</span>
+<pre><code>function price(order) {
+  let total = sum(order.items);
+  if (order.coupon === 'BLACKFRIDAY') total *= 0.7;
+  else if (order.coupon === 'VIP') total *= 0.9;
+  else if (order.customer.isEmployee) total *= 0.5;
+  return total;
+}</code></pre></div>
+    <div><span class="label good">A new promotion is a new rule</span>
+<pre><code>type DiscountRule = {
+  applies: (o: Order) =&gt; boolean;
+  apply: (total: number) =&gt; number;
+};
+const rules: DiscountRule[] = [
+  { applies: o =&gt; o.coupon === 'BLACKFRIDAY', apply: t =&gt; t * 0.7 },
+  { applies: o =&gt; o.coupon === 'VIP',         apply: t =&gt; t * 0.9 },
+  { applies: o =&gt; o.customer.isEmployee,      apply: t =&gt; t * 0.5 },
+];
+function price(order: Order, discountRules = rules) {
+  const base = sum(order.items);
+  const rule = discountRules.find(r =&gt; r.applies(order));
+  return rule ? rule.apply(base) : base;
+}</code></pre></div>
+  </div>
+
+  <h4 class="ex-title">Example 2 — a table that takes column renderers</h4>
+<pre><code>type Column&lt;T&gt; = { key: keyof T; header: string; render?: (row: T) =&gt; ReactNode };
+
+function DataTable&lt;T extends { id: string }&gt;({ rows, columns }: { rows: T[]; columns: Column&lt;T&gt;[] }) {
+  return (
+    &lt;table&gt;
+      &lt;thead&gt;&lt;tr&gt;{columns.map(c =&gt; &lt;th key={String(c.key)}&gt;{c.header}&lt;/th&gt;)}&lt;/tr&gt;&lt;/thead&gt;
+      &lt;tbody&gt;
+        {rows.map(row =&gt; (
+          &lt;tr key={row.id}&gt;
+            {columns.map(c =&gt; &lt;td key={String(c.key)}&gt;{c.render ? c.render(row) : String(row[c.key])}&lt;/td&gt;)}
+          &lt;/tr&gt;
+        ))}
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  );
+}
+
+// A "status badge" column needs no change to DataTable:
+const columns: Column&lt;User&gt;[] = [
+  { key: 'name', header: 'Name' },
+  { key: 'status', header: 'Status', render: u =&gt; &lt;Badge tone={u.status} /&gt; },
+];</code></pre>
+
+  <h4 class="ex-title">Example 3 — slots instead of a boolean prop for every case</h4>
+  <div class="compare">
+    <div><span class="label bad">Every new layout adds a prop</span>
+<pre><code>&lt;Card
+  title="Pro plan"
+  showIcon iconName="star"
+  showFooter footerText="Upgrade"
+  footerAction={upgrade}
+/&gt;</code></pre></div>
+    <div><span class="label good">Composition: any content fits</span>
+<pre><code>&lt;Card&gt;
+  &lt;Card.Header icon={&lt;Star /&gt;}&gt;Pro plan&lt;/Card.Header&gt;
+  &lt;Card.Body&gt;…&lt;/Card.Body&gt;
+  &lt;Card.Footer&gt;
+    &lt;Button onClick={upgrade}&gt;Upgrade&lt;/Button&gt;
+  &lt;/Card.Footer&gt;
+&lt;/Card&gt;</code></pre></div>
+  </div>
+
+  <div class="smells">
+    <div><b>Smells that reveal it</b>
+      <ul>
+        <li>An <code>if/else</code> or <code>switch</code> on a type that grows with every feature</li>
+        <li>A shared component with one boolean prop per consumer</li>
+        <li>Every new feature's PR edits the same core file</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>Nothing is closed against every change. Choose the direction that actually changes in your product (new payment methods, new column types) and make <em>that</em> extensible. Making everything pluggable "just in case" breaks YAGNI.</p></div>
+  </div>
+
+  <!-- ---------- L ---------- -->
+  <h3 class="principle" id="solid-l"><span class="badge b-l">L</span>Liskov Substitution Principle</h3>
+  <p class="def">If code works with a type, it must keep working with <strong>any subtype or implementation</strong> of it. Subtypes may do more, but they can't break what the base promised.</p>
+  <table>
+    <thead><tr><th>The contract rule</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Preconditions can't be <strong>stronger</strong></td><td>A subtype can't demand more from its input than the base did.</td></tr>
+      <tr><td>Postconditions can't be <strong>weaker</strong></td><td>A subtype must return at least what the base promised: no <code>null</code> where the base guaranteed a value.</td></tr>
+      <tr><td>Invariants are kept</td><td>Whatever is always true of the base stays true.</td></tr>
+      <tr><td>No new surprise errors</td><td>Don't throw where the base never throws.</td></tr>
+    </tbody>
+  </table>
+  <figure class="diagram">
+    <!-- image: solid/usersource-contract-apiusersource-keeps-it-cachedusersource.svg -->
+    <figcaption>TypeScript compiles both implementations happily (with loose null checks). LSP is about behavior, so the type checker can't fully enforce it.</figcaption>
+  </figure>
+
+  <h4 class="ex-title">Example 1 — a read-only list that throws</h4>
+  <div class="compare">
+    <div><span class="label bad">The subclass breaks callers</span>
+<pre><code>class List&lt;T&gt; {
+  protected items: T[] = [];
+  add(x: T) { this.items.push(x); }
+  all() { return [...this.items]; }
+}
+class ReadonlyList&lt;T&gt; extends List&lt;T&gt; {
+  add(_: T) { throw new Error('read-only'); }
+}
+function addDefaults(list: List&lt;string&gt;) {
+  list.add('a');      // crashes for ReadonlyList
+}</code></pre></div>
+    <div><span class="label good">Split the capabilities</span>
+<pre><code>interface ReadableList&lt;T&gt; { all(): T[] }
+interface WritableList&lt;T&gt; extends ReadableList&lt;T&gt; {
+  add(x: T): void;
+}
+// Functions that only read ask for ReadableList,
+// so a read-only list can never be passed
+// where writing is expected.
+function addDefaults(list: WritableList&lt;string&gt;) {
+  list.add('a');
+}</code></pre></div>
+  </div>
+
+  <h4 class="ex-title">Example 2 — a cache that weakens the promise</h4>
+  <div class="compare">
+    <div><span class="label bad">Returns null where User was promised</span>
+<pre><code>class CachedUserSource implements UserSource {
+  async getUser(id: string) {
+    return this.cache.get(id) ?? null;
+  }
+}
+// caller: (await src.getUser(id)).name  → crash</code></pre></div>
+    <div><span class="label good">Same promise as the base</span>
+<pre><code>class CachedUserSource implements UserSource {
+  constructor(private inner: UserSource,
+              private cache = new Map&lt;string, User&gt;()) {}
+  async getUser(id: string) {
+    const hit = this.cache.get(id);
+    if (hit) return hit;
+    const user = await this.inner.getUser(id);
+    this.cache.set(id, user);
+    return user;
+  }
+}</code></pre></div>
+  </div>
+  <p class="hint">The fixed version is also a Decorator: it wraps any <code>UserSource</code> and adds caching while keeping the contract.</p>
+
+  <h4 class="ex-title">Example 3 — a component that can't replace the element it wraps</h4>
+  <div class="compare">
+    <div><span class="label bad">Swallows onClick, disabled, type</span>
+<pre><code>const IconButton = ({ icon, label }) =&gt; (
+  &lt;button aria-label={label}&gt;{icon}&lt;/button&gt;
+);
+&lt;IconButton icon={&lt;Trash /&gt;} label="Delete"
+  onClick={remove} disabled /&gt;   // silently ignored</code></pre></div>
+    <div><span class="label good">Honors the full button contract</span>
+<pre><code>type IconButtonProps =
+  ButtonHTMLAttributes&lt;HTMLButtonElement&gt; &amp;
+  { icon: ReactNode; label: string };
+
+const IconButton = forwardRef&lt;HTMLButtonElement, IconButtonProps&gt;(
+  ({ icon, label, type = 'button', ...rest }, ref) =&gt; (
+    &lt;button ref={ref} type={type} aria-label={label} {...rest}&gt;{icon}&lt;/button&gt;
+  ));</code></pre></div>
+  </div>
+
+  <div class="smells">
+    <div><b>Smells that reveal it</b>
+      <ul>
+        <li>A subclass method that throws "not supported" or does nothing</li>
+        <li>Callers checking <code>instanceof</code> before calling a method</li>
+        <li>A test fake that behaves differently from the real thing, so tests pass and production fails</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>"We don't use inheritance, so LSP doesn't apply" is wrong. It applies to every interface implementation, every mock, and every component that stands in for another. Bird/Penguin and Rectangle/Square are the classic examples; bring a frontend one.</p></div>
+  </div>
+
+  <!-- ---------- I ---------- -->
+  <h3 class="principle" id="solid-i"><span class="badge b-i">I</span>Interface Segregation Principle</h3>
+  <p class="def">"Clients should not be forced to depend on methods they do not use." Many small, role-specific contracts beat one large one. In React, the "interface" is usually a component's <strong>props</strong> or a hook's <strong>return value</strong>.</p>
+  <figure class="diagram">
+    <!-- image: solid/fat-interface-used-partially-by-three.svg -->
+  </figure>
+
+  <h4 class="ex-title">Example 1 — forced to implement methods that make no sense</h4>
+  <div class="compare">
+    <div><span class="label bad">An audit log can't be edited</span>
+<pre><code>interface Repository&lt;T&gt; {
+  get(id: string): Promise&lt;T&gt;;
+  list(): Promise&lt;T[]&gt;;
+  create(x: T): Promise&lt;T&gt;;
+  update(x: T): Promise&lt;T&gt;;
+  delete(id: string): Promise&lt;void&gt;;
+}
+class AuditLogRepo implements Repository&lt;Log&gt; {
+  // …
+  update() { throw new Error('Not allowed'); }
+  delete() { throw new Error('Not allowed'); }
+}   // also breaks LSP</code></pre></div>
+    <div><span class="label good">Implement only the roles that apply</span>
+<pre><code>interface Reader&lt;T&gt; {
+  get(id: string): Promise&lt;T&gt;;
+  list(): Promise&lt;T[]&gt;;
+}
+interface Writer&lt;T&gt; { create(x: T): Promise&lt;T&gt; }
+interface Editor&lt;T&gt; {
+  update(x: T): Promise&lt;T&gt;;
+  delete(id: string): Promise&lt;void&gt;;
+}
+class AuditLogRepo implements Reader&lt;Log&gt;, Writer&lt;Log&gt; {
+  // …
+}</code></pre></div>
+  </div>
+
+  <h4 class="ex-title">Example 2 — subscribing to the whole store</h4>
+  <div class="compare">
+    <div><span class="label bad">Re-renders on any change anywhere</span>
+<pre><code>function PriceTag() {
+  const store = useStore();
+  return &lt;span&gt;{store.cart.total}&lt;/span&gt;;
+}</code></pre></div>
+    <div><span class="label good">Selects only what it reads</span>
+<pre><code>function PriceTag() {
+  const total = useStore(s =&gt; s.cart.total);
+  return &lt;span&gt;{total}&lt;/span&gt;;
+}</code></pre></div>
+  </div>
+  <p class="hint">ISP has a performance benefit in React: narrow props and selectors mean fewer re-renders and make <code>memo</code> actually work.</p>
+
+  <h4 class="ex-title">Example 3 — deriving narrow props from a model</h4>
+<pre><code>type User = { id: string; name: string; email: string; avatarUrl: string; role: Role; settings: Settings; billing: Billing };
+
+// Depends on 3 fields instead of the whole User, and states that in its type
+type UserCardProps = Pick&lt;User, 'name' | 'avatarUrl' | 'role'&gt;;
+function UserCard({ name, avatarUrl, role }: UserCardProps) { /* … */ }
+
+&lt;UserCard name={user.name} avatarUrl={user.avatarUrl} role={user.role} /&gt;
+// Storybook and tests now need 3 values, not a full User fixture.</code></pre>
+
+  <div class="smells">
+    <div><b>Smells that reveal it</b>
+      <ul>
+        <li>Methods implemented as <code>throw</code> or as empty stubs</li>
+        <li>Passing a whole object (<code>user</code>, <code>editor</code>, <code>store</code>) to read one or two fields</li>
+        <li>Test fixtures that need dozens of fields the component never touches</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>Don't overdo it: a dozen props pulled out of one object where passing the object is the natural fit (for example <code>&lt;UserRow user={user} /&gt;</code> that really shows most fields) adds noise. Segregate by <em>role</em>, not by field.</p></div>
+  </div>
+
+  <!-- ---------- D ---------- -->
+  <h3 class="principle" id="solid-d"><span class="badge b-d">D</span>Dependency Inversion Principle</h3>
+  <p class="def">High-level policy shouldn't depend on low-level details; <strong>both depend on abstractions</strong>. The abstraction belongs to the code that uses it: <code>CartService</code> defines the <code>Storage</code> it needs, and adapters implement it.</p>
+  <figure class="diagram">
+    <!-- image: solid/dependency-inversion-before-cartservice-depends-directly.svg -->
+    <figcaption>After: every arrow points toward the abstraction. Production injects the localStorage adapter; tests inject the in-memory one.</figcaption>
+  </figure>
+
+  <h4 class="ex-title">Example 1 — constructor injection</h4>
+  <div class="compare">
+    <div><span class="label bad">Creates its own dependency</span>
+<pre><code>class OrderService {
+  private mailer = new SendGridMailer();
+  async place(order: Order) {
+    await api.save(order);
+    await this.mailer.send(order.email,
+      'Order confirmed');
+  }
+}</code></pre></div>
+    <div><span class="label good">Receives an abstraction</span>
+<pre><code>interface Notifier {
+  notify(to: string, msg: string): Promise&lt;void&gt;;
+}
+class OrderService {
+  constructor(private api: OrdersApi,
+              private notifier: Notifier) {}
+  async place(order: Order) {
+    await this.api.save(order);
+    await this.notifier.notify(order.email,
+      'Order confirmed');
+  }
+}
+// SendGrid → SES, Slack, or a fake: no edits here</code></pre></div>
+  </div>
+
+  <h4 class="ex-title">Example 2 — React: context as the injection point</h4>
+<pre><code>type Analytics = { track(event: string, props?: Record&lt;string, unknown&gt;): void };
+
+const AnalyticsContext = createContext&lt;Analytics&gt;({ track: () =&gt; {} });   // safe no-op default
+export const useAnalytics = () =&gt; useContext(AnalyticsContext);
+
+// App root decides the implementation
+&lt;AnalyticsContext.Provider value={segmentAnalytics}&gt;&lt;App /&gt;&lt;/AnalyticsContext.Provider&gt;
+
+// The component only knows the abstraction
+function BuyButton() {
+  const analytics = useAnalytics();
+  return &lt;button onClick={() =&gt; analytics.track('buy_clicked')}&gt;Buy&lt;/button&gt;;
+}
+
+// The test injects a fake: no module mocking needed
+test('tracks the click', async () =&gt; {
+  const track = vi.fn();
+  render(&lt;AnalyticsContext.Provider value={{ track }}&gt;&lt;BuyButton /&gt;&lt;/AnalyticsContext.Provider&gt;);
+  await userEvent.click(screen.getByRole('button', { name: 'Buy' }));
+  expect(track).toHaveBeenCalledWith('buy_clicked');
+});</code></pre>
+
+  <h4 class="ex-title">Example 3 — the simplest form: parameters with defaults</h4>
+<pre><code>// Time is a hidden dependency: tests become flaky around midnight
+const isExpired = (token: Token) =&gt; token.exp * 1000 &lt; Date.now();
+
+// Inverted: the caller can supply "now"; production code doesn't change
+const isExpired = (token: Token, now = Date.now()) =&gt; token.exp * 1000 &lt; now;
+
+expect(isExpired({ exp: 100 }, 200_000)).toBe(true);   // deterministic</code></pre>
+
+  <h4 class="ex-title">Ports and adapters: DIP at app scale</h4>
+  <figure class="diagram">
+    <!-- image: solid/ports-and-adapters-ui-and-domain.svg -->
+  </figure>
+
+  <div class="smells">
+    <div><b>Smells that reveal it</b>
+      <ul>
+        <li><code>new SomeClient()</code>, <code>fetch</code>, <code>localStorage</code>, <code>Date.now()</code> or <code>window.gtag</code> called deep inside UI or domain code</li>
+        <li>Tests that need <code>vi.mock('../../lib/api')</code> to run at all</li>
+        <li>Swapping a vendor (analytics, payments, auth) means editing dozens of files</li>
+      </ul></div>
+    <div><b>Interview trap</b>
+      <p>DIP doesn't require a DI container; in React, props, context and hooks <em>are</em> injection. And don't put an interface on everything: invert dependencies on things that are external, slow, nondeterministic or likely to change (network, storage, time, randomness, vendor SDKs).</p></div>
+  </div>
+
+  <!-- ---------- React mapping ---------- -->
+  <h3 id="solid-react">SOLID in React: cheat sheet</h3>
+  <table>
+    <thead><tr><th>Principle</th><th>React tool</th><th>One-line example</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge b-s sm">S</span></td><td>Custom hooks, container vs view, pure helpers</td><td><code>useCart()</code> fetches; <code>&lt;CartView&gt;</code> renders; <code>calculateTotal()</code> computes</td></tr>
+      <tr><td><span class="badge b-o sm">O</span></td><td><code>children</code>, slots, render props, config maps</td><td><code>&lt;DataTable columns={[…]} /&gt;</code> with custom <code>render</code></td></tr>
+      <tr><td><span class="badge b-l sm">L</span></td><td>Forward native props and refs, keep prop contracts</td><td><code>&lt;Input {...rest} ref={ref} /&gt;</code> works anywhere <code>&lt;input&gt;</code> did</td></tr>
+      <tr><td><span class="badge b-i sm">I</span></td><td>Narrow props, <code>Pick&lt;&gt;</code>, store selectors</td><td><code>useStore(s =&gt; s.cart.total)</code></td></tr>
+      <tr><td><span class="badge b-d sm">D</span></td><td>Props, context providers, hooks as ports</td><td><code>&lt;ApiProvider value={fakeApi}&gt;</code> in tests</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ---------- Kata ---------- -->
+  <h3 id="solid-kata">Refactor kata: one component, five violations</h3>
+  <p>Read the component, find a violation of each principle <em>before</em> opening the analysis, then try the refactor yourself. Being able to talk through a refactor like this is exactly what a senior interview looks for.</p>
+<pre><code>function CheckoutPage({ user }) {
+  const [cart, setCart] = useState(null);
+  const [coupon, setCoupon] = useState('');
+
+  useEffect(() =&gt; {
+    fetch(`/api/cart/${user.id}`).then(r =&gt; r.json()).then(setCart);
+  }, [user.id]);
+
+  if (!cart) return &lt;p&gt;Loading…&lt;/p&gt;;
+
+  let total = cart.items.reduce((s, i) =&gt; s + i.price * i.qty, 0);
+  if (coupon === 'SAVE10') total *= 0.9;
+  else if (coupon === 'VIP') total *= 0.8;
+
+  const pay = async () =&gt; {
+    if (user.paymentMethod === 'card') await stripe.charge(user.card, total);
+    else if (user.paymentMethod === 'paypal') await paypal.pay(user.email, total);
+    window.gtag('event', 'purchase', { value: total });
+    localStorage.removeItem('cart');
+  };
+
+  return (
+    &lt;div&gt;
+      &lt;UserSummary user={user} /&gt;
+      {cart.items.map(i =&gt; &lt;Row key={i.id} item={i} /&gt;)}
+      &lt;input value={coupon} onChange={e =&gt; setCoupon(e.target.value)} /&gt;
+      &lt;p&gt;Total: {total.toFixed(2)}&lt;/p&gt;
+      &lt;button onClick={pay}&gt;Pay&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+  <details class="qa"><summary>Analysis: which principle does each part break?</summary><div class="ans">
+    <table>
+      <thead><tr><th>Principle</th><th>Violation</th></tr></thead>
+      <tbody>
+        <tr><td><span class="badge b-s sm">S</span></td><td>One component fetches, prices, takes payment, tracks analytics, clears storage and renders.</td></tr>
+        <tr><td><span class="badge b-o sm">O</span></td><td>New coupons and new payment methods both mean editing <code>if/else</code> chains inside this component.</td></tr>
+        <tr><td><span class="badge b-l sm">L</span></td><td><code>stripe.charge(card, total)</code> and <code>paypal.pay(email, total)</code> have different shapes, so providers can't be swapped for each other.</td></tr>
+        <tr><td><span class="badge b-i sm">I</span></td><td><code>UserSummary</code> receives the whole <code>user</code> (including card details) to show a name and email.</td></tr>
+        <tr><td><span class="badge b-d sm">D</span></td><td>Calls <code>fetch</code>, <code>stripe</code>, <code>paypal</code>, <code>window.gtag</code> and <code>localStorage</code> directly, so it can't be tested or shown in Storybook without patching globals.</td></tr>
+      </tbody>
+    </table></div></details>
+  <details class="qa" data-quiz="skip"><summary>Refactored version</summary><div class="ans">
+<pre><code>// O: coupons are data. A new coupon is a new entry; calculateTotal never changes.
+const coupons: Record&lt;string, (t: number) =&gt; number&gt; = { SAVE10: t =&gt; t * 0.9, VIP: t =&gt; t * 0.8 };
+
+// S: pure pricing logic, testable in one line
+export const calculateTotal = (items: CartItem[], coupon = '') =&gt; {
+  const subtotal = items.reduce((s, i) =&gt; s + i.price * i.qty, 0);
+  return coupons[coupon]?.(subtotal) ?? subtotal;
+};
+
+// L + O: one contract that every provider honors; new providers plug in
+interface PaymentProvider { pay(amount: number, payer: Payer): Promise&lt;Receipt&gt; }
+
+// D: dependencies are injected, with production values provided at the app root
+type CheckoutDeps = {
+  payments: Record&lt;PaymentMethod, PaymentProvider&gt;;
+  analytics: Analytics;
+  cartStorage: { clear(): void };
+};
+const CheckoutDepsContext = createContext&lt;CheckoutDeps | null&gt;(null);
+const useCheckoutDeps = () =&gt; {
+  const deps = useContext(CheckoutDepsContext);
+  if (!deps) throw new Error('CheckoutDepsContext provider is missing');
+  return deps;
+};
+
+// S: data fetching lives in its own hook
+const useCart = (userId: string) =&gt;
+  useQuery({ queryKey: ['cart', userId], queryFn: () =&gt; api.getCart(userId) });
+
+// The container only wires things together
+function CheckoutPage({ user }: { user: User }) {
+  const { data: cart } = useCart(user.id);
+  const [coupon, setCoupon] = useState('');
+  const { payments, analytics, cartStorage } = useCheckoutDeps();
+  if (!cart) return &lt;p&gt;Loading…&lt;/p&gt;;
+
+  const total = calculateTotal(cart.items, coupon);
+  const pay = async () =&gt; {
+    await payments[user.paymentMethod].pay(total, user);
+    analytics.track('purchase', { value: total });
+    cartStorage.clear();
+  };
+
+  return (
+    &lt;CheckoutView
+      summary={&lt;UserSummary name={user.name} email={user.email} /&gt;}   // I: only what it shows
+      items={cart.items}
+      total={total}
+      coupon={coupon}
+      onCouponChange={setCoupon}
+      onPay={pay}
+    /&gt;
+  );
+}</code></pre>
+    <p><strong>Where to stop:</strong> <code>pay</code> still does three things. In a real codebase you might move it into a <code>usePlaceOrder()</code> hook, but for one screen this is a reasonable place to stop. Saying where you'd stop, and why, shows seniority just as much as the refactor does.</p></div></details>
+
+  <!-- ---------- Exercises ---------- -->
+  <h3 id="solid-ex">Exercises</h3>
+  <p class="hint">Write your answer in an editor first, then compare it with the solution.</p>
+
+  <details class="qa ex"><summary><span class="badge b-s sm">S</span> Split this export function</summary><div class="ans">
+<pre><code>function exportReport(rows: Row[]) {
+  const csv = ['name,total', ...rows.map(r =&gt; `${r.name},${r.total}`)].join('\n');
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'report.csv';
+  a.click();
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// Pure: what the CSV looks like (changes when the report format changes)
+export const toCsv = (rows: Row[]) =&gt;
+  ['name,total', ...rows.map(r =&gt; `${r.name},${r.total}`)].join('\n');
+
+// Browser plumbing: how a file is downloaded (reusable for any file)
+export function downloadFile(content: BlobPart, name: string, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const a = Object.assign(document.createElement('a'), { href: url, download: name });
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+const exportReport = (rows: Row[]) =&gt; downloadFile(toCsv(rows), 'report.csv', 'text/csv');</code></pre>
+    <p><code>toCsv</code> is now unit-testable with no DOM, and <code>downloadFile</code> also fixes a small memory leak (<code>revokeObjectURL</code>).</p></details></div></details>
+
+  <details class="qa ex"><summary><span class="badge b-o sm">O</span> Make formatting extensible</summary><div class="ans">
+<pre><code>function formatValue(value: number, type: string) {
+  if (type === 'currency') return `€${value.toFixed(2)}`;
+  else if (type === 'percent') return `${(value * 100).toFixed(1)}%`;
+  else if (type === 'compact') return value &gt; 999 ? `${(value / 1000).toFixed(1)}k` : String(value);
+  return String(value);
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const formatters = {
+  currency: new Intl.NumberFormat('en', { style: 'currency', currency: 'EUR' }).format,
+  percent:  new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format,
+  compact:  new Intl.NumberFormat('en', { notation: 'compact' }).format,
+} satisfies Record&lt;string, (v: number) =&gt; string&gt;;
+
+type FormatType = keyof typeof formatters;
+const formatValue = (value: number, type: FormatType) =&gt; formatters[type](value);</code></pre>
+    <p>A new format is one new entry. The <code>FormatType</code> union also makes typos like <code>'curency'</code> a compile error. Bonus: <code>Intl</code> handles locales for free.</p></details></div></details>
+
+  <details class="qa ex"><summary><span class="badge b-l sm">L</span> What's wrong with this hierarchy?</summary><div class="ans">
+<pre><code>class Bird { fly() { /* … */ } eat() { /* … */ } }
+class Penguin extends Bird {
+  fly() { throw new Error("Penguins can't fly"); }
+}
+const migrate = (flock: Bird[]) =&gt; flock.forEach(b =&gt; b.fly());</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <p><code>Penguin</code> can't stand in for <code>Bird</code>: <code>migrate</code> crashes. The base class promised something not every bird can do. Model the capabilities separately:</p>
+<pre><code>interface Bird { eat(): void }
+interface Flyer { fly(): void }
+
+class Sparrow implements Bird, Flyer { eat() {} fly() {} }
+class Penguin implements Bird { eat() {} swim() {} }
+
+const migrate = (flock: Flyer[]) =&gt; flock.forEach(b =&gt; b.fly());   // penguins can't be passed in</code></pre>
+    <p>Notice the fix is ISP: LSP violations are often solved by splitting the interface.</p></details></div></details>
+
+  <details class="qa ex"><summary><span class="badge b-i sm">I</span> Narrow the toolbar's dependency</summary><div class="ans">
+<pre><code>// The Editor has ~80 methods. Toolbar uses three of them.
+function Toolbar({ editor }: { editor: Editor }) {
+  return (
+    &lt;div role="toolbar"&gt;
+      &lt;button aria-pressed={editor.isActive('bold')} onClick={() =&gt; editor.toggle('bold')}&gt;B&lt;/button&gt;
+      &lt;button aria-pressed={editor.isActive('italic')} onClick={() =&gt; editor.toggle('italic')}&gt;I&lt;/button&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>type FormatCommands = Pick&lt;Editor, 'isActive' | 'toggle'&gt;;
+
+function Toolbar({ editor }: { editor: FormatCommands }) { /* same body */ }
+
+// Test or Storybook: a 2-method fake instead of a full editor instance
+const fake: FormatCommands = { isActive: () =&gt; false, toggle: vi.fn() };
+render(&lt;Toolbar editor={fake} /&gt;);</code></pre>
+    <p>The component's code didn't change, only what it declares it needs. That's why ISP is cheap to apply in TypeScript.</p></details></div></details>
+
+  <details class="qa ex"><summary><span class="badge b-d sm">D</span> Make this hook testable</summary><div class="ans">
+<pre><code>function useGreeting() {
+  const hour = new Date().getHours();
+  const name = JSON.parse(localStorage.getItem('user') ?? '{}').name ?? 'there';
+  return hour &lt; 12 ? `Good morning, ${name}` : `Good afternoon, ${name}`;
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// Pure core: all inputs are explicit
+export const greeting = (hour: number, name = 'there') =&gt;
+  `${hour &lt; 12 ? 'Good morning' : 'Good afternoon'}, ${name}`;
+
+// Thin hook: gathers the inputs, with dependencies that can be replaced
+export function useGreeting(now = () =&gt; new Date()) {
+  const user = useCurrentUser();                // always called: never put a hook in a default value
+  return greeting(now().getHours(), user?.name);
+}
+
+expect(greeting(9, 'Ana')).toBe('Good morning, Ana');     // no fake timers, no localStorage
+expect(greeting(15)).toBe('Good afternoon, there');</code></pre>
+    <p>Time and storage were hidden inputs. Making them explicit turns a hard-to-test hook into a one-line pure function plus a thin adapter.</p></details></div></details>
+
+  <!-- ---------- Code review ---------- -->
+  <h3 id="solid-review">Spotting violations in code review</h3>
+  <div class="review-grid">
+    <div><span class="badge b-s sm">S</span> Could two different people (designer, backend, product) ask for changes to this file for different reasons?</div>
+    <div><span class="badge b-o sm">O</span> Will the next feature of this kind mean editing this <code>switch</code> again?</div>
+    <div><span class="badge b-l sm">L</span> Does any implementation throw "not supported", return <code>null</code> unexpectedly, or ignore props it accepts?</div>
+    <div><span class="badge b-i sm">I</span> Does this receive a whole object to use one or two fields?</div>
+    <div><span class="badge b-d sm">D</span> Is there a <code>fetch</code>, SDK call, <code>Date.now()</code> or <code>localStorage</code> buried in UI or domain code?</div>
+    <div><span class="badge b-neutral sm">?</span> Is this abstraction earning its keep, or is it the only implementation with no test that needs it?</div>
+  </div>
+
+  <!-- ---------- Q&A ---------- -->
+  <div class="qa-title" id="solid-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Explain SOLID briefly and give a real example from your work.</summary><div class="ans">
+    <p>One sentence per letter, then one concrete story, for example: "We had a 900-line checkout component. I moved data fetching into hooks, validation into pure functions and the UI into presentational components. Tests went from impossible to simple, and two developers could work on it in parallel." A real story beats a definition.</p></div></details>
+  <details class="qa"><summary>Which principle matters most in React, and why?</summary><div class="ans">
+    <p>SRP and DIP give the most day-to-day value. SRP through custom hooks: logic separated from markup is reusable and testable. DIP through props and context: components that receive their dependencies work in tests and Storybook without mocks. OCP shows up in component APIs (composition over boolean props), and ISP in narrow props and selectors.</p></div></details>
+  <details class="qa"><summary>Can SOLID be overused? Give an example where you chose not to follow it.</summary><div class="ans">
+    <p>Yes. Premature abstractions, such as interfaces with one implementation or factories for one class, add indirection. Example answer: "For an internal admin page used by three people, I kept fetching and rendering in one component. When a second page needed the same data, I extracted the hook." Applying principles when there's a real second variant or a testing need, and saying so, signals seniority.</p></div></details>
+  <details class="qa"><summary>Dependency Inversion vs Dependency Injection vs Inversion of Control?</summary><div class="ans">
+    <p><strong>Dependency Inversion</strong> is the principle: depend on abstractions, owned by the high-level code. <strong>Dependency Injection</strong> is a technique for it: pass dependencies in from outside (constructor, props, context, parameters). <strong>Inversion of Control</strong> is the broader idea that a framework calls your code rather than the other way round; React calling your components and hooks is IoC. DI containers (Angular's injector, InversifyJS) automate injection.</p></div></details>
+  <details class="qa"><summary>How is the Open/Closed Principle related to design patterns?</summary><div class="ans">
+    <p>Several patterns exist mainly to achieve OCP: <strong>Strategy</strong> (swap algorithms through a map or interface), <strong>Decorator</strong> (wrap behavior without editing it), <strong>Observer</strong> (add subscribers without changing the emitter), and plugin systems (Vite and ESLint plugins). In React: render props, slots and <code>children</code>.</p></div></details>
+  <details class="qa"><summary>Does LSP matter if you don't use class inheritance?</summary><div class="ans">
+    <p>Yes. It applies to every implementation of an interface or type, including test fakes (a fake that behaves differently from the real thing gives false confidence), and to components that replace native elements or each other. TypeScript's structural typing makes this more important: anything with the right shape is accepted, whether or not it keeps the behavior.</p></div></details>
+  <details class="qa"><summary>How does following DIP change the way you test?</summary><div class="ans">
+    <p>You pass in fakes instead of patching modules: an in-memory storage, a <code>vi.fn()</code> analytics, MSW for HTTP, a fixed clock. Tests become faster and deterministic, and they survive refactors because they don't depend on file paths the way <code>vi.mock('../../api')</code> does. The same fakes power Storybook stories.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=MSq_DCRxOxw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Writing React clean code with SOLID<small>React-focused walkthrough</small></span></a>
+    <a href="https://www.youtube.com/watch?v=Ix6JoarGYiA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>SOLID principles – clean code in React.js<small>Component examples</small></span></a>
+    <a href="https://www.youtube.com/watch?v=irV8qdE-C0w" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What are SOLID principles? Explained with examples<small>Language-agnostic overview</small></span></a>
+    <a href="https://www.youtube.com/watch?v=0X1Ns2NRfks" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Dependency Injection basics<small>Fun Fun Function · DIP in practice</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=SOLID+principles+react+typescript" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="solid"></div>
+</section>

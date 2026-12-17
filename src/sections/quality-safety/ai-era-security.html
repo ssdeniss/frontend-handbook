@@ -1,0 +1,197 @@
+<section class="topic" id="ai-era-security" data-title="Security in the AI era" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Security in the AI era</h2><div class="meta"><span class="tag hot"><svg class="i"><use href="#i-flame"/></svg>Hot topic</span></div></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ais-why">Why AI changed the threat picture</label>
+    <label class="check"><input type="checkbox" id="ais-incidents">Recent incidents I can name and explain</label>
+    <label class="check"><input type="checkbox" id="ais-aicode">Reviewing AI-generated code for security</label>
+    <label class="check"><input type="checkbox" id="ais-deps">Defending against npm supply-chain attacks</label>
+    <label class="check"><input type="checkbox" id="ais-ci">Securing CI/CD, secrets and the packages I publish</label>
+    <label class="check"><input type="checkbox" id="ais-tools">Using AI coding agents safely</label>
+    <label class="check"><input type="checkbox" id="ais-patch">Patching fast: triage and response process</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Vulnerabilities are found and used faster, so the speed of patching matters more.</li>
+    <li>npm: a committed lockfile, a waiting period for new versions, install scripts only from an allowlist.</li>
+    <li>Publish packages from CI with OIDC and provenance, without long-lived tokens.</li>
+    <li>Review AI-written code like a junior's pull request: server-side checks, input, made-up packages.</li>
+    <li>An AI agent gets the smallest rights possible and no production secrets.</li>
+    <li>After a compromise: check the lockfile, rotate every secret the machine could read, reinstall a good version.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>pnpm 11 and newer wait one day before installing a new version, and stop on install scripts that are not allowed. npm 12 blocks dependencies' install scripts by default. <a href="https://pnpm.io/supply-chain-security" target="_blank" rel="noopener">pnpm.io</a> <a href="https://github.com/npm/cli/releases/tag/v12.0.0" target="_blank" rel="noopener">npm</a></p></div>
+  <div class="key"><b>Why this is asked now:</b> AI made finding vulnerabilities cheap, for defenders and attackers. More CVEs are published every day, exploits follow disclosure faster, and npm worms spread through thousands of packages in hours. A senior frontend engineer is expected to know how a dependency tree of 1,500 packages, AI-written code and AI tools on developer laptops change the risk, and what the team does about it. This builds on <a href="#security">Security</a> (XSS, CSRF, CSP) and the AI-feature risks in <a href="#ai-frontend">AI integration</a>.</div>
+
+  <h3>What changed</h3>
+  <table>
+    <thead><tr><th>Trend</th><th>What it means for a frontend team</th></tr></thead>
+    <tbody>
+      <tr><td>AI finds bugs at scale</td><td>Reported vulnerabilities rose sharply (one analysis: monthly CVE disclosures up about 145% between mid-2024 and mid-2026). Most are low impact, but frameworks you depend on get critical advisories more often, and you need a process to triage and patch quickly.</td></tr>
+      <tr><td>Attackers use the same tools</td><td>Time from a published fix to working exploits keeps shrinking. "We'll update next sprint" is no longer safe for critical issues in internet-facing code.</td></tr>
+      <tr><td>Self-spreading npm worms</td><td>Stolen maintainer or CI tokens are used to publish malicious versions of popular packages, which steal more tokens and republish more packages automatically.</td></tr>
+      <tr><td>AI writes much of the code</td><td>Generated code often looks right but repeats insecure patterns, uses outdated APIs, skips server-side checks, or suggests packages that don't exist.</td></tr>
+      <tr><td>AI agents on developer machines</td><td>Agents read files, run commands and install packages. Malware and prompt injection now target them to find and leak secrets.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Where the risk is</h3>
+  <figure class="diagram">
+    <!-- image: ai-era-security/attack-surface-developer-machine-with-ai.svg -->
+  </figure>
+
+  <h3>Incidents worth knowing</h3>
+  <p>Interviewers like "Have you heard about…?" questions. Know what happened, why it worked, and what would have protected you. Check the current advisories before quoting exact versions or counts.</p>
+  <table>
+    <thead><tr><th>Incident</th><th>What happened</th><th>Lesson</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Next.js middleware bypass</strong> (CVE-2025-29927, March 2025)</td><td>A crafted internal header let requests skip Next.js middleware, so apps that only checked auth in middleware could be bypassed.</td><td>Never rely on one layer for authorization: check auth in the route, Server Action and API as well.</td></tr>
+      <tr><td><strong>s1ngularity / Nx</strong> (August 2025)</td><td>Malicious versions of the Nx build tool ran on install and used AI command-line tools on the developer's machine to search for secrets and crypto wallets, then published them.</td><td>Install scripts run with your permissions; AI CLIs on your machine are a new tool for attackers.</td></tr>
+      <tr><td><strong>chalk / debug hijack</strong> (September 2025)</td><td>A maintainer was phished; popular low-level packages shipped code that swapped crypto wallet addresses in browsers.</td><td>Tiny transitive dependencies end up in your production bundle. 2FA and phishing-resistant logins for maintainers matter.</td></tr>
+      <tr><td><strong>Shai-Hulud worm</strong> (September and November 2025)</td><td>A self-spreading worm stole npm and GitHub tokens during install and used them to publish infected versions of every package the victim could publish. The second wave hit hundreds of packages.</td><td>Delay new versions, block install scripts, use short-lived CI credentials, rotate tokens after an incident.</td></tr>
+      <tr><td><strong>React2Shell</strong> (CVE-2025-55182, December 2025)</td><td>Unsafe deserialization in React Server Functions allowed unauthenticated remote code execution (CVSS 10) on servers running React Server Components, including default Next.js App Router apps. Exploited within days.</td><td>Frontend frameworks now run server code: a "UI library" CVE can mean a full server takeover. Patch within hours, not sprints.</td></tr>
+      <tr><td><strong>Mini Shai-Hulud, ChainDrop</strong> (2026)</td><td>Further worm waves through compromised maintainers and CI pipelines, including TanStack packages (May 2026) and keyv and hundreds of related packages (August 2026).</td><td>This is now continuous, not a one-off. Supply-chain defense must be part of the normal setup.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Reviewing AI-generated code</h3>
+  <p>Treat AI output like a pull request from a fast junior developer who has read a lot of old code: often correct, sometimes confidently wrong, and not thinking about attackers.</p>
+  <table>
+    <thead><tr><th>Common mistake in generated code</th><th>What to do instead</th></tr></thead>
+    <tbody>
+      <tr><td><code>dangerouslySetInnerHTML</code>, <code>innerHTML</code>, <code>v-html</code> with user or API data</td><td>render text, or sanitize with DOMPurify; use Trusted Types to make it enforceable</td></tr>
+      <tr><td>Secrets in client code or public env vars (<code>NEXT_PUBLIC_</code>, <code>VITE_</code>)</td><td>keep secrets on the server; anything in the bundle is public</td></tr>
+      <tr><td>Server Actions and API routes without auth or permission checks</td><td>every server entry point checks the session and the user's right to that specific resource</td></tr>
+      <tr><td>Trusting client input: prices, roles, IDs in hidden fields</td><td>validate with a schema on the server (Zod); recompute prices on the server</td></tr>
+      <tr><td><code>Access-Control-Allow-Origin: *</code> with credentials, disabled TLS checks</td><td>an explicit origin allowlist; never disable certificate checks</td></tr>
+      <tr><td>Open redirects: <code>router.push(searchParams.get('next'))</code></td><td>allow only relative paths or an allowlist</td></tr>
+      <tr><td>JWT decoded but not verified; tokens in <code>localStorage</code></td><td>verify signatures on the server; see <a href="#auth">Auth &amp; permissions</a></td></tr>
+      <tr><td>Outdated APIs and old package versions from training data</td><td>check the current docs and the latest version</td></tr>
+      <tr><td>Imports of packages that don't exist ("slopsquatting": attackers register the names AI tends to invent)</td><td>check that the package exists, is popular, maintained and spelled right before installing</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Generated code often looks like this:
+'use server';
+export async function deleteProject(id: string) {
+  await db.project.delete({ where: { id } });          // ✗ anyone can call this action with any id
+}
+
+// Reviewed version
+'use server';
+const Input = z.object({ id: z.string().uuid() });
+export async function deleteProject(raw: unknown) {
+  const { id } = Input.parse(raw);                        // validate: actions are public endpoints
+  const user = await requireUser();                       // authenticate
+  const project = await db.project.findUnique({ where: { id } });
+  if (!project || !(await can(user, 'project:delete', project))) throw new Error('Forbidden');   // authorize this resource
+  await db.project.delete({ where: { id } });
+  revalidatePath('/projects');
+}</code></pre>
+
+  <h3>Defending against supply-chain attacks</h3>
+<pre><code># pnpm-workspace.yaml (pnpm 11+)
+minimumReleaseAge: 4320            # minutes: wait 3 days before a new version (the default is 1 day)
+allowBuilds:                       # install scripts run only for packages allowed here
+  esbuild: true                    # pnpm 10 called this list onlyBuiltDependencies
+
+# .npmrc (if you use npm)
+min-release-age=3                  # days
+ignore-scripts=true                # npm 11 and older. npm 12: npm install-scripts approve
+save-exact=true
+
+# CI: install exactly what the lockfile says
+pnpm install --frozen-lockfile     # npm: npm ci
+npm audit signatures               # checks registry signatures and provenance attestations</code></pre>
+<pre><code>// renovate.json5: automated updates, but not on day one
+{
+  "extends": ["config:recommended"],
+  "minimumReleaseAge": "3 days",
+  "vulnerabilityAlerts": { "labels": ["security"] },   // check your Renovate version for how cooldowns apply to security PRs
+  "packageRules": [{ "matchUpdateTypes": ["major"], "dependencyDashboardApproval": true }]
+}</code></pre>
+  <div class="smells">
+    <div><b>Dependency habits</b>
+      <ul>
+        <li>Commit the lockfile and review lockfile changes in pull requests</li>
+        <li>Fewer dependencies: question every new package (does the platform already do it?)</li>
+        <li>A cooldown period for new versions; security fixes go through faster</li>
+        <li>Scan dependencies in CI (npm audit, Dependabot, Snyk or Socket)</li>
+        <li>Keep a software bill of materials (SBOM) so you can answer "are we affected?" in minutes</li>
+      </ul></div>
+    <div><b>If a package you use is compromised</b>
+      <ul>
+        <li>Check the lockfile and CI logs for the bad versions</li>
+        <li>Rotate every secret the machine or pipeline could read: npm, GitHub, cloud, .env</li>
+        <li>Pin to a known-good version, clear caches, reinstall</li>
+        <li>Check for unexpected publishes, new GitHub repos or workflows under your accounts</li>
+      </ul></div>
+  </div>
+
+  <h3>CI/CD and the packages you publish</h3>
+  <p>You publish npm packages (the AI widget, the shared navigation packages), so your account is a target too.</p>
+  <ul>
+    <li><strong>Trusted publishing:</strong> publish from CI with short-lived OIDC credentials instead of long-lived npm tokens; packages get provenance attestations showing which commit and workflow built them.</li>
+    <li><strong>2FA with security keys or passkeys</strong> for npm and Git hosting; phishing-resistant beats SMS or codes.</li>
+    <li><strong>Least privilege in pipelines:</strong> read-only tokens by default, deploy and publish only in protected jobs on protected branches, no secrets in merge-request pipelines from forks.</li>
+    <li><strong>Pin CI dependencies:</strong> CI images and third-party actions by digest or commit SHA, not a moving tag.</li>
+    <li><strong>Scan every commit:</strong> secret scanning (gitleaks, GitLab secret detection), static analysis (Semgrep, CodeQL, SonarQube), dependency scanning.</li>
+  </ul>
+
+  <h3>Protecting users in the browser</h3>
+<pre><code># A strict Content-Security-Policy: blocks injected scripts even if an XSS slips through
+Content-Security-Policy:
+  script-src 'nonce-{random-per-request}' 'strict-dynamic';
+  object-src 'none'; base-uri 'none'; frame-ancestors 'none';
+  require-trusted-types-for 'script';
+
+# Third-party scripts from a CDN: pin their exact content
+&lt;script src="https://cdn.example.com/lib@4.2.1/lib.min.js"
+        integrity="sha384-…" crossorigin="anonymous"&gt;&lt;/script&gt;</code></pre>
+  <p class="hint">Trusted Types make DOM sinks such as <code>innerHTML</code> reject plain strings, so XSS bugs from human or AI code fail loudly instead of silently. Roll CSP out with <code>Content-Security-Policy-Report-Only</code> first.</p>
+
+  <h3>Using AI coding agents safely</h3>
+  <div class="smells">
+    <div><b>Do</b>
+      <ul>
+        <li>Use only company-approved tools and plans that don't train on your code</li>
+        <li>Keep secrets out of reach: no real tokens in <code>.env</code> on dev machines where possible; exclude secret files from agent context</li>
+        <li>Require approval for shell commands, package installs and network access; run agents in a container or devcontainer for risky work</li>
+        <li>Review every diff as if a stranger wrote it; run tests and linters</li>
+        <li>Install only MCP servers and extensions you trust, with minimal permissions</li>
+      </ul></div>
+    <div><b>Watch for</b>
+      <ul>
+        <li>Prompt injection hidden in READMEs, issues, web pages, package code or tool output telling the agent to run commands or send data</li>
+        <li>An agent "fixing" a failing check by disabling it</li>
+        <li>New dependencies the agent added without being asked</li>
+        <li>Pasting customer data, production logs or credentials into chats</li>
+      </ul></div>
+  </div>
+
+  <h3>Patching fast</h3>
+  <figure class="diagram">
+    <!-- image: ai-era-security/vulnerability-response-advisory-are-we-affected.svg -->
+  </figure>
+  <p>Prioritize by real risk, not only by CVSS score: is it known to be exploited (CISA's KEV list), how likely is exploitation (EPSS score), and does your app actually use the vulnerable code path? A fast, trusted pipeline and good tests are what make "patch today" possible.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>A critical CVE in your framework (React, Next.js) is announced. What do you do?</summary><div class="ans">
+    <p>Check whether we're affected (versions in the lockfile, whether we use the vulnerable feature, such as Server Components). If yes and it's critical or exploited: upgrade to the patched version the same day, run the test suite, deploy through the normal pipeline, and use a platform or WAF rule as a temporary shield if one exists. Then check logs for signs of exploitation and rotate secrets if the server might have been compromised. Afterwards: did our alerts tell us fast enough?</p></div></details>
+  <details class="qa"><summary>How do you protect a frontend project from npm supply-chain attacks?</summary><div class="ans">
+    <p>A committed lockfile with frozen installs in CI; a minimum release age (cooldown) for new versions; install scripts disabled except for an allowlist; dependency scanning in CI; few, well-maintained dependencies; short-lived, least-privilege credentials in CI so a malicious package can't steal much; trusted publishing and 2FA for our own packages; and an SBOM so we can answer "are we affected?" quickly.</p></div></details>
+  <details class="qa"><summary>Do you trust AI-generated code? How do you review it?</summary><div class="ans">
+    <p>I use AI a lot, but I own every line it writes. I review it like a junior's pull request with extra attention to the things it typically gets wrong: missing server-side authorization, unsanitized HTML, secrets in client code, trusting client input, outdated APIs and unknown packages. Tests, linters, type checks and static analysis in CI catch some of it; human review of security-relevant code catches the rest.</p></div></details>
+  <details class="qa"><summary>How has AI changed frontend security?</summary><div class="ans">
+    <p>Four ways: vulnerabilities in dependencies and frameworks are found and exploited faster, so patching speed matters more; supply-chain attacks are now automated and self-spreading; a large share of code is AI-written and needs security-aware review; and AI tools themselves (coding agents, MCP servers, AI features in our product) add new attack paths like prompt injection and secret exfiltration. The basics still apply, but process and automation matter more.</p></div></details>
+  <details class="qa"><summary>You publish an npm package. How do you keep it from being hijacked?</summary><div class="ans">
+    <p>Phishing-resistant 2FA on the account, no long-lived publish tokens on laptops, publishing only from a protected CI job with trusted publishing (OIDC) and provenance, minimal dependencies with a cooldown, no install scripts, and monitoring for unexpected new versions. Tie it to the AI widget and shared packages you've published.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=Y4fMyakgOOU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The latest on npm supply-chain attacks<small>Protecting your software supply chain</small></span></a>
+    <a href="https://www.youtube.com/watch?v=IK9aG27A0VA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to use npm packages safely<small>Avoiding supply-chain issues</small></span></a>
+    <a href="https://www.youtube.com/watch?v=968FDah1MLo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Mini Shai-Hulud: the npm worm that learned<small>2026 worm wave</small></span></a>
+    <a href="https://www.youtube.com/watch?v=YKsq4GhuWHc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>React2Shell (CVE-2025-55182) explained<small>The React Server Components RCE</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=owasp+top+10+llm+applications" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="ai-era-security"></div>
+</section>

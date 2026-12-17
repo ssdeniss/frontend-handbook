@@ -1,0 +1,106 @@
+<section class="topic" id="css-a11y" data-title="CSS & accessibility" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>CSS and accessibility</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="css-layout">Flexbox vs Grid, specificity, cascade layers, container queries</label>
+    <label class="check"><input type="checkbox" id="css-arch">CSS architecture: BEM, modules, CSS-in-JS, Tailwind</label>
+    <label class="check"><input type="checkbox" id="a11y">WCAG basics, semantic HTML, ARIA, keyboard and focus</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Cascade: importance, then layer, then specificity, then order. A later <code>@layer</code> beats a more specific rule.</li>
+    <li>Flexbox for one direction, Grid for two.</li>
+    <li>Container queries ask about the component's space, media queries about the screen.</li>
+    <li><code>z-index</code> works only inside its own stacking context.</li>
+    <li>Use <code>rem</code> for text, so the user's font size is respected.</li>
+    <li>Accessibility starts with native elements: button, label, dialog.</li>
+  </ul>
+  </div>
+  <p class="hint">Live examples and Houdini: <a href="#css-deep">Modern CSS</a>.</p>
+
+  <figure class="diagram">
+    <!-- image: css-a11y/flexbox-lays-out-in-one-dimension.svg -->
+  </figure>
+
+  <h3>Specificity, from weakest to strongest</h3>
+  <p>Element (<code>p</code>) → class, attribute, pseudo-class (<code>.btn</code>, <code>[type]</code>, <code>:hover</code>) → ID (<code>#nav</code>) → inline style → <code>!important</code>. Cascade layers (<code>@layer</code>) sit above specificity: a rule in a later layer wins over any rule in an earlier layer. <code>:where()</code> has zero specificity, which makes it ideal for overridable defaults.</p>
+
+  <h3>How the browser picks the winning rule</h3>
+  <figure class="diagram">
+    <!-- image: css-a11y/the-cascade-compares-in-order-importance.svg -->
+  </figure>
+<pre><code>@layer reset, library, components, utilities;      /* the order is decided here, once */
+
+@layer library    { #app .btn.btn { background: gray; } }    /* very specific, earlier layer: loses */
+@layer components { .btn { background: green; } }             /* wins */
+@layer utilities  { .bg-none { background: none; } }          /* would win over components */</code></pre>
+
+  <h3>Layout without a pile of media queries</h3>
+<pre><code>/* Cards: as many columns as fit, each at least 16rem, one column on a phone */
+.cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
+
+/* Container query: the card reacts to its own width, not to the screen */
+.card-slot { container-type: inline-size; }
+.card { display: grid; gap: 1rem; }
+@container (min-width: 30rem) { .card { grid-template-columns: 10rem 1fr; } }
+
+/* Fluid type with limits; rem keeps it working with browser zoom and font settings */
+h1 { font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem); }
+
+/* A flex child that refuses to shrink and breaks the layout: the classic bug */
+.row { display: flex; }
+.row &gt; .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }</code></pre>
+
+  <h3>Four ways to organise styles</h3>
+  <table>
+    <thead><tr><th>Approach</th><th>The same button</th><th>What keeps it isolated</th></tr></thead>
+    <tbody>
+      <tr><td>BEM</td><td><code>&lt;button class="btn btn--primary"&gt;</code></td><td>a naming agreement: block, element (<code>btn__icon</code>), modifier; people must follow it</td></tr>
+      <tr><td>CSS Modules</td><td><code>&lt;button className={s.primary}&gt;</code></td><td>the bundler makes class names unique</td></tr>
+      <tr><td>Tailwind</td><td><code>&lt;button className="bg-green-600 px-4"&gt;</code></td><td>no custom class names, so nothing can clash</td></tr>
+      <tr><td>CSS-in-JS</td><td><code>const Button = styled.button`…`</code></td><td>a generated class per component</td></tr>
+    </tbody>
+  </table>
+
+  <h3>WCAG AA: numbers worth remembering</h3>
+  <table>
+    <thead><tr><th>Rule</th><th>Minimum</th></tr></thead>
+    <tbody>
+      <tr><td>Text contrast</td><td>4.5:1; large text (24 px, or 18.66 px bold) 3:1</td></tr>
+      <tr><td>Contrast of borders, icons and focus rings</td><td>3:1</td></tr>
+      <tr><td>Size of a click target (WCAG 2.2)</td><td>24 × 24 px; 44 × 44 is more comfortable on touch</td></tr>
+      <tr><td>Zoom</td><td>text at 200%; at 320 px width no sideways scrolling</td></tr>
+      <tr><td>Motion</td><td>not an AA number, but respect <code>prefers-reduced-motion</code></td></tr>
+    </tbody>
+  </table>
+<pre><code>/* Never remove the focus ring without a replacement */
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}</code></pre>
+  <p class="hint">Keyboard patterns, tabs from scratch and testing are in <a href="#a11y-deep">Accessible components</a>.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How do you make a custom component accessible, e.g. a dropdown or a modal?</summary><div class="ans">
+    <p>Start from native elements (<code>&lt;button&gt;</code>, <code>&lt;dialog&gt;</code>, <code>&lt;select&gt;</code>). For a custom widget: the right role and ARIA states (<code>aria-expanded</code>, <code>aria-controls</code>), full keyboard support (Tab, Esc, arrow keys), focus management (trap focus in a modal, return it on close), a visible focus ring, contrast of at least 4.5:1, then test with a screen reader and axe. The first rule of ARIA: don't use ARIA when native HTML already does the job.</p></div></details>
+  <details class="qa"><summary>Flexbox or Grid?</summary><div class="ans">
+    <p>Flexbox is one-dimensional and content-driven: toolbars, centering. Grid is two-dimensional and layout-driven: page layouts, card grids. They combine well, for example a Grid page with Flexbox inside each card.</p></div></details>
+  <details class="qa"><summary>Tailwind, CSS Modules or CSS-in-JS?</summary><div class="ans">
+    <p>Tailwind: fast, consistent design tokens, no naming, but noisy markup. CSS Modules: scoped standard CSS with zero runtime. Runtime CSS-in-JS (styled-components) adds JavaScript cost and doesn't fit Server Components well; zero-runtime options (vanilla-extract, Panda) avoid that. Pick based on the team and the rendering model, and say why.</p></div></details>
+  <details class="qa"><summary>z-index: 9999 doesn't work. Why?</summary><div class="ans">
+    <p><code>z-index</code> is compared only inside one stacking context. If a parent creates its own context (a <code>z-index</code> with positioning, <code>opacity</code> below 1, <code>transform</code>, <code>filter</code>, <code>position: fixed</code>), the child can never rise above that parent's neighbours. I find the parent in DevTools and change its level, or move the element out: a portal, a <code>&lt;dialog&gt;</code> or the <code>popover</code> attribute, which use the top layer. <code>isolation: isolate</code> creates a context on purpose, to keep a component's numbers inside it.</p></div></details>
+  <details class="qa"><summary>Container queries or media queries?</summary><div class="ans">
+    <p>Media queries ask about the screen, container queries ask about the space the component got. A card in a wide page and the same card in a narrow sidebar need different layouts on the same screen, so reusable components use container queries. Media queries stay for the page layout and for user settings: dark theme, reduced motion, print.</p></div></details>
+  <details class="qa"><summary>px, em, rem, %, vw: how do you choose?</summary><div class="ans">
+    <p><code>rem</code> for font sizes and spacing, because it follows the user's browser font size. <code>em</code> when something should scale with the text next to it, such as the padding of a button or an icon. <code>px</code> for hairline borders and shadows. <code>%</code> and <code>fr</code> for layout. <code>vw</code> only inside <code>clamp()</code>, because text set in pure <code>vw</code> doesn't grow when the user zooms. For full-screen height on phones, <code>dvh</code> instead of <code>vh</code>, so the address bar doesn't cover the bottom.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=fkR8Dn5icC8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>CSS Grid vs Flexbox<small>featuring Kevin Powell</small></span></a>
+    <a href="https://www.youtube.com/watch?v=R7gqJkdc5dM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Floats, Flexbox, Grid? The progression of CSS layouts<small>Kevin Powell</small></span></a>
+    <a href="https://www.youtube.com/watch?v=VyWRmepESoQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Web accessibility tutorial<small>Keyboard, ARIA, contrast, semantics</small></span></a>
+    <a href="https://www.youtube.com/playlist?list=PLsvet3tE97XetxAvwTeG8ttKggrbG6Tm1" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Web accessibility for front-end devs<small>Playlist</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=web+accessibility+react+keyboard+focus" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="css-a11y"></div>
+</section>

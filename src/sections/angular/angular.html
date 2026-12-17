@@ -1,0 +1,230 @@
+<section class="topic" id="angular" data-title="Angular & RxJS" data-group="Angular">
+  <div class="topic-head">
+    <div><h2>Angular and RxJS</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ng-arch">Standalone components, templates, control flow, @defer</label>
+    <label class="check"><input type="checkbox" id="ng-di">Dependency injection: providers, scopes, inject()</label>
+    <label class="check"><input type="checkbox" id="ng-cd">Change detection: zone.js, OnPush, signals, zoneless</label>
+    <label class="check"><input type="checkbox" id="ng-signals">Signals: signal, computed, effect, input, model, linkedSignal</label>
+    <label class="check"><input type="checkbox" id="ng-rxjs">RxJS: Observables, Subjects, the four flattening operators</label>
+    <label class="check"><input type="checkbox" id="ng-subs">Unsubscribing: async pipe, takeUntilDestroyed, toSignal</label>
+    <label class="check"><input type="checkbox" id="ng-state">State: services, signal stores, NgRx</label>
+    <label class="check"><input type="checkbox" id="ng-vs-react">Angular vs React: explaining the trade-offs</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Standalone components, <code>@if</code> / <code>@for</code> and <code>inject()</code> are the modern default.</li>
+    <li>zone.js guesses that something changed; signals know exactly what. New apps run without zone.js.</li>
+    <li>OnPush checks a component when an input reference, a signal or an async pipe changes, or on its own event.</li>
+    <li><code>switchMap</code> cancels, <code>mergeMap</code> runs in parallel, <code>concatMap</code> queues, <code>exhaustMap</code> ignores.</li>
+    <li>Signals for state, RxJS for events over time.</li>
+    <li>Unsubscribe with the async pipe, <code>toSignal</code> or <code>takeUntilDestroyed</code>.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Angular 22. Apps run without zone.js by default since 21, and components are <code>OnPush</code> by default since 22. <code>resource</code>, <code>httpResource</code> and signal forms are stable since 22. <a href="https://angular.dev/guide/zoneless" target="_blank" rel="noopener">angular.dev</a></p></div>
+  <div class="key"><b>Why this is here:</b> many companies run Angular next to React, and comparing the two shows that you understand both. Even in a React role, expect "How does Angular's change detection differ from React's re-render?" and "When would you pick switchMap?". Angular moved fast (standalone, signals, new control flow, zoneless), so say which version you used.</div>
+
+  <h3>A modern Angular component</h3>
+<pre><code>@Component({
+  selector: 'app-user-list',
+  changeDetection: ChangeDetectionStrategy.OnPush,     // the default since Angular 22
+  imports: [UserCardComponent],                        // standalone: no NgModule needed
+  template: `
+    &lt;input [value]="query()" (input)="query.set($any($event.target).value)" placeholder="Search" /&gt;
+    @if (loading()) {
+      &lt;app-spinner /&gt;
+    } @else {
+      @for (user of filtered(); track user.id) {
+        &lt;app-user-card [user]="user" (select)="selected.emit(user)" /&gt;
+      } @empty {
+        &lt;p&gt;No users match "{{ query() }}"&lt;/p&gt;
+      }
+    }
+    @defer (on viewport) {
+      &lt;app-activity-chart /&gt;                            &lt;!-- lazy-loaded chunk, like React.lazy --&gt;
+    } @placeholder { &lt;div class="chart-skeleton"&gt;&lt;/div&gt; }
+  `,
+})
+export class UserListComponent {
+  users = input.required&lt;User[]&gt;();                    // signal input
+  loading = input(false);
+  selected = output&lt;User&gt;();                           // event output
+  query = signal('');
+  filtered = computed(() =&gt;                            // recomputed only when users or query change
+    this.users().filter(u =&gt; u.name.toLowerCase().includes(this.query().toLowerCase())));
+}</code></pre>
+  <table>
+    <thead><tr><th>Angular</th><th>React equivalent</th></tr></thead>
+    <tbody>
+      <tr><td><code>signal()</code>, <code>computed()</code></td><td><code>useState</code>, <code>useMemo</code> (but fine-grained: no component re-run)</td></tr>
+      <tr><td><code>effect()</code></td><td><code>useEffect</code> with automatic dependency tracking</td></tr>
+      <tr><td><code>input()</code> / <code>output()</code> / <code>model()</code></td><td>props / callback props / controlled value + onChange</td></tr>
+      <tr><td><code>@if</code>, <code>@for … track</code></td><td><code>{cond &amp;&amp; …}</code>, <code>.map()</code> with <code>key</code></td></tr>
+      <tr><td><code>@defer</code></td><td><code>React.lazy</code> + <code>Suspense</code></td></tr>
+      <tr><td>Services + DI</td><td>Context, custom hooks, module singletons</td></tr>
+      <tr><td><code>ng-content</code> (content projection)</td><td><code>children</code> and slot props</td></tr>
+      <tr><td>Directives</td><td>custom hooks or wrapper components</td></tr>
+      <tr><td>Pipes</td><td>formatting functions, memoized</td></tr>
+      <tr><td>Route guards and resolvers</td><td>loaders, middleware, wrapper components</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Dependency injection</h3>
+<pre><code>@Injectable({ providedIn: 'root' })                     // one app-wide singleton, tree-shakeable
+export class UsersApi {
+  private http = inject(HttpClient);
+  list(q: string) { return this.http.get&lt;User[]&gt;('/api/users', { params: { q } }); }
+}
+
+@Component({
+  selector: 'app-editor',
+  providers: [EditorState],                              // a NEW instance for each editor component and its children
+  template: `…`,
+})
+export class EditorComponent {
+  private state = inject(EditorState);
+}
+
+// Swap an implementation without touching consumers (the D in SOLID, built in)
+export const NOTIFIER = new InjectionToken&lt;Notifier&gt;('Notifier');
+bootstrapApplication(AppComponent, {
+  providers: [provideHttpClient(withInterceptors([authInterceptor])), { provide: NOTIFIER, useClass: ToastNotifier }],
+});</code></pre>
+  <p class="hint">Injectors form a tree: the element injectors follow the component tree, then the environment injectors (route, application, root). Lookup walks up until a provider is found, like React context.</p>
+
+  <h3>Change detection</h3>
+  <figure class="diagram">
+    <!-- image: angular/change-detection-zone-js-default-checks.svg -->
+    <figcaption>zone.js patches async APIs (events, timers, XHR) so Angular knows "something happened" and checks the tree. Signals tell Angular exactly what changed, so zone.js can be removed. Apps are zoneless by default since Angular 21; older ones may still use zone.js.</figcaption>
+  </figure>
+  <table>
+    <thead><tr><th>An OnPush component is checked when…</th></tr></thead>
+    <tbody>
+      <tr><td>an input changes by reference (mutating an object inside does <em>not</em> count)</td></tr>
+      <tr><td>an event handler in its template runs</td></tr>
+      <tr><td>an <code>async</code> pipe in its template receives a value</td></tr>
+      <tr><td>a signal it reads in its template changes</td></tr>
+      <tr><td>you call <code>markForCheck()</code> manually</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Signals in more depth</h3>
+<pre><code>const count = signal(0);
+const double = computed(() =&gt; count() * 2);            // lazy and memoized
+count.set(5); count.update(c =&gt; c + 1);
+
+// effect: side effects only (logging, localStorage, imperative DOM/canvas). Not for deriving state.
+effect(() =&gt; localStorage.setItem('count', String(count())));
+
+// linkedSignal: writable state that resets when its source changes
+selectedId = linkedSignal(() =&gt; this.items()[0]?.id);   // a new list resets the selection
+
+// resource / httpResource: async data as signals (stable since Angular 22)
+user = httpResource&lt;User&gt;(() =&gt; `/api/users/${this.userId()}`);   // refetches when userId changes
+// template: @if (user.isLoading()) {…} @else if (user.error()) {…} @else { {{ user.value()?.name }} }</code></pre>
+
+  <h3>RxJS: the flattening operators</h3>
+  <p>The single most common Angular question. Each maps a value to an inner Observable (usually an HTTP request) and differs in what happens when a new value arrives while the previous inner one is still running:</p>
+  <figure class="diagram">
+    <!-- image: angular/marble-diagram-outer-values-a-b.svg -->
+  </figure>
+<pre><code>// Typeahead: the classic RxJS answer
+results$ = this.searchControl.valueChanges.pipe(
+  map(q =&gt; q.trim()),
+  debounceTime(300),
+  distinctUntilChanged(),
+  filter(q =&gt; q.length &gt;= 2),
+  switchMap(q =&gt; this.api.search(q).pipe(
+    catchError(() =&gt; of([])),               // inside switchMap: an error doesn't kill the outer stream
+  )),
+  shareReplay({ bufferSize: 1, refCount: true }),
+);
+
+// Submit without duplicates
+this.submit$.pipe(exhaustMap(() =&gt; this.api.save(this.form.value))).subscribe();
+
+// Combining streams
+combineLatest([this.filters$, this.page$]).pipe(switchMap(([f, p]) =&gt; this.api.list(f, p)));
+forkJoin({ user: this.api.user(id), roles: this.api.roles(id) });   // like Promise.all, waits for completion</code></pre>
+  <table>
+    <thead><tr><th>Subject</th><th>New subscribers get</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td><code>Subject</code></td><td>only future values</td><td>event bus, triggers</td></tr>
+      <tr><td><code>BehaviorSubject</code></td><td>the current value immediately (needs an initial value)</td><td>state in services (now often a signal)</td></tr>
+      <tr><td><code>ReplaySubject(n)</code></td><td>the last n values</td><td>caching recent events</td></tr>
+      <tr><td><code>AsyncSubject</code></td><td>the last value, on completion</td><td>rare</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Avoiding subscription leaks</h3>
+  <div class="compare">
+    <div><span class="label bad">Leaks when the component is destroyed</span>
+<pre><code>ngOnInit() {
+  this.store.user$.subscribe(u =&gt; this.user = u);
+  interval(1000).subscribe(() =&gt; this.tick());
+}</code></pre></div>
+    <div><span class="label good">Cleaned up automatically</span>
+<pre><code>// 1. async pipe in the template
+user$ = this.store.user$;          // {{ user$ | async }}
+// 2. convert to a signal
+user = toSignal(this.store.user$);
+// 3. tie to the component's lifetime
+constructor() {
+  interval(1000).pipe(takeUntilDestroyed())
+    .subscribe(() =&gt; this.tick());
+}</code></pre></div>
+  </div>
+
+  <h3>State management</h3>
+  <table>
+    <thead><tr><th>Option</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td>Component signals</td><td>local UI state</td></tr>
+      <tr><td>A service with signals (or a <code>BehaviorSubject</code>)</td><td>shared feature state: most apps need nothing more</td></tr>
+      <tr><td>NgRx Signal Store</td><td>structured feature stores with less boilerplate</td></tr>
+      <tr><td>NgRx Store (Redux pattern) + Effects</td><td>large apps, many teams, DevTools time travel, complex side effects; the most boilerplate</td></tr>
+    </tbody>
+  </table>
+<pre><code>@Injectable({ providedIn: 'root' })
+export class CartStore {
+  private readonly items = signal&lt;Item[]&gt;([]);
+  readonly count = computed(() =&gt; this.items().length);
+  readonly total = computed(() =&gt; this.items().reduce((s, i) =&gt; s + i.price, 0));
+  add(item: Item) { this.items.update(list =&gt; [...list, item]); }   // immutable update
+}</code></pre>
+
+  <h3>Angular vs React</h3>
+  <table>
+    <thead><tr><th></th><th>Angular</th><th>React</th></tr></thead>
+    <tbody>
+      <tr><td>Type</td><td>full framework: router, forms, HTTP, DI, i18n, testing built in</td><td>UI library; you choose router, data, forms</td></tr>
+      <tr><td>Reactivity</td><td>signals (fine-grained) or zone.js-triggered checks</td><td>re-runs components on state change, diffs the virtual DOM</td></tr>
+      <tr><td>Templates</td><td>HTML templates compiled ahead of time</td><td>JSX: JavaScript expressions</td></tr>
+      <tr><td>Async</td><td>RxJS deeply integrated, now signals too</td><td>promises, TanStack Query</td></tr>
+      <tr><td>Consistency</td><td>one way to do most things: easier for large teams</td><td>flexible: needs team conventions</td></tr>
+      <tr><td>Best fit</td><td>large enterprise apps, many developers, long-lived products</td><td>broad ecosystem, SSR frameworks (Next.js), React Native</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What does zone.js do, and why is Angular moving away from it?</summary><div class="ans">
+    <p>It patches browser async APIs (events, timers, promises, XHR) so Angular is told after any async work that something might have changed, and runs change detection on the tree. It's convenient but imprecise: checks run after every event even if nothing changed, it adds bundle size, and stack traces get noisy. Signals say exactly what changed, so Angular can update only the affected views and drop zone.js ("zoneless").</p></div></details>
+  <details class="qa"><summary>switchMap vs mergeMap vs concatMap vs exhaustMap?</summary><div class="ans">
+    <p>All four map each value to an inner Observable. <strong>switchMap</strong> cancels the previous inner one (search, reacting to route params). <strong>mergeMap</strong> runs them all concurrently (independent requests, optionally with a concurrency limit). <strong>concatMap</strong> queues them and runs one at a time in order (writes that must keep their order). <strong>exhaustMap</strong> ignores new values while one is running (login and submit buttons). Wrong choice = race conditions or lost writes.</p></div></details>
+  <details class="qa"><summary>Observables vs promises vs signals?</summary><div class="ans">
+    <p>A promise is one future value, eager, not cancellable. An Observable is a lazy stream of zero or more values over time, cancellable by unsubscribing, with operators for time-based logic (debounce, retry, combine). A signal is a synchronous value container that tracks who reads it; ideal for UI state. Rule of thumb: signals for state, RxJS for events and async flows over time, and convert between them with <code>toSignal</code> / <code>toObservable</code>.</p></div></details>
+  <details class="qa"><summary>An OnPush component doesn't update after you change data. Why?</summary><div class="ans">
+    <p>Usually the data was mutated (<code>this.items.push(x)</code>), so the input reference didn't change, or the value changed in a callback outside Angular's knowledge (a third-party library, a manual subscription). Fix: immutable updates, signals, the <code>async</code> pipe, or <code>markForCheck()</code> as the last resort.</p></div></details>
+  <details class="qa"><summary>What do you ask Angular candidates when you interview them?</summary><div class="ans">
+    <p>A great question to have ready: describe your real process. For example: change detection and OnPush, a flattening-operator scenario, how they unsubscribe, DI scopes (root vs component providers), a small live task (a search with debounce), and a code review of a component with leaks. Then what separates a strong answer from a weak one.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=R2wjayCaw30" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Angular zoneless change detection<small>How it works without zone.js</small></span></a>
+    <a href="https://www.youtube.com/watch?v=KqVLjmHx5Xc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Zoneless Angular: what works and what doesn't?<small>Migration gotchas</small></span></a>
+    <a href="https://www.youtube.com/watch?v=rBSLNg2oFec" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Angular 21 signals tutorial<small>signal, computed, effect, inputs</small></span></a>
+    <a href="https://www.youtube.com/watch?v=40pC5wHowWw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>switchMap vs mergeMap vs concatMap vs exhaustMap<small>Practical guide</small></span></a>
+    <a href="https://www.youtube.com/watch?v=5098hvh2v0M" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Flattening operators in RxJS 101<small>JavaScript Marathon</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=angular+interview+questions+senior" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="angular"></div>
+</section>

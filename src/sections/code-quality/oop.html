@@ -1,0 +1,288 @@
+<section class="topic" id="oop" data-title="OOP" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>Object-oriented programming</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="o-pillars">The four pillars</label>
+    <label class="check"><input type="checkbox" id="o-proto">Classes vs prototypes in JavaScript</label>
+    <label class="check"><input type="checkbox" id="o-comp">Composition over inheritance</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Four pillars: encapsulation, abstraction, inheritance, polymorphism.</li>
+    <li>JavaScript classes sit on top of prototypes: methods live once on the prototype, fields on each object.</li>
+    <li>Prefer composition: a base class is fragile, because every change reaches all its children.</li>
+    <li><code>#private</code> is enforced by the engine; TypeScript's <code>private</code> disappears after compilation.</li>
+    <li>An interface is only a type. An abstract class exists at runtime and can hold code.</li>
+    <li>Aim for high cohesion inside a module and low coupling between modules.</li>
+  </ul>
+  </div>
+
+  <figure class="diagram">
+    <!-- image: oop/the-four-pillars-of-oop-holding.svg -->
+  </figure>
+
+  <table>
+    <thead><tr><th>Pillar</th><th>In JavaScript / TypeScript</th></tr></thead>
+    <tbody>
+      <tr><td>Encapsulation</td><td><code>#private</code> fields (enforced at runtime), closures, <code>private</code> in TS (compile-time only)</td></tr>
+      <tr><td>Abstraction</td><td>Interfaces, abstract classes, a module's public API</td></tr>
+      <tr><td>Inheritance</td><td><code>extends</code>, which is sugar over the prototype chain</td></tr>
+      <tr><td>Polymorphism</td><td>Method overriding, duck typing, structural typing in TS</td></tr>
+    </tbody>
+  </table>
+<pre><code>class BankAccount {
+  #balance = 0;                         // encapsulation: truly private at runtime
+  deposit(amount) {
+    if (amount &lt;= 0) throw new Error('Invalid amount');
+    this.#balance += amount;
+  }
+  get balance() { return this.#balance; }
+}
+
+abstract class Shape { abstract area(): number; }               // abstraction
+class Circle extends Shape { constructor(private r: number) { super(); } area() { return Math.PI * this.r ** 2; } }
+class Square extends Shape { constructor(private s: number) { super(); } area() { return this.s ** 2; } }
+const total = (shapes: Shape[]) =&gt; shapes.reduce((sum, s) =&gt; sum + s.area(), 0);   // polymorphism</code></pre>
+
+  <h3>The prototype chain</h3>
+  <figure class="diagram">
+    <!-- image: oop/prototype-chain-dog-animal-prototype-object.svg -->
+  </figure>
+<pre><code>function Animal(name) { this.name = name; }
+Animal.prototype.speak = function () { return `${this.name} makes a sound`; };
+const dog = new Animal('Rex');
+Object.getPrototypeOf(dog) === Animal.prototype;   // true</code></pre>
+
+  <h3>Composition over inheritance</h3>
+  <p>Deep class hierarchies are rigid: a change to a base class ripples into every subclass (the "fragile base class" problem). Combine small behaviors instead. React works this way: components and hooks, never component inheritance.</p>
+<pre><code>const canFly  = s =&gt; ({ fly:  () =&gt; `${s.name} flies` });
+const canSwim = s =&gt; ({ swim: () =&gt; `${s.name} swims` });
+const duck = name =&gt; { const s = { name }; return { ...s, ...canFly(s), ...canSwim(s) }; };</code></pre>
+
+  <h3>Why a base class is fragile</h3>
+  <p>The child depends on <em>how</em> the parent works inside, not only on what it promises. Here <code>addAll</code> calls <code>add</code>, so every item is counted twice.</p>
+  <div class="compare">
+    <div><span class="label bad">Inheritance: 4 instead of 2</span>
+<pre><code>class List {
+  items = [];
+  add(x) { this.items.push(x); }
+  addAll(xs) { xs.forEach(x =&gt; this.add(x)); }   // an inner detail
+}
+
+class CountingList extends List {
+  count = 0;
+  add(x) { this.count++; super.add(x); }
+  addAll(xs) { this.count += xs.length; super.addAll(xs); }
+}
+
+const list = new CountingList();
+list.addAll(['a', 'b']);
+list.count;   // 4, not 2</code></pre></div>
+    <div><span class="label good">Composition: always 2</span>
+<pre><code>class CountingList {
+  #list = new List();
+  count = 0;
+  get items() { return this.#list.items; }
+  add(x) { this.count++; this.#list.add(x); }
+  addAll(xs) { this.count += xs.length; this.#list.addAll(xs); }
+}
+
+const list = new CountingList();
+list.addAll(['a', 'b']);
+list.count;   // 2, whatever List does inside</code></pre></div>
+  </div>
+
+  <h3>How objects can be related</h3>
+  <figure class="diagram">
+    <!-- image: oop/from-loose-to-tight-uses-knows.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Relation</th><th>Frontend example</th><th>If the owner is deleted</th></tr></thead>
+    <tbody>
+      <tr><td>Dependency (uses)</td><td>a method receives a <code>Formatter</code> as an argument</td><td>nothing is stored, nothing to delete</td></tr>
+      <tr><td>Association</td><td>an order keeps a link to its customer</td><td>both live on</td></tr>
+      <tr><td>Aggregation</td><td>a playlist has tracks</td><td>the tracks stay</td></tr>
+      <tr><td>Composition</td><td>an order owns its lines</td><td>the lines go too</td></tr>
+      <tr><td>Inheritance</td><td><code>ValidationError</code> is an <code>Error</code></td><td>the child can't exist without the parent class</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Polymorphism removes repeated switches</h3>
+  <div class="compare">
+    <div><span class="label bad">Every function asks for the type</span>
+<pre><code>function fee(p) {
+  switch (p.type) {
+    case 'card': return p.amount * 0.02;
+    case 'cash': return 0;
+  }
+}
+function label(p) {
+  switch (p.type) {          // the same switch again
+    case 'card': return `Card •••• ${p.last4}`;
+    case 'cash': return 'Cash';
+  }
+}</code></pre></div>
+    <div><span class="label good">Every object knows its own answer</span>
+<pre><code>class Card {
+  constructor(amount, last4) { Object.assign(this, { amount, last4 }); }
+  fee() { return this.amount * 0.02; }
+  label() { return `Card •••• ${this.last4}`; }
+}
+class Cash {
+  fee() { return 0; }
+  label() { return 'Cash'; }
+}
+
+const total = payments.reduce((sum, p) =&gt; sum + p.fee(), 0);</code></pre></div>
+  </div>
+  <table>
+    <thead><tr><th>What changes more often</th><th>Better choice</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>New types: card, cash, then crypto</td><td>classes with the same methods</td><td>one new class, no old code touched</td></tr>
+      <tr><td>New operations: fee, label, then export</td><td>a union type and functions</td><td>one new function, and TypeScript checks that each type is handled</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Fields, methods, static and this</h3>
+<pre><code>class Button {
+  static count = 0;                         // one value, on the class itself
+  label = 'Save';                           // a field: every object has its own
+  constructor() { Button.count++; }
+  click() { return this.label; }            // on the prototype: one function for all objects
+  clickArrow = () =&gt; this.label;            // a field: a new function for every object
+}
+
+const a = new Button(), b = new Button();
+a.click === b.click;             // true
+a.clickArrow === b.clickArrow;   // false
+
+const { click, clickArrow } = a;
+clickArrow();                    // 'Save': the arrow remembers this
+click();                         // TypeError: this is undefined</code></pre>
+
+  <h3>A value object: money</h3>
+  <p>It has no identity, only a value. It can't be wrong, because the constructor refuses bad data, and it can't change behind your back.</p>
+<pre><code>class Money {
+  #cents;
+  constructor(cents, currency) {
+    if (!Number.isInteger(cents)) throw new TypeError('Use whole cents');
+    this.#cents = cents;
+    this.currency = currency;
+    Object.freeze(this);                                  // it never changes
+  }
+  add(other) {
+    if (other.currency !== this.currency) throw new Error('Different currencies');
+    return new Money(this.#cents + other.#cents, this.currency);   // a new object
+  }
+  equals(other) { return this.#cents === other.#cents &amp;&amp; this.currency === other.currency; }
+  format(locale) {
+    return new Intl.NumberFormat(locale, { style: 'currency', currency: this.currency }).format(this.#cents / 100);
+  }
+}
+
+new Money(10, 'EUR').add(new Money(20, 'EUR')).format('en');   // "€0.30", and no 0.30000000000000004</code></pre>
+
+  <h3>A family of errors</h3>
+  <p>Here inheritance is right: the hierarchy is shallow, and <code>instanceof</code> is exactly the question you ask.</p>
+<pre><code>class ApiError extends Error {
+  name = 'ApiError';                  // written by hand: a minifier would change constructor.name
+  canRetry = false;
+  constructor(message, { status, cause } = {}) {
+    super(message, { cause });        // cause keeps the original error and its stack
+    this.status = status;
+  }
+}
+class NetworkError extends ApiError { name = 'NetworkError'; canRetry = true; }
+class ValidationError extends ApiError {
+  name = 'ValidationError';
+  constructor(fields) { super('Check the form', { status: 422 }); this.fields = fields; }
+}
+
+// One place decides what the user sees
+function explain(error) {
+  if (error instanceof ValidationError) return { fields: error.fields };
+  if (error instanceof ApiError &amp;&amp; error.canRetry) return { message: 'No connection', retry: true };
+  return { message: 'Something went wrong' };
+}</code></pre>
+
+  <h3>A class and React together</h3>
+  <p>The class holds the data and the rules, and React only listens. Redux and Zustand work on the same idea.</p>
+<pre><code>class CartStore {
+  #items = [];
+  #listeners = new Set();
+  add(item) {
+    this.#items = [...this.#items, item];        // a new array, so React sees a change
+    this.#listeners.forEach(fn =&gt; fn());
+  }
+  subscribe = fn =&gt; { this.#listeners.add(fn); return () =&gt; this.#listeners.delete(fn); };
+  getSnapshot = () =&gt; this.#items;
+}
+const cart = new CartStore();
+
+function CartBadge() {
+  const items = useSyncExternalStore(cart.subscribe, cart.getSnapshot);
+  return &lt;span&gt;{items.length}&lt;/span&gt;;
+}</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>OOP or functional programming in frontend?</summary><div class="ans">
+    <p>Modern React leans functional: pure functions, immutability, composition, hooks. OOP still fits services and domain models (API clients, SDKs, state machines, Angular services). The senior answer: choose per problem. FP for UI and data transforms; OOP where an encapsulated stateful object with a clear lifecycle fits.</p></div></details>
+  <details class="qa"><summary>Abstract class vs interface in TypeScript?</summary><div class="ans">
+    <p>An interface is a type-only contract, erased at runtime, and a class can implement many. An abstract class exists at runtime, can hold shared implementation and state, allows single inheritance only, and can't be instantiated.</p></div></details>
+  <details class="qa ex"><summary>Exercise: an order that can't be in a wrong state</summary><div class="ans">
+  <p>Write <code>Order</code>: draft → paid → shipped, and cancel before shipping. Lines can be added only to a draft, and an empty order can't be paid. Nobody outside may set the status.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>class Order {
+  static #next = { draft: ['paid', 'cancelled'], paid: ['shipped', 'cancelled'], shipped: [], cancelled: [] };
+  #status = 'draft';
+  #lines = [];
+
+  get status() { return this.#status; }
+  get total() { return this.#lines.reduce((sum, l) =&gt; sum + l.price * l.count, 0); }
+
+  add(line) {
+    if (this.#status !== 'draft') throw new Error(`Can't change a ${this.#status} order`);
+    this.#lines.push({ ...line });               // a copy: the caller can't change it later
+  }
+  pay() {
+    if (!this.#lines.length) throw new Error('The order is empty');
+    this.#go('paid');
+  }
+  ship() { this.#go('shipped'); }
+  cancel() { this.#go('cancelled'); }
+
+  #go(to) {
+    if (!Order.#next[this.#status].includes(to)) throw new Error(`${this.#status} → ${to} is not allowed`);
+    this.#status = to;
+  }
+}</code></pre>
+  <p>The table of allowed steps is data, so a new status is one line. The rules live in one place instead of every screen.</p></details></div></details>
+  <details class="qa"><summary>Explain the four pillars with examples from your own work</summary><div class="ans">
+    <p>Encapsulation: a store exposes <code>add()</code>, and nobody can push into its array. Abstraction: the screen calls <code>api.getOrder()</code> and doesn't know it is HTTP. Inheritance: <code>ValidationError extends ApiError</code>. Polymorphism: every payment method has <code>fee()</code>, so the total doesn't ask which one it is.</p></div></details>
+  <details class="qa"><summary><code>#private</code> or the TypeScript keyword <code>private</code>?</summary><div class="ans">
+    <p><code>private</code> disappears after compilation: <code>obj["balance"]</code> still works, and it shows up in JSON. <code>#balance</code> is enforced by the engine and invisible outside. The price: a Proxy around the object breaks when a method reads a private field, and tests can't look inside, which is usually good.</p></div></details>
+  <details class="qa"><summary>What does <code>new</code> do, step by step?</summary><div class="ans">
+    <p>It creates an empty object, links it to <code>Class.prototype</code>, runs the constructor with <code>this</code> set to that object, and returns it, unless the constructor returns another object. In a derived class the object is created by <code>super()</code>, so <code>this</code> can't be used before it.</p></div></details>
+  <details class="qa"><summary>Method or arrow function in a class field?</summary><div class="ans">
+    <p>A method by default: one copy on the prototype, it can be overridden and called with <code>super</code>. An arrow field when I pass it away as a callback, because it keeps <code>this</code>. It costs one function per object and can't be called through <code>super</code>.</p></div></details>
+  <details class="qa"><summary>JavaScript has single inheritance. How do you share behavior between unrelated classes?</summary><div class="ans">
+    <p>First I try a plain function or an object passed in. If the class itself must have the method, a mixin: a function that takes a base class and returns an extended one.</p>
+<pre><code>const Serializable = Base =&gt; class extends Base {
+  toJSON() { return { type: this.constructor.name, ...this }; }
+};
+class User { constructor(name) { this.name = name; } }
+class SavedUser extends Serializable(User) {}
+
+JSON.stringify(new SavedUser('Ann'));   // {"type":"SavedUser","name":"Ann"}</code></pre>
+    <p>Several mixins can silently overwrite each other's methods, and <code>constructor.name</code> changes after minification, so a real type tag should be written by hand.</p></div></details>
+  <details class="qa"><summary>What are cohesion and coupling?</summary><div class="ans">
+    <p>Cohesion: how well the things inside one module belong together. Coupling: how much modules know about each other. I want high cohesion and low coupling. A quick test: to change one feature, how many files do I open, and how many of them have nothing to do with it?</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=PFmuCDHHpwk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Object-oriented Programming in JavaScript: Made Super Simple<small>Programming with Mosh</small></span></a>
+    <a href="https://www.youtube.com/watch?v=smixr7xXCx0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>4 Pillars of OOP: JavaScript<small>Pillars with JS code</small></span></a>
+    <a href="https://www.youtube.com/watch?v=HNzP1aLAffM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Composition over inheritance, explained with retro games<small>Visual explanation</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+prototypes+composition+over+inheritance" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="oop"></div>
+</section>

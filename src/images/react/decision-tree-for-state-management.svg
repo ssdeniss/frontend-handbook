@@ -1,0 +1,16 @@
+<svg viewBox="0 0 760 300" role="img" aria-label="Decision tree for state management">
+  <rect x="20" y="16" width="250" height="42" rx="8" class="d-box"/><text x="145" y="42" text-anchor="middle" class="d-t">Does it come from the server?</text>
+  <rect x="470" y="16" width="270" height="42" rx="8" class="d-grn"/><text x="605" y="42" text-anchor="middle" class="d-t">TanStack Query / SWR / RTK Query</text>
+  <rect x="20" y="86" width="250" height="42" rx="8" class="d-box"/><text x="145" y="112" text-anchor="middle" class="d-t">Should it survive a reload or share?</text>
+  <rect x="470" y="86" width="270" height="42" rx="8" class="d-grn"/><text x="605" y="112" text-anchor="middle" class="d-t">URL search params</text>
+  <rect x="20" y="156" width="250" height="42" rx="8" class="d-box"/><text x="145" y="182" text-anchor="middle" class="d-t">Used by one component only?</text>
+  <rect x="470" y="156" width="270" height="42" rx="8" class="d-grn"/><text x="605" y="182" text-anchor="middle" class="d-t">useState / useReducer</text>
+  <rect x="20" y="226" width="250" height="42" rx="8" class="d-box"/><text x="145" y="252" text-anchor="middle" class="d-t">Shared, rarely changes?</text>
+  <rect x="470" y="226" width="270" height="42" rx="8" class="d-grn"/><text x="605" y="252" text-anchor="middle" class="d-t">Context (theme, user, locale)</text>
+  <g class="d-m"><text x="370" y="32" text-anchor="middle">yes</text><text x="370" y="102" text-anchor="middle">yes</text><text x="370" y="172" text-anchor="middle">yes</text><text x="370" y="242" text-anchor="middle">yes</text></g>
+  <line x1="270" y1="37" x2="468" y2="37" class="d-line" marker-end="url(#arr)"/><line x1="270" y1="107" x2="468" y2="107" class="d-line" marker-end="url(#arr)"/><line x1="270" y1="177" x2="468" y2="177" class="d-line" marker-end="url(#arr)"/><line x1="270" y1="247" x2="468" y2="247" class="d-line" marker-end="url(#arr)"/>
+  <line x1="145" y1="58" x2="145" y2="84" class="d-line" marker-end="url(#arr)"/><line x1="145" y1="128" x2="145" y2="154" class="d-line" marker-end="url(#arr)"/><line x1="145" y1="198" x2="145" y2="224" class="d-line" marker-end="url(#arr)"/>
+  <text x="160" y="76" class="d-m">no</text><text x="160" y="146" class="d-m">no</text><text x="160" y="216" class="d-m">no</text>
+  <text x="20" y="292" class="d-m">no → frequent, complex updates: Zustand / Redux Toolkit / Jotai</text>
+  <line x1="145" y1="268" x2="145" y2="278" class="d-line"/>
+</svg>

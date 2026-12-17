@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="Event propagation: capture down from window to target, target phase, bubble back up">
+  <rect x="300" y="10" width="160" height="34" rx="8" class="d-box"/><text x="380" y="32" text-anchor="middle" class="d-code">window</text>
+  <rect x="300" y="60" width="160" height="34" rx="8" class="d-box"/><text x="380" y="82" text-anchor="middle" class="d-code">document → body</text>
+  <rect x="300" y="110" width="160" height="34" rx="8" class="d-box"/><text x="380" y="132" text-anchor="middle" class="d-code">ul#list</text>
+  <rect x="300" y="160" width="160" height="34" rx="8" class="d-acc"/><text x="380" y="182" text-anchor="middle" class="d-code">li &gt; button (target)</text>
+  <path d="M290 30 C 220 30, 220 175, 296 177" class="d-line" marker-end="url(#arr)" style="stroke:var(--amber)"/>
+  <text x="150" y="96" text-anchor="middle" class="d-tb" style="fill:var(--amber)">1. Capture</text><text x="150" y="116" text-anchor="middle" class="d-m">{ capture: true }</text>
+  <path d="M464 177 C 540 175, 540 30, 466 30" class="d-line" marker-end="url(#arr)" style="stroke:var(--green)"/>
+  <text x="620" y="96" text-anchor="middle" class="d-tb" style="fill:var(--green)">3. Bubble</text><text x="620" y="116" text-anchor="middle" class="d-m">default listeners</text>
+  <text x="380" y="220" text-anchor="middle" class="d-m">2. Target phase. Delegation = one listener on ul#list catches clicks from every li as they bubble.</text>
+</svg>

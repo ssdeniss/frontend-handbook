@@ -1,0 +1,10 @@
+<svg viewBox="0 0 760 200" role="img" aria-label="React render cycle: trigger, render, commit, browser paint, effects">
+  <rect x="10" y="40" width="130" height="90" rx="8" class="d-amb"/><text x="75" y="72" text-anchor="middle" class="d-tb">Trigger</text><text x="75" y="94" text-anchor="middle" class="d-m">setState, parent</text><text x="75" y="110" text-anchor="middle" class="d-m">render, context</text>
+  <rect x="170" y="40" width="150" height="90" rx="8" class="d-acc"/><text x="245" y="72" text-anchor="middle" class="d-tb">Render</text><text x="245" y="94" text-anchor="middle" class="d-m">call components,</text><text x="245" y="110" text-anchor="middle" class="d-m">diff the tree (pure)</text>
+  <rect x="350" y="40" width="130" height="90" rx="8" class="d-grn"/><text x="415" y="72" text-anchor="middle" class="d-tb">Commit</text><text x="415" y="94" text-anchor="middle" class="d-m">apply DOM changes</text><text x="415" y="110" text-anchor="middle" class="d-m">+ layout effects</text>
+  <rect x="510" y="40" width="100" height="90" rx="8" class="d-box"/><text x="560" y="80" text-anchor="middle" class="d-tb">Paint</text><text x="560" y="100" text-anchor="middle" class="d-m">browser</text>
+  <rect x="640" y="40" width="110" height="90" rx="8" class="d-vio"/><text x="695" y="72" text-anchor="middle" class="d-tb">useEffect</text><text x="695" y="94" text-anchor="middle" class="d-m">after paint,</text><text x="695" y="110" text-anchor="middle" class="d-m">cleanup first</text>
+  <line x1="140" y1="85" x2="168" y2="85" class="d-line" marker-end="url(#arr)"/><line x1="320" y1="85" x2="348" y2="85" class="d-line" marker-end="url(#arr)"/><line x1="480" y1="85" x2="508" y2="85" class="d-line" marker-end="url(#arr)"/><line x1="610" y1="85" x2="638" y2="85" class="d-line" marker-end="url(#arr)"/>
+  <text x="245" y="156" text-anchor="middle" class="d-m">can be paused or thrown away</text><text x="245" y="172" text-anchor="middle" class="d-m">(concurrent rendering)</text>
+  <text x="415" y="156" text-anchor="middle" class="d-m">synchronous,</text><text x="415" y="172" text-anchor="middle" class="d-m">never interrupted</text>
+</svg>

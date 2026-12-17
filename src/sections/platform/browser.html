@@ -1,0 +1,117 @@
+<section class="topic" id="browser" data-title="Browser & web" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Browser and web</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="b-pipeline">Critical rendering path, reflow vs repaint, compositing</label>
+    <label class="check"><input type="checkbox" id="b-net">HTTP/2 and 3, caching headers, CORS, cookies</label>
+    <label class="check"><input type="checkbox" id="b-storage">Storage options, Service Workers, Web Workers</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>From URL to page: DNS, connection, request, HTML → DOM, CSS → CSSOM, layout, paint, compositing.</li>
+    <li>CSS blocks rendering, a plain script blocks parsing. Use <code>defer</code>.</li>
+    <li>Layout is expensive, paint is cheaper, <code>transform</code> and <code>opacity</code> are the cheapest.</li>
+    <li>The server allows cross-origin reading through CORS, and the browser enforces it. Postman doesn't.</li>
+    <li>Cookie for a session: <code>HttpOnly; Secure; SameSite</code>. No tokens in localStorage.</li>
+    <li>Hashed files are cached for a year, <code>index.html</code> gets <code>no-cache</code>.</li>
+  </ul>
+  </div>
+
+  <h3>The critical rendering path</h3>
+  <figure class="diagram">
+    <!-- image: browser/rendering-pipeline-html-to-dom-css.svg -->
+  </figure>
+
+  <h3>How scripts block the page</h3>
+  <figure class="diagram">
+    <!-- image: browser/a-plain-script-stops-html-parsing.svg -->
+  </figure>
+  <p><code>defer</code> keeps the order of scripts and is the default choice; <code>type="module"</code> behaves the same way. Use <code>async</code> for independent scripts such as analytics, because the first to arrive runs first.</p>
+
+  <h3>A session cookie, attribute by attribute</h3>
+<pre><code>Set-Cookie: __Host-session=8f2c…; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=86400</code></pre>
+  <table>
+    <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>HttpOnly</code></td><td>JavaScript can't read it, so an injected script can't steal it</td></tr>
+      <tr><td><code>Secure</code></td><td>sent only over HTTPS</td></tr>
+      <tr><td><code>SameSite=Lax</code></td><td>not sent with cross-site POST, fetch or iframes; sent when the user follows a link. <code>Strict</code> blocks links too, <code>None</code> allows everything and requires <code>Secure</code></td></tr>
+      <tr><td><code>Max-Age</code></td><td>lifetime in seconds; without it the cookie lives until the browser session ends</td></tr>
+      <tr><td><code>__Host-</code></td><td>a name prefix the browser enforces: <code>Secure</code>, <code>Path=/</code> and no <code>Domain</code>, so a subdomain can't overwrite it</td></tr>
+    </tbody>
+  </table>
+
+  <h3>CORS: what actually travels</h3>
+  <p>The page on <code>app.example.com</code> sends JSON to <code>api.example.com</code>. JSON isn't a "simple" request, so the browser asks first.</p>
+<pre><code># 1. Preflight, sent by the browser itself
+OPTIONS /orders HTTP/1.1
+Origin: https://app.example.com
+Access-Control-Request-Method: POST
+Access-Control-Request-Headers: content-type
+
+# 2. The server agrees
+HTTP/1.1 204 No Content
+Access-Control-Allow-Origin: https://app.example.com    # with cookies it can't be *
+Access-Control-Allow-Methods: POST
+Access-Control-Allow-Headers: content-type
+Access-Control-Allow-Credentials: true                  # needed for credentials: 'include'
+Access-Control-Max-Age: 600                             # don't ask again for 10 minutes
+
+# 3. Only now does the real POST /orders go out</code></pre>
+
+  <h3>Workers: which one for what</h3>
+  <table>
+    <thead><tr><th>Worker</th><th>Runs</th><th>Use it for</th></tr></thead>
+    <tbody>
+      <tr><td>Web Worker</td><td>a second thread for one page; no DOM; talks through <code>postMessage</code></td><td>parsing, sorting or filtering big data, image processing</td></tr>
+      <tr><td>Service Worker</td><td>between the page and the network, shared by all tabs of the site; starts and stops on its own</td><td>offline pages, caching, push notifications</td></tr>
+      <tr><td>Worklet</td><td>a tiny script inside the rendering or audio pipeline</td><td>custom audio, CSS paint</td></tr>
+    </tbody>
+  </table>
+<pre><code>// sw.js: pages from the network with an offline fallback, hashed assets from the cache
+const CACHE = 'app-v3';
+self.addEventListener('install', e =&gt; e.waitUntil(
+  caches.open(CACHE).then(c =&gt; c.add('/offline.html'))));
+
+self.addEventListener('activate', e =&gt; e.waitUntil(           // delete caches of old versions
+  caches.keys().then(keys =&gt; Promise.all(keys.filter(k =&gt; k !== CACHE).map(k =&gt; caches.delete(k))))));
+
+self.addEventListener('fetch', e =&gt; {
+  const { request } = e;
+  if (request.mode === 'navigate') {
+    e.respondWith(fetch(request).catch(() =&gt; caches.match('/offline.html')));
+  } else if (new URL(request.url).pathname.startsWith('/assets/')) {
+    e.respondWith(caches.match(request).then(async hit =&gt; {
+      if (hit) return hit;
+      const res = await fetch(request);
+      if (res.ok) (await caches.open(CACHE)).put(request, res.clone());
+      return res;
+    }));
+  }
+});</code></pre>
+  <p class="hint">Caching headers are in <a href="#network">Networking and data</a>, HTTP/2 and HTTP/3 in <a href="#http-seo">HTTP and SEO</a>, layout costs in <a href="#render-split">Reflow and code splitting</a>.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What happens when you type a URL and press Enter?</summary><div class="ans">
+    <p>DNS lookup → TCP and TLS handshakes (or QUIC for HTTP/3) → HTTP request → response → the HTML is parsed into the DOM and CSS into the CSSOM (CSS blocks rendering) → scripts run (they block parsing unless <code>defer</code>, <code>async</code> or a module) → render tree → layout → paint → composite. Mention caching at each layer: browser, CDN, service worker.</p></div></details>
+  <details class="qa"><summary>Reflow vs repaint?</summary><div class="ans">
+    <p>Reflow (layout) recalculates geometry. It's expensive, and triggered by size or position changes, or by reading layout properties right after writing styles ("layout thrashing"). Repaint redraws pixels without changing geometry. Animate <code>transform</code> and <code>opacity</code>, which only need the compositor, to avoid both.</p></div></details>
+  <details class="qa"><summary>What is CORS?</summary><div class="ans">
+    <p>A browser mechanism that relaxes the same-origin policy: the server opts in with headers such as <code>Access-Control-Allow-Origin</code>. Requests that aren't "simple" trigger an <code>OPTIONS</code> preflight first. The browser enforces it, not the server, which is why curl isn't affected.</p></div></details>
+  <details class="qa"><summary>localStorage, sessionStorage, cookies or IndexedDB?</summary><div class="ans">
+    <p><strong>localStorage:</strong> 5–10 MB, synchronous, persistent, readable by any script, so never store tokens there. <strong>sessionStorage:</strong> the same, but per tab. <strong>Cookies:</strong> ~4 KB, sent with requests, can be <code>HttpOnly; Secure; SameSite</code>, which makes them the right place for session tokens. <strong>IndexedDB:</strong> asynchronous, large and structured, for offline data.</p></div></details>
+  <details class="qa"><summary>async or defer?</summary><div class="ans">
+    <p>Both download without blocking the parser. <code>defer</code> runs after the HTML is parsed, in document order, before <code>DOMContentLoaded</code>: right for application code. <code>async</code> runs as soon as it arrives, in any order, and can interrupt parsing: right for independent scripts such as analytics. Module scripts are deferred by default.</p></div></details>
+  <details class="qa"><summary>My request works in Postman but the browser shows a CORS error. Why?</summary><div class="ans">
+    <p>Postman isn't a browser and doesn't apply the same-origin policy. The fix is on the server or in front of it: return <code>Access-Control-Allow-Origin</code> for our origin and answer the <code>OPTIONS</code> preflight, or serve the API under the same domain through a proxy. <code>mode: 'no-cors'</code> isn't a fix: the response becomes unreadable. Also check the status first, because a 500 without CORS headers looks like a CORS error.</p></div></details>
+  <details class="qa"><summary>Users still see the old version after a release. What do you check?</summary><div class="ans">
+    <p>First <code>index.html</code>: if it was cached with a long <code>max-age</code>, it keeps pointing to old bundles; it must be <code>no-cache</code>. Then the CDN: was <code>index.html</code> invalidated? Then a service worker: a new one waits until every tab with the old one is closed, unless it calls <code>skipWaiting()</code>; a friendlier way is a "New version, reload" message. And old hashed files should stay on the server for a while, so open tabs don't break.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=hau4bcfwgNM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How code turns into a webpage<small>From HTML to pixels</small></span></a>
+    <a href="https://www.youtube.com/watch?v=pfYX17ABIgo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>From URL to UI<small>How a browser runs a page</small></span></a>
+    <a href="https://www.youtube.com/watch?v=a7qRCKWsZtE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Introduction to the critical rendering path<small>Website speed series</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=how+browsers+work+rendering+pipeline" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="browser"></div>
+</section>

@@ -1,0 +1,106 @@
+<section class="topic" id="render-split" data-title="Reflow & code splitting" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Reflow, repaint and code splitting in practice</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="rs-cost">Which CSS changes cost layout, paint or only composite</label>
+    <label class="check"><input type="checkbox" id="rs-find">Finding a forced reflow in DevTools</label>
+    <label class="check"><input type="checkbox" id="rs-split">A splitting strategy: route, widget, interaction, vendor</label>
+    <label class="check"><input type="checkbox" id="rs-measure">Proving that a split helped</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Reflow calculates geometry, repaint draws pixels, compositing only moves layers.</li>
+    <li><code>display: none</code> causes a reflow, <code>visibility: hidden</code> a repaint, <code>opacity</code> can be composited.</li>
+    <li>Forced reflow: you read a size right after changing a style.</li>
+    <li>Prove it in the Performance panel before you fix it.</li>
+    <li>Code splitting: routes first, then big components, then libraries used on a click.</li>
+    <li>Compare JavaScript on the first load before and after, then set a budget.</li>
+  </ul>
+  </div>
+
+  <h3>What each change costs</h3>
+  <table>
+    <thead><tr><th>Change</th><th>Layout</th><th>Paint</th><th>Composite</th></tr></thead>
+    <tbody>
+      <tr><td><code>width</code>, <code>top</code>, <code>font-size</code>, adding a node, <code>display: none</code></td><td><strong>yes</strong></td><td>yes</td><td>yes</td></tr>
+      <tr><td><code>color</code>, <code>background</code>, <code>box-shadow</code>, <code>visibility</code></td><td>no</td><td><strong>yes</strong></td><td>yes</td></tr>
+      <tr><td><code>transform</code>, <code>opacity</code> on their own layer</td><td>no</td><td>no</td><td><strong>yes</strong></td></tr>
+    </tbody>
+  </table>
+  <p>The browser batches changes and lays out once per frame, unless you ask for a fresh number. These reads force layout <em>right now</em> if styles have changed: <code>offsetWidth</code>, <code>offsetTop</code>, <code>getBoundingClientRect()</code>, <code>scrollTop</code>, <code>clientHeight</code>, <code>getComputedStyle()</code> for sizes, <code>innerText</code>, <code>focus()</code>.</p>
+  <div class="compare">
+    <div><span class="label bad">Layout on every frame</span>
+<pre><code>.drawer {
+  left: -320px;
+  transition: left .3s;
+}
+.drawer.open { left: 0; }</code></pre></div>
+    <div><span class="label good">Compositor only</span>
+<pre><code>.drawer {
+  transform: translateX(-100%);
+  transition: transform .3s;
+}
+.drawer.open { transform: none; }</code></pre></div>
+  </div>
+<pre><code>/* Limit how far a layout change can spread */
+.card   { contain: layout paint; }            /* changes inside can't move anything outside */
+.report { content-visibility: auto; contain-intrinsic-size: auto 600px; }   /* skip off-screen work */
+
+/* will-change creates a layer ahead of time. Add it just before an animation, not to everything:
+   each layer takes GPU memory. */
+.drawer.opening { will-change: transform; }</code></pre>
+
+  <h3>Finding it in DevTools</h3>
+  <ol>
+    <li><strong>Performance panel:</strong> record the slow interaction with 4× CPU throttling. Wide purple <em>Layout</em> blocks with a "Forced reflow" warning point to the exact line of JavaScript.</li>
+    <li><strong>Rendering tab:</strong> turn on <em>Paint flashing</em> (green = repainted) and <em>Layout shift regions</em>. A whole page flashing while one button hovers is your bug.</li>
+    <li><strong>Fix, then record again</strong> and compare the same interaction. In production, watch INP.</li>
+  </ol>
+
+  <h3>A code splitting strategy</h3>
+  <table>
+    <thead><tr><th>Level</th><th>Split when</th><th>How to hide the delay</th></tr></thead>
+    <tbody>
+      <tr><td>1. Route</td><td>always: the cheapest and biggest win</td><td>prefetch on link hover</td></tr>
+      <tr><td>2. Heavy widget</td><td>editor, chart, map, PDF: not needed for the first paint</td><td>a skeleton of the same size</td></tr>
+      <tr><td>3. Interaction</td><td>export, emoji picker, rare dialogs</td><td>import on hover or focus, pending state on the button</td></tr>
+      <tr><td>4. Vendor</td><td>React and other rarely changing libraries</td><td>long-term cache: it survives your deploys</td></tr>
+      <tr><td>Do not split</td><td>small components (a few kB) and anything above the fold, especially the LCP element</td><td>—</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Splitting by route: the router downloads the code and the data in parallel
+const router = createBrowserRouter([
+  { path: '/', Component: Home },
+  { path: '/reports', lazy: () =&gt; import('./pages/reports') },   // the module exports Component and loader
+]);
+
+// Splitting by interaction: 0 kB until someone exports
+async function onExport() {
+  setPending(true);
+  try {
+    const { exportToPdf } = await import('./export-pdf');
+    await exportToPdf(rows);
+  } catch {
+    toast.error('Could not load the export. Check your connection and try again.');
+  } finally {
+    setPending(false);
+  }
+}</code></pre>
+  <p><strong>The waterfall trap:</strong> a lazy page that renders a lazy chart that then fetches data makes three round trips in a row. Start them together: load data in the route loader and call <code>import()</code> for the chart at the top of the page module.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary><code>display: none</code>, <code>visibility: hidden</code>, <code>opacity: 0</code>: what does each cost?</summary><div class="ans">
+    <p><code>display: none</code> removes the box, so neighbours move: reflow. <code>visibility: hidden</code> keeps the space: repaint only, and the element cannot be clicked or focused. <code>opacity: 0</code> is the cheapest to animate, but the element is still clickable, focusable and read by screen readers.</p></div></details>
+  <details class="qa"><summary>How do you prove that reflow is the problem?</summary><div class="ans">
+    <p>Record the interaction in the Performance panel. If Layout dominates and shows "Forced reflow", follow the stack to the line. Typical causes: reading <code>offsetHeight</code> in a loop that also writes, animating <code>top</code> or <code>height</code>, or a resize handler that measures. If the time is in scripting instead, layout is not your problem.</p></div></details>
+  <details class="qa"><summary>How do you know code splitting helped?</summary><div class="ans">
+    <p>Compare before and after: JavaScript downloaded on the first load (Network and Coverage tabs, bundle analyzer), and LCP and INP from real users. Then protect it with a bundle budget in CI. If the initial size fell but users wait at every click, you split too far or forgot to prefetch.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=BMqW6CH1XOk&amp;t=943s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Code splitting: a bundle strategy<small>PurpleSchool · from 15:43 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=BMqW6CH1XOk&amp;t=1247s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Reflow vs repaint<small>PurpleSchool · from 20:47 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=2357s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Rendering phases<small>Senior mock interview · from 39:17 · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="render-split"></div>
+</section>

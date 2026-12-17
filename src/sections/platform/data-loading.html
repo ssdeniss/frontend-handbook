@@ -1,0 +1,109 @@
+<section class="topic" id="data-loading" data-title="Reliable data loading" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Reliable data loading: errors, cancellation, deduplication</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="dl-states">Every state on screen: loading, empty, error, stale</label>
+    <label class="check"><input type="checkbox" id="dl-errors">Which errors to retry and which to show</label>
+    <label class="check"><input type="checkbox" id="dl-abort">Cancelling requests and stopping stale answers</label>
+    <label class="check"><input type="checkbox" id="dl-dedupe">Deduplicating identical requests by hand</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A request can be slow, fail, arrive late or be sent twice. Decide what the user sees in each case.</li>
+    <li>Abort the old request when the input changes.</li>
+    <li>Aborting doesn't undo a POST on the server: refetch to learn the result.</li>
+    <li>Share the promise, not only the result, to avoid duplicate requests.</li>
+    <li>Retry reads a few times with growing, random delays. Don't retry 4xx, except 429 after <code>Retry-After</code>.</li>
+  </ul>
+  </div>
+  <div class="key"><b>The one-line answer:</b> "I treat a request as something that can be slow, fail, arrive late or be sent twice, and I decide what the user sees in each case." Then go through the four cases.</div>
+  <figure class="diagram">
+    <!-- image: data-loading/request-pipeline-dedupe-timeout-and-abort.svg -->
+  </figure>
+
+  <h3>What can go wrong, and the response</h3>
+  <table>
+    <thead><tr><th>Case</th><th>Retry?</th><th>What the user sees</th></tr></thead>
+    <tbody>
+      <tr><td>Network failure, 5xx</td><td>yes for reads, 2–3 times with backoff and jitter</td><td>old data if there is any, plus an error and a Retry button</td></tr>
+      <tr><td>429</td><td>after <code>Retry-After</code></td><td>"Too many requests, trying again in 10 s"</td></tr>
+      <tr><td>400, 404, 422</td><td>no: the answer will not change</td><td>field errors or a not-found state</td></tr>
+      <tr><td>Timeout</td><td>reads yes; writes only if idempotent</td><td>"This is taking longer than usual"</td></tr>
+      <tr><td>Aborted</td><td>no</td><td>nothing: it is not an error</td></tr>
+      <tr><td>200 with an unexpected shape</td><td>no</td><td>error state; log it, since the contract changed</td></tr>
+      <tr><td>Empty list</td><td>—</td><td>an empty state with the next step, never a blank screen</td></tr>
+    </tbody>
+  </table>
+
+  <h3>One small function that does it all</h3>
+  <p>Interviewers like "now dedupe it" as a follow-up, because it hides a trap: if two components share one request, the first one to unmount must not cancel it for the second. Count the users, and abort only when the last one leaves.</p>
+<pre><code>class HttpError extends Error {
+  status: number;
+  constructor(status: number) { super(`HTTP ${status}`); this.status = status; }
+}
+
+type Entry = { promise: Promise&lt;unknown&gt;; controller: AbortController; users: number };
+const inFlight = new Map&lt;string, Entry&gt;();
+
+function getJson&lt;T&gt;(url: string, signal?: AbortSignal): Promise&lt;T&gt; {
+  if (signal?.aborted) return Promise.reject(signal.reason);
+
+  let entry = inFlight.get(url);
+  if (!entry) {                                             // first caller starts the request
+    const controller = new AbortController();
+    const promise = fetch(url, { signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)]) })
+      .then(res =&gt; { if (!res.ok) throw new HttpError(res.status); return res.json(); })
+      .finally(() =&gt; { if (inFlight.get(url)?.promise === promise) inFlight.delete(url); });
+    entry = { promise, controller, users: 0 };
+    inFlight.set(url, entry);
+  }
+  const shared = entry;
+  shared.users++;
+
+  return new Promise&lt;T&gt;((resolve, reject) =&gt; {
+    const leave = () =&gt; {                                   // this caller gives up, the others don't
+      reject(signal!.reason);
+      if (--shared.users === 0) { inFlight.delete(url); shared.controller.abort(); }
+    };
+    signal?.addEventListener('abort', leave, { once: true });
+    shared.promise
+      .then(data =&gt; resolve(data as T), reject)
+      .finally(() =&gt; signal?.removeEventListener('abort', leave));
+  });
+}</code></pre>
+<pre><code>// In a component: one discriminated union, so "loading and error at once" can't happen
+type State&lt;T&gt; = { status: 'loading' } | { status: 'error'; error: Error } | { status: 'success'; data: T };
+
+useEffect(() =&gt; {
+  const controller = new AbortController();
+  setState({ status: 'loading' });
+  getJson&lt;Order[]&gt;(`/api/orders?q=${encodeURIComponent(q)}`, controller.signal)
+    .then(data =&gt; setState({ status: 'success', data }))
+    .catch(error =&gt; { if (!controller.signal.aborted) setState({ status: 'error', error }); });
+  return () =&gt; controller.abort();          // new q or unmount: the old answer can't arrive late
+}, [q]);
+
+// In production, let TanStack Query do all of this: dedupe by key, retries, cache, abort
+useQuery({
+  queryKey: ['orders', q],
+  queryFn: ({ signal }) =&gt; getJson&lt;Order[]&gt;(`/api/orders?q=${encodeURIComponent(q)}`, signal),
+  retry: (count, e) =&gt; count &lt; 3 &amp;&amp; !(e instanceof HttpError &amp;&amp; e.status &lt; 500 &amp;&amp; e.status !== 429),
+});</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>How do you cancel requests for data that is no longer relevant?</summary><div class="ans">
+    <p>Pass an <code>AbortController</code> signal to <code>fetch</code> and abort when the input changes or the component unmounts. The old response can then never overwrite the new one, and the browser frees the connection. Debouncing reduces how many requests start, but does not fix the race: you need both. With TanStack Query, pass its <code>signal</code> to <code>fetch</code>.</p></div></details>
+  <details class="qa"><summary>Does aborting a request undo it on the server?</summary><div class="ans">
+    <p>No. The browser stops waiting, but the server may already have done the work. That is fine for reads. For a <code>POST</code>, abort tells you nothing about the result, so refetch the state or retry with the same idempotency key.</p></div></details>
+  <details class="qa"><summary>Three components need the same user. How do you avoid three requests?</summary><div class="ans">
+    <p>Share the promise, not just the result: keep a map from key to in-flight promise and return the existing one. A cache alone is not enough, because all three mount before the first response arrives. TanStack Query does this with the query key; in React Server Components, <code>cache()</code> does it per request.</p></div></details>
+  <details class="qa"><summary>Why add random jitter to retries?</summary><div class="ans">
+    <p>When a server recovers, thousands of clients that failed together would retry at the same moment and knock it down again. Random delays spread them out. Also cap the number of attempts and respect <code>Retry-After</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=BMqW6CH1XOk&amp;t=347s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Reliable data loading: errors, abort, dedupe<small>PurpleSchool · from 05:47 · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SToIrImHm4Y&amp;t=780s" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Cancelling requests for stale data<small>Senior mock interview · from 13:00 · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="data-loading"></div>
+</section>

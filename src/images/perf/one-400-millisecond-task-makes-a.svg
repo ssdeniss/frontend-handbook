@@ -1,0 +1,19 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="One 400 millisecond task makes a click wait until the end; the same work in small pieces lets the click run between them">
+  <text x="12" y="20" text-anchor="start" class="d-t">One long task: the click waits</text>
+  <rect x="12" y="30" width="520" height="30" rx="6" class="d-red"/><rect x="538" y="30" width="60" height="30" rx="6" class="d-grn"/>
+  <text x="272" y="50" text-anchor="middle" class="d-m">400 ms of work</text>
+  <text x="568" y="50" text-anchor="middle" class="d-m">click</text>
+  <text x="12" y="100" text-anchor="start" class="d-t">The same work with pauses: the click goes first</text>
+  <rect x="12" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="100" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="254" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="342" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="430" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="518" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="606" y="110" width="82" height="30" rx="6" class="d-acc"/>
+  <rect x="188" y="110" width="60" height="30" rx="6" class="d-grn"/>
+  <text x="218" y="130" text-anchor="middle" class="d-m">click</text>
+  <line x1="150" y1="162" x2="150" y2="144" class="d-line" marker-end="url(#arr)"/>
+  <text x="160" y="164" text-anchor="start" class="d-m">the user clicks here</text>
+  <line x1="150" y1="82" x2="150" y2="64" class="d-line" marker-end="url(#arr)"/>
+</svg>

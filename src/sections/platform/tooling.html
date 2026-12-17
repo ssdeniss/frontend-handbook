@@ -1,0 +1,100 @@
+<section class="topic" id="tooling" data-title="Build tools & runtimes" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Build tools and runtimes</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="tool-what">What a bundler does: graph, transforms, chunks, hashing</label>
+    <label class="check"><input type="checkbox" id="tool-compare">Vite, webpack, Rspack, Turbopack, Rollup, esbuild compared</label>
+    <label class="check"><input type="checkbox" id="tool-runtime">Node vs Bun vs Deno</label>
+    <label class="check"><input type="checkbox" id="tool-lib">Building a library: formats, peer deps, types</label>
+    <label class="check"><input type="checkbox" id="tool-ci">Monorepos and CI pipelines</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A bundler builds the import graph, transforms files, splits chunks and adds hashes to names.</li>
+    <li>Vite serves native ES modules in development and builds with Rolldown.</li>
+    <li>New app: Vite. Next.js: Turbopack. Big webpack project: try Rspack first.</li>
+    <li>A library lists React in <code>peerDependencies</code> and doesn't bundle it: two copies break hooks.</li>
+    <li>Nx and Turborepo cache results and run only what a change affects.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Vite 8 uses Rolldown and Oxc, both in Rust, instead of esbuild and Rollup. Turbopack is the default in Next.js 16. Node runs TypeScript files by removing the types, stable since 24.12. <a href="https://vite.dev/blog/announcing-vite8" target="_blank" rel="noopener">vite.dev</a></p></div>
+
+  <h3>What happens at build time</h3>
+  <figure class="diagram">
+    <!-- image: tooling/bundler-pipeline-entry-module-graph-transform.svg -->
+  </figure>
+
+  <h3>The tools compared</h3>
+  <table>
+    <thead><tr><th>Tool</th><th>What it is</th><th>Strengths</th><th>Trade-offs</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Vite</strong></td><td>dev server + build tool</td><td>instant dev start using native ESM, great DX, huge plugin ecosystem, library mode</td><td>many small requests in development can slow down very large apps; some old Rollup and esbuild plugins need changes for Vite 8</td></tr>
+      <tr><td><strong>webpack</strong></td><td>the classic bundler</td><td>most configurable, Module Federation, every edge case solved</td><td>slow on big apps, complex config</td></tr>
+      <tr><td><strong>Rspack</strong></td><td>webpack-compatible, in Rust</td><td>drop-in for many webpack configs, much faster, supports Module Federation</td><td>younger ecosystem</td></tr>
+      <tr><td><strong>Turbopack</strong></td><td>Rust bundler from Vercel</td><td>fast incremental builds, built into Next.js</td><td>mostly tied to Next.js</td></tr>
+      <tr><td><strong>Rollup / Rolldown</strong></td><td>ESM-first bundler (Rolldown: the Rust version, used by Vite since 8.0)</td><td>clean output, best for libraries</td><td>Rollup alone is slower for apps</td></tr>
+      <tr><td><strong>esbuild / SWC</strong></td><td>very fast compilers (Go / Rust)</td><td>transpile TS/JSX in milliseconds; used inside other tools</td><td>not full app bundlers on their own (esbuild is minimal)</td></tr>
+      <tr><td><strong>Bun</strong></td><td>runtime + package manager + bundler + test runner</td><td>very fast installs and startup, runs TS directly, Node-compatible APIs</td><td>Node compatibility gaps in edge cases; less proven in production</td></tr>
+    </tbody>
+  </table>
+  <div class="key"><b>What to say:</b> "For a new SPA or library I'd pick Vite. Next.js comes with Turbopack. For a large legacy webpack app I'd look at migrating to Rspack first, since it's nearly drop-in. Bun is great for fast installs, scripts and tests; for production servers I'd check compatibility first."</div>
+
+  <h3>Node vs Bun vs Deno</h3>
+  <table>
+    <thead><tr><th></th><th>Node.js</th><th>Bun</th><th>Deno</th></tr></thead>
+    <tbody>
+      <tr><td>Engine</td><td>V8</td><td>JavaScriptCore</td><td>V8</td></tr>
+      <tr><td>TypeScript</td><td>type stripping in recent versions</td><td>runs TS natively</td><td>runs TS natively</td></tr>
+      <tr><td>Tooling built in</td><td>test runner; npm separate</td><td>package manager, bundler, test runner</td><td>formatter, linter, test runner</td></tr>
+      <tr><td>Security model</td><td>full access</td><td>full access</td><td>permissions off by default (<code>--allow-net</code>)</td></tr>
+      <tr><td>Ecosystem</td><td>the standard; everything works</td><td>most npm packages work</td><td>npm compatible via <code>npm:</code> specifiers</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Building a shared npm package or embeddable widget</h3>
+<pre><code>// vite.config.ts: library mode
+export default defineConfig({
+  plugins: [react(), dts({ rollupTypes: true })],          // emit .d.ts files
+  build: {
+    lib: { entry: 'src/index.ts', formats: ['es', 'cjs'], fileName: f =&gt; `widget.${f}.js` },
+    rolldownOptions: { external: ['react', 'react-dom', 'react/jsx-runtime'] },   // don't bundle React (rollupOptions before Vite 8)
+    cssCodeSplit: false,
+  },
+});</code></pre>
+<pre><code>// package.json
+{
+  "name": "@company/ai-widget",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "import": "./dist/widget.es.js", "require": "./dist/widget.cjs.js" },
+               "./style.css": "./dist/style.css" },
+  "peerDependencies": { "react": "^18 || ^19", "react-dom": "^18 || ^19" },   // the host app provides React
+  "sideEffects": ["*.css"]
+}</code></pre>
+  <ul>
+    <li><strong>peerDependencies</strong> for React, so the host doesn't get two copies (two Reacts break hooks).</li>
+    <li><strong>Style isolation:</strong> prefixed classes or CSS Modules; Shadow DOM for full isolation inside unknown host pages; theming through CSS custom properties.</li>
+    <li><strong>Framework-agnostic option:</strong> also ship a Web Component wrapper or a <code>mount(element, options)</code> function, so Angular and plain-HTML hosts can use it.</li>
+    <li><strong>Versioning:</strong> semver, a changelog, Changesets for releases from CI.</li>
+  </ul>
+
+  <h3>Monorepos and CI</h3>
+  <p>Nx and Turborepo cache task results and run only what a change affects (<code>nx affected</code>, <code>turbo run build --filter</code>). pnpm workspaces link local packages. A typical pipeline: install (cached) → lint and type-check → unit tests (Vitest) → build → E2E on a preview environment → static analysis (SonarQube) → release.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Why is Vite's dev server so fast?</summary><div class="ans">
+    <p>It doesn't bundle in development. It serves source files as native ES modules and transforms each one on request (with Oxc since Vite 8, esbuild before), so start-up doesn't depend on app size. Dependencies are pre-bundled once and cached. Hot module replacement updates only the changed module. For production it builds an optimized bundle (with Rolldown).</p></div></details>
+  <details class="qa"><summary>Webpack is slow on our big app. What would you do?</summary><div class="ans">
+    <p>Measure first (a build profiler such as speed-measure or the webpack profile flag). Quick wins: persistent filesystem cache, swap babel-loader for swc-loader or esbuild-loader, fewer and lighter plugins, narrower <code>include</code> paths. The bigger step: migrate to Rspack, which accepts most webpack configs, or to Vite if the config is simple enough.</p></div></details>
+  <details class="qa"><summary>How do you avoid shipping two copies of React with a shared package?</summary><div class="ans">
+    <p>Declare React as a <code>peerDependency</code>, mark it <code>external</code> in the library build, and in microfrontends share it as a singleton (Module Federation <code>shared: { react: { singleton: true } }</code>). Check with <code>npm ls react</code> and a bundle analyzer.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=sHpcMNhuSFI" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Why is everyone using Vite?<small>Native ESM dev server explained</small></span></a>
+    <a href="https://www.youtube.com/watch?v=cK_oUe6MbH8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Tree shaking, explained in 3 minutes<small>Dead-code elimination</small></span></a>
+    <a href="https://www.youtube.com/watch?v=G_aA2zLocc8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Tree shaking, side effects and the sideEffects flag<small>Why some code can't be removed</small></span></a>
+    <a href="https://www.youtube.com/watch?v=dWqNgzZwVJQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Bun is disrupting JavaScript land<small>What Bun is</small></span></a>
+    <a href="https://www.youtube.com/watch?v=940AgAQs6RE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Node.js vs Deno vs Bun<small>Runtime comparison</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=rspack+vs+vite+vs+webpack" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="tooling"></div>
+</section>

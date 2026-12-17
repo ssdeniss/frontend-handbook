@@ -1,0 +1,307 @@
+<section class="topic" id="practice-app" data-title="Practice app" data-group="Interview">
+  <div class="topic-head"><div><h2>Practice app: extend unfamiliar code</h2></div></div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="af-app">Practice app: all six tasks done from a fresh copy</label>
+    <label class="check"><input type="checkbox" id="af-talk">I can code and explain in English at the same time</label>
+    <label class="check"><input type="checkbox" id="af-pitch">Fullstack pitch in 90 seconds, dates match the CV</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Unknown code: read package.json, the entry file, the routes and one component; then run it.</li>
+    <li>Use the feature once with the Network tab open before you change anything.</li>
+    <li>Follow the project's style and keep your taste for "what would you improve?".</li>
+    <li>Cut the problem in half: is the request right, is the answer right, is the screen right?</li>
+    <li>Small working steps, and say what you leave out on purpose.</li>
+  </ul>
+  </div>
+  <p>A common live-coding format: you get an existing project and add something to it. This is a small one to train on, with the habits that help.</p>
+
+  <h3>Your first five minutes in unknown code</h3>
+  <ol>
+    <li><b>Say what you are doing.</b> "I'll look at the structure first, then follow one feature from the button to the database."</li>
+    <li><b>Read in this order:</b> <code>package.json</code> (scripts, libraries), the entry file, the routes, one component.</li>
+    <li><b>Run it before you change it.</b> Click the feature once with the Network tab open.</li>
+    <li><b>Repeat the task in your words</b> and ask one question about an edge case.</li>
+    <li><b>Follow their style.</b> Same names, same folders, same way to fetch. Save your own taste for "what would you improve?"</li>
+    <li><b>Small working steps.</b> Make it work, show it, then clean up. Say what you leave out on purpose.</li>
+  </ol>
+
+  <h3>The practice app: extend a project you didn't write</h3>
+  <p>A small news page with an Express API. It has bugs on purpose, like a real old project. Create it once, then work in copies.</p>
+<pre><code>npm create vite@latest news -- --template react
+cd news &amp;&amp; npm install &amp;&amp; npm install express
+# 1. put server.js next to package.json   2. replace src/App.jsx   3. replace vite.config.js
+node --watch server.js      # terminal 1: the API on port 3001
+npm run dev                 # terminal 2: the page</code></pre>
+<pre><code>// vite.config.js
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+export default defineConfig({ plugins: [react()], server: { proxy: { '/api': 'http://localhost:3001' } } });</code></pre>
+<pre><code>// server.js
+import express from 'express';
+
+const topics = ['sport', 'tech', 'city'];
+const articles = Array.from({ length: 45 }, (_, i) =&gt; ({
+  id: i + 1, title: `Article ${i + 1}`, topic: topics[i % 3], likes: 0,
+}));
+
+export const app = express();
+app.use(express.json());
+
+app.get('/api/articles', (req, res) =&gt; {
+  const { topic } = req.query;
+  res.json(topic ? articles.filter(a =&gt; a.topic === topic) : articles);
+});
+
+app.post('/api/articles/:id/like', (req, res) =&gt; {
+  const article = articles.find(a =&gt; a.id === req.params.id);
+  article.likes++;
+  res.json(article);
+});
+
+if (!process.env.TEST) app.listen(3001);</code></pre>
+<pre><code>// src/App.jsx
+import { useEffect, useState } from 'react';
+
+export default function App() {
+  const [articles, setArticles] = useState([]);
+  const [topic, setTopic] = useState('');
+
+  useEffect(() =&gt; {
+    fetch(`/api/articles?topic=${topic}`)
+      .then(res =&gt; res.json())
+      .then(setArticles);
+  }, [topic]);
+
+  const like = async id =&gt; {
+    const res = await fetch(`/api/articles/${id}/like`, { method: 'POST' });
+    const updated = await res.json();
+    articles.find(a =&gt; a.id === id).likes = updated.likes;
+    setArticles(articles);
+  };
+
+  return (
+    &lt;main&gt;
+      &lt;h1&gt;News&lt;/h1&gt;
+      &lt;select value={topic} onChange={e =&gt; setTopic(e.target.value)}&gt;
+        &lt;option value=""&gt;All topics&lt;/option&gt;
+        &lt;option&gt;sport&lt;/option&gt;&lt;option&gt;tech&lt;/option&gt;&lt;option&gt;city&lt;/option&gt;
+      &lt;/select&gt;
+      {articles.map((a, i) =&gt; (
+        &lt;div key={i}&gt;
+          {a.title} ({a.topic})
+          &lt;span onClick={() =&gt; like(a.id)}&gt;♥ {a.likes}&lt;/span&gt;
+        &lt;/div&gt;
+      ))}
+    &lt;/main&gt;
+  );
+}</code></pre>
+  <p>Set a timer, talk out loud in English, and open a solution only after you have something running.</p>
+
+  <details class="qa ex"><summary>Task 1 (10 min): "Likes don't work. Can you fix it?"</summary><div class="ans">
+  <p>There is more than one cause. Find the first one in the Network tab before you read the code. Then improve the markup you touch.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// server.js: req.params are always strings, so 1 === "1" was false and article was undefined
+app.post('/api/articles/:id/like', (req, res) =&gt; {
+  const article = articles.find(a =&gt; a.id === Number(req.params.id));
+  if (!article) return res.status(404).json({ error: 'Article not found' });
+  article.likes++;
+  res.json(article);
+});
+
+// App.jsx: the old array was changed and passed back, so React saw no difference
+const like = async id =&gt; {
+  const res = await fetch(`/api/articles/${id}/like`, { method: 'POST' });
+  if (!res.ok) return;
+  const updated = await res.json();
+  setArticles(list =&gt; list.map(a =&gt; (a.id === id ? updated : a)));
+};
+
+// and in the markup: a real button, and a stable key
+&lt;li key={a.id}&gt;
+  {a.title} ({a.topic})
+  &lt;button onClick={() =&gt; like(a.id)} aria-label={`Like ${a.title}`}&gt;♥ {a.likes}&lt;/button&gt;
+&lt;/li&gt;</code></pre>
+  <p>The order matters in an interview: the 500 in the Network tab points to the server, the server log names the line. Only then does the second bug become visible.</p></details></div></details>
+
+  <details class="qa ex"><summary>Task 2 (8 min): "Sometimes the list shows the wrong topic"</summary><div class="ans">
+  <p>Choose sport and tech quickly on a slow network. Fix it, and show loading and error states.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>const [status, setStatus] = useState('loading');
+
+useEffect(() =&gt; {
+  const ctrl = new AbortController();
+  setStatus('loading');
+  fetch(`/api/articles?${new URLSearchParams({ topic })}`, { signal: ctrl.signal })
+    .then(res =&gt; { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+    .then(data =&gt; { setArticles(data); setStatus('ready'); })
+    .catch(() =&gt; { if (!ctrl.signal.aborted) setStatus('error'); });
+  return () =&gt; ctrl.abort();      // a slow old answer can no longer replace the new one
+}, [topic]);</code></pre>
+  <p>This is a race condition. Name it, then say what else would solve it: a data library such as TanStack Query, which you would use in a real project.</p></details></div></details>
+
+  <details class="qa ex"><summary>Task 3 (12 min): "We will have 100,000 articles"</summary><div class="ans">
+  <p>Return pages of 10 and add search on the server. How does the client know there is more?</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// server.js
+app.get('/api/articles', (req, res) =&gt; {
+  const { topic, q = '' } = req.query;
+  const after = Number(req.query.after) || 0;
+  const limit = Math.min(Number(req.query.limit) || 10, 50);       // the client can't ask for a million
+  const found = articles.filter(a =&gt;
+    a.id &gt; after &amp;&amp; (!topic || a.topic === topic) &amp;&amp; a.title.toLowerCase().includes(String(q).toLowerCase()));
+  const items = found.slice(0, limit);
+  res.json({ items, next: found.length &gt; limit ? items.at(-1).id : null });
+});</code></pre>
+  <p>Paging by the last id stays correct when new articles arrive; paging by offset can repeat or skip rows. The answer changed from an array to an object, so say that every client must be updated.</p></details></div></details>
+
+  <details class="qa ex"><summary>Task 4 (15 min): "Load more", search and an instant like</summary><div class="ans">
+  <p>Move the data logic out of the component into <code>useArticles(topic, q)</code>. The search waits until typing stops, and a like is shown before the server answers.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// src/useArticles.js
+import { useEffect, useState } from 'react';
+
+const getPage = async (filters, after, signal) =&gt; {
+  const res = await fetch(`/api/articles?${new URLSearchParams({ ...filters, after })}`, { signal });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+};
+
+export function useArticles(topic, q) {
+  const [state, setState] = useState({ items: [], next: null, status: 'loading' });
+  const patch = (id, change) =&gt;
+    setState(s =&gt; ({ ...s, items: s.items.map(a =&gt; (a.id === id ? { ...a, ...change(a) } : a)) }));
+
+  useEffect(() =&gt; {
+    const ctrl = new AbortController();
+    setState(s =&gt; ({ ...s, status: 'loading' }));
+    const timer = setTimeout(() =&gt; {                               // wait until the typing stops
+      getPage({ topic, q }, 0, ctrl.signal)
+        .then(page =&gt; setState({ ...page, status: 'ready' }))
+        .catch(() =&gt; { if (!ctrl.signal.aborted) setState({ items: [], next: null, status: 'error' }); });
+    }, q ? 300 : 0);
+    return () =&gt; { clearTimeout(timer); ctrl.abort(); };
+  }, [topic, q]);
+
+  const loadMore = async () =&gt; {
+    const after = state.next;
+    try {
+      const page = await getPage({ topic, q }, after);
+      // the filter may have changed while we waited: add the page only to the list it belongs to
+      setState(s =&gt; (s.next === after ? { ...page, items: [...s.items, ...page.items], status: 'ready' } : s));
+    } catch { setState(s =&gt; ({ ...s, status: 'error' })); }
+  };
+
+  const like = async id =&gt; {
+    patch(id, a =&gt; ({ likes: a.likes + 1 }));                      // show it at once
+    const res = await fetch(`/api/articles/${id}/like`, { method: 'POST' }).catch(() =&gt; null);
+    if (!res?.ok) return patch(id, a =&gt; ({ likes: a.likes - 1 })); // and take it back if it failed
+    const { likes } = await res.json();
+    patch(id, () =&gt; ({ likes }));
+  };
+  return { ...state, loadMore, like };
+}</code></pre>
+  <p>The rollback subtracts one instead of restoring an old copy, so two quick likes don't erase each other.</p></details></div></details>
+
+  <details class="qa ex"><summary>Task 5 (12 min): "Editors should be able to add an article"</summary><div class="ans">
+  <p>Add <code>POST /api/articles</code>. Only someone with a token may use it, and bad data gets a helpful answer.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// server.js
+app.post('/api/articles', requireEditor, (req, res) =&gt; {
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : '';
+  const { topic } = req.body ?? {};
+  const errors = {};
+  if (title.length &lt; 3 || title.length &gt; 120) errors.title = 'Use 3 to 120 characters';
+  if (!topics.includes(topic)) errors.topic = `Choose one of: ${topics.join(', ')}`;
+  if (Object.keys(errors).length) return res.status(400).json({ errors });
+
+  const article = { id: articles.length + 1, title, topic, likes: 0 };   // only known fields, never ...req.body
+  articles.push(article);
+  res.status(201).json(article);
+});
+
+// above the route: a middleware either calls next() or answers itself
+function requireEditor(req, res, next) {
+  if (req.get('authorization') !== `Bearer ${process.env.EDITOR_TOKEN}`) return res.status(401).json({ error: 'Sign in' });
+  next();
+}</code></pre>
+  <p>Say the limits yourself: one shared token is only for the exercise; real users need accounts and signed tokens, and a title should be unique or the request idempotent.</p></details></div></details>
+
+  <details class="qa ex"><summary>Task 6 (10 min): "How would you test this?"</summary><div class="ans">
+  <p>Test the API through real HTTP with the test runner that is built into Node.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>// server.test.js: run with  TEST=1 EDITOR_TOKEN=t node --test
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { app } from './server.js';
+
+let server, url;
+before(() =&gt; new Promise(done =&gt; {
+  server = app.listen(0, () =&gt; { url = `http://localhost:${server.address().port}/api/articles`; done(); });
+}));
+after(() =&gt; server.close());
+
+const create = (body, token = 't') =&gt; fetch(url, {
+  method: 'POST', body: JSON.stringify(body),
+  headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+});
+
+test('pages do not overlap', async () =&gt; {
+  const first = await fetch(`${url}?limit=2`).then(r =&gt; r.json());
+  const second = await fetch(`${url}?limit=2&amp;after=${first.next}`).then(r =&gt; r.json());
+  assert.deepEqual([...first.items, ...second.items].map(a =&gt; a.id), [1, 2, 3, 4]);
+});
+test('a bad article is refused with a reason', async () =&gt; {
+  const res = await create({ title: 'x', topic: 'food' });
+  assert.equal(res.status, 400);
+  assert.deepEqual(Object.keys((await res.json()).errors), ['title', 'topic']);
+});
+test('only an editor can create', async () =&gt; assert.equal((await create({ title: 'Hello', topic: 'tech' }, 'bad')).status, 401));
+test('liking an unknown article is a 404', async () =&gt; {
+  assert.equal((await fetch(`${url}/999/like`, { method: 'POST' })).status, 404);
+});</code></pre>
+  <p>Four tests, each for a rule of the product. None of them knows how the list is stored, so they survive the move to a database.</p></details></div></details>
+
+  <h3>Using AI in front of interviewers</h3>
+  <p>Some companies allow AI in live coding. With it they watch something else: can you judge the result? Ask about the rules before the call and practise that way.</p>
+  <table>
+    <thead><tr><th>Good use</th><th>Bad use</th></tr></thead>
+    <tbody>
+      <tr><td>You explain your plan first, then ask for one small piece</td><td>You paste the whole task and wait in silence</td></tr>
+      <tr><td>You name the files, the style and the edge cases in the prompt</td><td>"Make it work"</td></tr>
+      <tr><td>You read the result aloud, remove what you don't need, run it</td><td>You accept code you can't explain</td></tr>
+      <tr><td>Tests, types, repetitive markup</td><td>The one decision they want to hear from you</td></tr>
+    </tbody>
+  </table>
+  <p>A sentence to say: <em>"I'd like to use the assistant for the boilerplate. I'll tell you what I ask for and check what comes back."</em> Be ready to continue without it if it is slow.</p>
+
+  <h3>Live Share: check it once, calmly</h3>
+  <ul>
+    <li>Install the extension <code>MS-vsliveshare.vsliveshare</code> and sign in with GitHub or Microsoft <b>before</b> the day. A guest has to sign in.</li>
+    <li>As a guest you edit their files, but the code runs on the host's machine. A shared server opens on your <code>localhost</code> at the same port.</li>
+    <li>A shared terminal is read-only for guests by default. Ask: "Could you make the terminal writable, please?"</li>
+    <li>Your own snippets and some extensions may not work in a guest session. Practise once without them.</li>
+    <li>Larger font, notifications off, no private tabs or client code on the screen.</li>
+  </ul>
+
+  <h3>Your pitch for a fullstack role</h3>
+  <div class="card">
+    <p>"I'm a senior engineer with <mark>[number]</mark> years of experience. My strongest side is the frontend: <mark>[main technologies]</mark>. I have also worked on the backend: <mark>[one service or feature you built]</mark>.</p>
+    <p>Most recently I built <mark>[a feature you owned from the database to the screen]</mark>, and <mark>[a result, with a number]</mark>.</p>
+    <p>With Node.js I have <mark>[what you really built]</mark>. I'd like to work on whole features, and that is why this role interests me."</p>
+  </div>
+  <p class="hint">Say the backend part honestly: it shows in the code anyway. Keep dates and titles the same as in your CV, and update this text when your job changes.</p>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>You can't find the bug and they are watching. What do you do?</summary><div class="ans">
+    <p>I say what I know and what I don't: "The request is correct and the answer is correct, so the problem is between the answer and the screen." Then I cut the distance in half with one log or breakpoint. If I'm still stuck after a few minutes, I ask for a hint and name what I have already excluded. They judge the method more than the speed.</p></div></details>
+  <details class="qa"><summary>"What would you improve in this project?"</summary><div class="ans">
+    <p>Pick three things and put them in order: first what can hurt users (no validation, no error handling), then what slows the team (no tests, data logic inside components), last the style. Add what you would <em>not</em> change now and why. For the practice app: validation and a 404, then a test for the API, then the data hook; not a rewrite in Next.js.</p></div></details>
+  <details class="qa"><summary>"Your backend experience is in another language. Why should we trust you with Node.js?"</summary><div class="ans">
+    <p>Because the hard parts moved with me: modelling data, validation, transactions, permissions, logs. JavaScript and TypeScript are my daily languages. What is different is one thread with an event loop: I must not block it, and I close connections and handle rejected promises. Then point to a fact: <mark>[a Node service, script or the practice API you can show]</mark>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=I9xM3zO051I" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How To Use Visual Studio Code Live Share For Collaboration<small>SmartMoneyTutorials</small></span></a>
+  </div></div>
+  <div class="review" data-review="practice-app"></div>
+</section>

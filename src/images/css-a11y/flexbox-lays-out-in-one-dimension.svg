@@ -1,0 +1,13 @@
+<svg viewBox="0 0 760 170" role="img" aria-label="Flexbox lays out in one dimension, Grid in two">
+  <text x="180" y="20" text-anchor="middle" class="d-tb">Flexbox: one direction</text>
+  <rect x="20" y="34" width="320" height="56" rx="8" class="d-box"/>
+  <rect x="32" y="46" width="60" height="32" rx="5" class="d-acc"/><rect x="100" y="46" width="110" height="32" rx="5" class="d-acc"/><rect x="218" y="46" width="44" height="32" rx="5" class="d-acc"/><rect x="270" y="46" width="58" height="32" rx="5" class="d-acc"/>
+  <line x1="32" y1="104" x2="328" y2="104" class="d-line" marker-end="url(#arr)"/>
+  <text x="180" y="128" text-anchor="middle" class="d-m">content decides the size: toolbars, nav, centering</text>
+
+  <text x="580" y="20" text-anchor="middle" class="d-tb">Grid: rows and columns</text>
+  <rect x="420" y="34" width="320" height="120" rx="8" class="d-box"/>
+  <rect x="432" y="46" width="296" height="24" rx="5" class="d-grn"/>
+  <rect x="432" y="78" width="70" height="64" rx="5" class="d-grn"/><rect x="510" y="78" width="218" height="64" rx="5" class="d-grn"/>
+  <text x="580" y="166" text-anchor="middle" class="d-m">layout decides the size: pages, card grids</text>
+</svg>

@@ -1,0 +1,11 @@
+<svg viewBox="0 0 760 250" role="img" aria-label="Two calls of createCounter create two separate environments, each with its own count; each returned increment function links to the environment of the call that created it">
+  <rect x="20" y="16" width="720" height="44" rx="8" class="d-vio"/><text x="40" y="44" class="d-tb">Global environment</text><text x="250" y="44" class="d-code">createCounter, a, b</text>
+  <rect x="40" y="90" width="300" height="70" rx="10" class="d-amb"/><text x="190" y="116" text-anchor="middle" class="d-tb">call 1 of createCounter()</text><text x="190" y="142" text-anchor="middle" class="d-code">count = 2</text>
+  <rect x="420" y="90" width="300" height="70" rx="10" class="d-amb"/><text x="570" y="116" text-anchor="middle" class="d-tb">call 2 of createCounter()</text><text x="570" y="142" text-anchor="middle" class="d-code">count = 0</text>
+  <rect x="90" y="190" width="200" height="44" rx="8" class="d-grn"/><text x="190" y="218" text-anchor="middle" class="d-t">a = increment</text>
+  <rect x="470" y="190" width="200" height="44" rx="8" class="d-grn"/><text x="570" y="218" text-anchor="middle" class="d-t">b = increment</text>
+  <line x1="190" y1="190" x2="190" y2="162" class="d-line" marker-end="url(#arr)"/><line x1="570" y1="190" x2="570" y2="162" class="d-line" marker-end="url(#arr)"/>
+  <line x1="190" y1="90" x2="190" y2="62" class="d-dash" marker-end="url(#arr)"/><line x1="570" y1="90" x2="570" y2="62" class="d-dash" marker-end="url(#arr)"/>
+  <text x="380" y="216" text-anchor="middle" class="d-m">[[Environment]]</text>
+  <text x="380" y="80" text-anchor="middle" class="d-m">outer link</text>
+</svg>

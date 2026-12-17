@@ -1,0 +1,123 @@
+<section class="topic" id="js-lang" data-title="Language deep dive" data-group="Language">
+  <div class="topic-head">
+    <div><h2>JavaScript language deep dive</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="jl-coercion">Types, coercion and equality quirks</label>
+    <label class="check"><input type="checkbox" id="jl-hoisting">Hoisting, TDZ and the scope chain in detail</label>
+    <label class="check"><input type="checkbox" id="jl-copy">References, shallow vs deep copy, immutability</label>
+    <label class="check"><input type="checkbox" id="jl-iter">Iterators and generators</label>
+    <label class="check"><input type="checkbox" id="jl-proxy">Proxy and Reflect</label>
+    <label class="check"><input type="checkbox" id="jl-modules">ES modules vs CommonJS</label>
+    <label class="check"><input type="checkbox" id="jl-gc">Garbage collection, WeakMap, WeakRef</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Everything is passed by value; for an object that value is a reference.</li>
+    <li>Function declarations are hoisted with their body, <code>var</code> as undefined, <code>let</code> and <code>const</code> can't be read before their line.</li>
+    <li>A generator can pause: <code>yield</code> gives a value, <code>next()</code> continues.</li>
+    <li><code>Proxy</code> intercepts reads and writes; Vue's reactivity is built on it.</li>
+    <li>ES modules are static, so bundlers can drop unused exports. CommonJS <code>require</code> is decided at runtime.</li>
+    <li>Memory is freed when nothing reachable points to an object; <code>WeakMap</code> doesn't keep its keys alive.</li>
+  </ul>
+  </div>
+
+  <h3>Types and coercion</h3>
+  <p>Seven primitives (<code>string</code>, <code>number</code>, <code>bigint</code>, <code>boolean</code>, <code>undefined</code>, <code>null</code>, <code>symbol</code>) are copied by value; everything else is an object, passed as a reference. <code>==</code> converts types before comparing; <code>===</code> doesn't.</p>
+<pre><code>typeof null            // 'object'  (a historic bug)
+typeof function () {}  // 'function'
+0.1 + 0.2 === 0.3      // false → compare with Math.abs(a - b) &lt; Number.EPSILON
+NaN === NaN            // false → Number.isNaN(x) or Object.is(x, NaN)
+[] + {}                // '[object Object]'  (both become strings)
+'5' - 2                // 3   (- converts to number)
+'5' + 2                // '52' (+ prefers strings)
+null == undefined      // true, and == null is the one acceptable use of ==
+[1, 10, 2].sort()      // [1, 10, 2] → default sort compares strings; pass (a, b) =&gt; a - b</code></pre>
+
+  <h3>Hoisting and the temporal dead zone</h3>
+  <figure class="diagram">
+    <!-- image: js-lang/hoisting-function-declarations-fully-hoisted-var.svg -->
+  </figure>
+
+  <h3>References, copies and immutability</h3>
+<pre><code>const a = { user: { name: 'Ana' }, tags: ['x'] };
+
+const shallow = { ...a };            // new outer object, SAME nested objects
+shallow.user.name = 'Bo';            // a.user.name is now 'Bo' too
+
+const deep = structuredClone(a);     // real deep copy (handles Dates, Maps, cycles; not functions)
+
+Object.freeze(a);                    // shallow: a.user.name can still change
+
+// Immutable updates, as React state expects:
+const next = { ...a, user: { ...a.user, name: 'Bo' } };
+const sorted = a.tags.toSorted();    // ES2023 non-mutating: toSorted, toReversed, toSpliced, with</code></pre>
+
+  <h3>Iterators and generators</h3>
+<pre><code>// Anything with [Symbol.iterator] works with for…of, spread and destructuring
+class Range {
+  constructor(private from: number, private to: number) {}
+  *[Symbol.iterator]() { for (let i = this.from; i &lt;= this.to; i++) yield i; }
+}
+[...new Range(1, 4)];   // [1, 2, 3, 4]
+
+// Generators are lazy: values are produced only when asked for
+function* ids() { let id = 0; while (true) yield ++id; }
+const gen = ids();
+gen.next().value;   // 1
+gen.next().value;   // 2 (an infinite sequence is fine, nothing runs ahead)</code></pre>
+
+  <h3>Proxy and Reflect</h3>
+  <p>A <code>Proxy</code> intercepts operations on an object (get, set, delete, has…). <code>Reflect</code> performs the default behavior. Vue 3, MobX and Immer are built on this.</p>
+<pre><code>function reactive&lt;T extends object&gt;(target: T, onChange: (key: PropertyKey) =&gt; void) {
+  return new Proxy(target, {
+    set(obj, key, value, receiver) {
+      const ok = Reflect.set(obj, key, value, receiver);   // default behavior
+      onChange(key);                                      // plus our side effect
+      return ok;
+    },
+  });
+}
+const state = reactive({ count: 0 }, key =&gt; console.log(`${String(key)} changed`));
+state.count++;   // "count changed"</code></pre>
+
+  <h3>ES modules vs CommonJS</h3>
+  <table>
+    <thead><tr><th></th><th>ES modules</th><th>CommonJS</th></tr></thead>
+    <tbody>
+      <tr><td>Syntax</td><td><code>import</code> / <code>export</code></td><td><code>require()</code> / <code>module.exports</code></td></tr>
+      <tr><td>Loading</td><td>static, analysed before running, async</td><td>dynamic, synchronous at runtime</td></tr>
+      <tr><td>Tree shaking</td><td>yes: imports are known at build time</td><td>hard: <code>require</code> can be computed</td></tr>
+      <tr><td>Bindings</td><td>live: importers see later changes</td><td>you get the <code>exports</code> object itself; a destructured value is a copy and doesn't update</td></tr>
+      <tr><td>Top-level <code>await</code></td><td>yes</td><td>no</td></tr>
+      <tr><td>Where</td><td>browsers, modern Node (<code>"type": "module"</code>)</td><td>older Node packages</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Garbage collection and weak references</h3>
+  <p>The engine frees objects that are no longer reachable from the roots (globals, the stack). A <code>WeakMap</code> key doesn't keep its object alive, so metadata attached to DOM nodes or objects disappears with them.</p>
+<pre><code>const meta = new WeakMap&lt;Element, { clicks: number }&gt;();
+meta.set(button, { clicks: 0 });
+// When button is removed from the DOM and dropped everywhere else,
+// its entry is collected automatically. A Map would leak it.</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Are objects passed by reference in JavaScript?</summary><div class="ans">
+    <p>Strictly, everything is passed by value, but for objects that value <em>is</em> a reference. So a function can mutate the object you passed (<code>obj.x = 1</code> is visible outside), but reassigning the parameter (<code>obj = {}</code>) doesn't affect the caller.</p></div></details>
+  <details class="qa" data-quiz="code"><summary>What's the output?</summary><div class="ans">
+<pre><code>console.log(typeof foo, typeof bar);
+var foo = () =&gt; 1;
+function bar() {}
+// 'undefined' 'function'</code></pre>
+    <p><code>var foo</code> is hoisted as <code>undefined</code> (the arrow function is assigned later); the function declaration <code>bar</code> is hoisted with its body.</p></div></details>
+  <details class="qa"><summary>Why does tree shaking need ES modules?</summary><div class="ans">
+    <p>ESM imports and exports are static: the bundler can see exactly which exports are used without running the code, and drop the rest. With CommonJS, <code>require(someVariable)</code> and <code>module.exports</code> mutations are only known at runtime. Side effects at module level (polyfills, CSS imports) also block removal, which is why packages declare <code>"sideEffects": false</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=k2kVPWPmagQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>JavaScript generators in 7 minutes<small>Generators as lazy iterators</small></span></a>
+    <a href="https://www.youtube.com/watch?v=NoUPIQobeLw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>ES6 iterator and generator fundamentals<small>The iteration protocol</small></span></a>
+    <a href="https://www.youtube.com/watch?v=_8G5jf_Mi64" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Hacking JavaScript with Proxies and Reflection<small>Erick Wendel</small></span></a>
+    <a href="https://www.youtube.com/watch?v=IDL-AL17hj4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>CommonJS vs ES Modules: everything you need to know<small>Module systems compared</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+coercion+hoisting+tdz+explained" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="js-lang"></div>
+</section>

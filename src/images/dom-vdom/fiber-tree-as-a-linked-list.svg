@@ -1,0 +1,18 @@
+<svg viewBox="0 0 760 230" role="img" aria-label="Fiber tree as a linked list: each fiber points to its first child, its next sibling and its parent (return); the current tree and the work-in-progress tree are linked by alternate pointers">
+  <rect x="40" y="20" width="120" height="36" rx="8" class="d-acc"/><text x="100" y="43" text-anchor="middle" class="d-t">App</text>
+  <rect x="40" y="100" width="120" height="36" rx="8" class="d-acc"/><text x="100" y="123" text-anchor="middle" class="d-t">Navbar</text>
+  <rect x="220" y="100" width="120" height="36" rx="8" class="d-acc"/><text x="280" y="123" text-anchor="middle" class="d-t">Main</text>
+  <rect x="220" y="180" width="120" height="36" rx="8" class="d-acc"/><text x="280" y="203" text-anchor="middle" class="d-t">List</text>
+  <line x1="90" y1="56" x2="90" y2="98" class="d-line" marker-end="url(#arr)"/><text x="80" y="82" text-anchor="end" class="d-m">child</text>
+  <line x1="160" y1="118" x2="218" y2="118" class="d-line" marker-end="url(#arr)"/><text x="189" y="110" text-anchor="middle" class="d-m">sibling</text>
+  <line x1="270" y1="136" x2="270" y2="178" class="d-line" marker-end="url(#arr)"/><text x="262" y="162" text-anchor="end" class="d-m">child</text>
+  <path d="M300 100 Q300 40 162 38" class="d-dash" marker-end="url(#arr)"/><text x="292" y="62" class="d-m">return</text>
+  <rect x="420" y="20" width="320" height="196" rx="10" class="d-box"/>
+  <text x="580" y="46" text-anchor="middle" class="d-tb">Two trees (double buffering)</text>
+  <rect x="440" y="62" width="130" height="40" rx="8" class="d-grn"/><text x="505" y="87" text-anchor="middle" class="d-t">current</text>
+  <rect x="590" y="62" width="130" height="40" rx="8" class="d-amb"/><text x="655" y="87" text-anchor="middle" class="d-t">work-in-progress</text>
+  <line x1="570" y1="82" x2="588" y2="82" class="d-line"/><text x="580" y="120" text-anchor="middle" class="d-m">linked by "alternate"</text>
+  <text x="580" y="150" text-anchor="middle" class="d-m">render builds work-in-progress;</text>
+  <text x="580" y="170" text-anchor="middle" class="d-m">commit swaps the pointer:</text>
+  <text x="580" y="190" text-anchor="middle" class="d-m">it becomes current</text>
+</svg>

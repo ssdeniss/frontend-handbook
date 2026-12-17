@@ -1,0 +1,12 @@
+<svg viewBox="0 0 760 150" role="img" aria-label="Five stages of a page: build, network, start, render, interaction, with the main lever for each">
+  <rect x="10" y="30" width="132" height="64" rx="8" class="d-vio"/><text x="76" y="58" text-anchor="middle" class="d-tb">Build</text><text x="76" y="76" text-anchor="middle" class="d-m">less code</text>
+  <line x1="144" y1="62" x2="160" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <rect x="162" y="30" width="132" height="64" rx="8" class="d-acc"/><text x="228" y="58" text-anchor="middle" class="d-tb">Network</text><text x="228" y="76" text-anchor="middle" class="d-m">fewer trips</text>
+  <line x1="296" y1="62" x2="312" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <rect x="314" y="30" width="132" height="64" rx="8" class="d-amb"/><text x="380" y="58" text-anchor="middle" class="d-tb">Start</text><text x="380" y="76" text-anchor="middle" class="d-m">less JavaScript</text>
+  <line x1="448" y1="62" x2="464" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <rect x="466" y="30" width="132" height="64" rx="8" class="d-grn"/><text x="532" y="58" text-anchor="middle" class="d-tb">Render</text><text x="532" y="76" text-anchor="middle" class="d-m">fewer updates</text>
+  <line x1="600" y1="62" x2="616" y2="62" class="d-line" marker-end="url(#arr)"/>
+  <rect x="618" y="30" width="132" height="64" rx="8" class="d-red"/><text x="684" y="58" text-anchor="middle" class="d-tb">Interaction</text><text x="684" y="76" text-anchor="middle" class="d-m">short tasks</text>
+  <text x="380" y="126" text-anchor="middle" class="d-m">Measure first, then fix the slowest stage. Work on a fast stage is wasted.</text>
+</svg>
