@@ -1,0 +1,29 @@
+<svg viewBox="0 0 760 190" role="img" aria-label="Sliding window on abcabcbb: the window abc has no repeats; the second a repeats; the start moves past the first a and the window becomes bca">
+  <rect x="20" y="16" width="40" height="40" rx="8" class="d-grn"/><text x="40" y="41" text-anchor="middle" class="d-code">a</text>
+  <rect x="66" y="16" width="40" height="40" rx="8" class="d-grn"/><text x="86" y="41" text-anchor="middle" class="d-code">b</text>
+  <rect x="112" y="16" width="40" height="40" rx="8" class="d-grn"/><text x="132" y="41" text-anchor="middle" class="d-code">c</text>
+  <rect x="158" y="16" width="40" height="40" rx="8" class="d-box"/><text x="178" y="41" text-anchor="middle" class="d-code">a</text>
+  <rect x="204" y="16" width="40" height="40" rx="8" class="d-box"/><text x="224" y="41" text-anchor="middle" class="d-code">b</text>
+  <rect x="250" y="16" width="40" height="40" rx="8" class="d-box"/><text x="270" y="41" text-anchor="middle" class="d-code">c</text>
+  <rect x="296" y="16" width="40" height="40" rx="8" class="d-box"/><text x="316" y="41" text-anchor="middle" class="d-code">b</text>
+  <rect x="342" y="16" width="40" height="40" rx="8" class="d-box"/><text x="362" y="41" text-anchor="middle" class="d-code">b</text>
+  <text x="410" y="41" text-anchor="start" class="d-t">abc: no repeats, best = 3</text>
+  <rect x="20" y="74" width="40" height="40" rx="8" class="d-red"/><text x="40" y="99" text-anchor="middle" class="d-code">a</text>
+  <rect x="66" y="74" width="40" height="40" rx="8" class="d-grn"/><text x="86" y="99" text-anchor="middle" class="d-code">b</text>
+  <rect x="112" y="74" width="40" height="40" rx="8" class="d-grn"/><text x="132" y="99" text-anchor="middle" class="d-code">c</text>
+  <rect x="158" y="74" width="40" height="40" rx="8" class="d-red"/><text x="178" y="99" text-anchor="middle" class="d-code">a</text>
+  <rect x="204" y="74" width="40" height="40" rx="8" class="d-box"/><text x="224" y="99" text-anchor="middle" class="d-code">b</text>
+  <rect x="250" y="74" width="40" height="40" rx="8" class="d-box"/><text x="270" y="99" text-anchor="middle" class="d-code">c</text>
+  <rect x="296" y="74" width="40" height="40" rx="8" class="d-box"/><text x="316" y="99" text-anchor="middle" class="d-code">b</text>
+  <rect x="342" y="74" width="40" height="40" rx="8" class="d-box"/><text x="362" y="99" text-anchor="middle" class="d-code">b</text>
+  <text x="410" y="99" text-anchor="start" class="d-t">the second a: a repeat</text>
+  <rect x="20" y="132" width="40" height="40" rx="8" class="d-box"/><text x="40" y="157" text-anchor="middle" class="d-code">a</text>
+  <rect x="66" y="132" width="40" height="40" rx="8" class="d-grn"/><text x="86" y="157" text-anchor="middle" class="d-code">b</text>
+  <rect x="112" y="132" width="40" height="40" rx="8" class="d-grn"/><text x="132" y="157" text-anchor="middle" class="d-code">c</text>
+  <rect x="158" y="132" width="40" height="40" rx="8" class="d-grn"/><text x="178" y="157" text-anchor="middle" class="d-code">a</text>
+  <rect x="204" y="132" width="40" height="40" rx="8" class="d-box"/><text x="224" y="157" text-anchor="middle" class="d-code">b</text>
+  <rect x="250" y="132" width="40" height="40" rx="8" class="d-box"/><text x="270" y="157" text-anchor="middle" class="d-code">c</text>
+  <rect x="296" y="132" width="40" height="40" rx="8" class="d-box"/><text x="316" y="157" text-anchor="middle" class="d-code">b</text>
+  <rect x="342" y="132" width="40" height="40" rx="8" class="d-box"/><text x="362" y="157" text-anchor="middle" class="d-code">b</text>
+  <text x="410" y="157" text-anchor="start" class="d-t">start jumps past the first a</text>
+</svg>

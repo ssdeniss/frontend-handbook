@@ -1,0 +1,350 @@
+<section class="topic" id="code-review" data-title="Code review" data-group="Interview">
+  <div class="topic-head">
+    <div><h2>Code review: finding problems and saying so</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="cr-order">Review in order: goal, correctness, security, design, tests, reading</label>
+    <label class="check"><input type="checkbox" id="cr-comment">Write comments with a reason, an example and a level</label>
+    <label class="check"><input type="checkbox" id="cr-react">Find the problems in the two React exercises</label>
+    <label class="check"><input type="checkbox" id="cr-ts">Find the problems in the API and reducer exercises</label>
+    <label class="check"><input type="checkbox" id="cr-tests">Notice a test that can never fail</label>
+    <label class="check"><input type="checkbox" id="cr-author">Write a description that makes my own pull request easy to review</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Read the goal first. Good code for the wrong problem is still wrong.</li>
+    <li>Order: correct, safe, well placed, tested, easy to read. Names come last.</li>
+    <li>Say the reason and a way out, not only "this is bad".</li>
+    <li>Mark what blocks the merge and what is only an idea.</li>
+    <li>Formatting belongs to tools, not to people.</li>
+    <li>Approve when the change makes the code better, even if it is not perfect.</li>
+  </ul>
+  </div>
+  <div class="key"><b>"Please review this code" is a common senior interview task.</b> They don't count your findings. They watch whether you see the bug that loses data before you talk about names, and whether a colleague would like to get your comments.</div>
+
+  <h3>What to look at, in this order</h3>
+  <figure class="diagram">
+    <!-- image: code-review/review-order-goal-correctness-security-design.svg -->
+    <figcaption>The further left, the more expensive a missed problem is. A wrong name costs a minute, a wrong goal costs a week.</figcaption>
+  </figure>
+
+  <h3>A pull request in ten minutes</h3>
+  <ol>
+    <li>Read the description and the ticket. Can you say the goal in one sentence? If not, that is your first comment.</li>
+    <li>Look at the list of files. What is surprising? What is missing: a test, a migration, a translation?</li>
+    <li>Start with the heart of the change, usually one or two files. If the idea is wrong there, stop and talk before you comment on details.</li>
+    <li>Read the tests: they say what the author thought of.</li>
+    <li>Ask at each input: what if it is empty, slow, wrong, or comes twice?</li>
+    <li>For UI, run it. Keyboard, small screen, slow network.</li>
+  </ol>
+
+  <h3>How to write a comment</h3>
+  <div class="compare">
+    <div><span class="label bad">Only a verdict</span>
+<pre><code>This is wrong, why did you do it like that?
+
+Use useMemo here.
+
+Bad naming.</code></pre></div>
+    <div><span class="label good">Reason, example, way out</span>
+<pre><code>Blocking: if two searches overlap, the older
+answer can arrive last and replace the new one.
+Aborting in the cleanup would fix it.
+
+Question: can the list be longer than a page?
+If yes, filtering on every key press may be slow.
+
+Nit: isOpen reads better than flag.</code></pre></div>
+  </div>
+  <table>
+    <thead><tr><th>Level</th><th>When</th><th>What the author does</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Blocking</strong></td><td>bug, security, lost data, public API</td><td>must fix or convince you</td></tr>
+      <tr><td><strong>Suggestion</strong></td><td>you see a better way</td><td>decides alone</td></tr>
+      <tr><td><strong>Question</strong></td><td>you don't understand it</td><td>answers, best in the code itself</td></tr>
+      <tr><td><strong>Nit</strong></td><td>taste, small wording</td><td>may ignore it</td></tr>
+      <tr><td><strong>Praise</strong></td><td>you learned something</td><td>does it again</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Questions by what the change touches</h3>
+  <table>
+    <thead><tr><th>In the diff</th><th>Ask</th></tr></thead>
+    <tbody>
+      <tr><td><code>useEffect</code></td><td>Is it needed at all, or can it be computed? What does the cleanup do? Is an object in the dependencies?</td></tr>
+      <tr><td>a request</td><td>Error status? Slow answer? Old answer after a new one? Sent twice?</td></tr>
+      <tr><td>a list</td><td>Stable key? Empty state? What about 10,000 rows?</td></tr>
+      <tr><td>a form</td><td>Labels, keyboard, error text? Is the input kept after an error? Validated on the server too?</td></tr>
+      <tr><td>state or context</td><td>Can it be derived? Does it live as low as possible? Who renders when it changes?</td></tr>
+      <tr><td>types</td><td>Where are <code>any</code>, <code>as</code> and <code>!</code>, and what happens when they are wrong?</td></tr>
+      <tr><td>an API route or Server Action</td><td>Who may call it? Is the input checked? Does the answer contain too much?</td></tr>
+      <tr><td>a new package</td><td>Size, maintenance, license? Could ten lines replace it?</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Exercises: find the problems</h3>
+  <p>Read each one for three minutes and say your comments out loud, the most important first. Then open the solution. A longer one waits in <a href="#mock-interview">Mock interview</a>, and a Server Action in <a href="#nextjs">Next.js</a>.</p>
+
+  <details class="qa ex"><summary>1 · A product search</summary><div class="ans">
+    <p>"It works on my computer." Find at least six problems.</p>
+<pre><code>function Search({ query }: { query: string }) {
+  const [items, setItems] = useState&lt;any[]&gt;([]);
+  const [count, setCount] = useState(0);
+
+  useEffect(() =&gt; {
+    fetch('/api/products?q=' + query)
+      .then(res =&gt; res.json())
+      .then(data =&gt; {
+        setItems(data);
+        setCount(data.length);
+      });
+  }, [query]);
+
+  return (
+    &lt;div&gt;
+      &lt;p&gt;{count} results&lt;/p&gt;
+      {items.map((item, i) =&gt; &lt;div key={i} onClick={() =&gt; open('/p/' + item.id)}&gt;{item.name}&lt;/div&gt;)}
+    &lt;/div&gt;
+  );
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>Race:</strong> a slow old answer replaces the new one. Users see results for another word.</li>
+    <li><strong>No error handling:</strong> for status 500 the code treats the error body as a list and breaks on <code>map</code>.</li>
+    <li><strong>The query is not encoded:</strong> a search for <code>a&amp;b</code> sends only <code>a</code>.</li>
+    <li><strong>Not usable with a keyboard:</strong> a <code>div</code> with a click, where a link is needed. No new tab either.</li>
+    <li><code>count</code> is a copy of <code>items.length</code>, and <code>any</code> hides mistakes.</li>
+    <li>Index as key, and no loading state.</li>
+  </ol>
+<pre><code>function Search({ query }: { query: string }) {
+  const [items, setItems] = useState&lt;Product[]&gt;([]);
+  const [status, setStatus] = useState&lt;'loading' | 'ready' | 'error'&gt;('loading');
+
+  useEffect(() =&gt; {
+    const ctrl = new AbortController();
+    setStatus('loading');
+    fetch(`/api/products?${new URLSearchParams({ q: query })}`, { signal: ctrl.signal })
+      .then(res =&gt; { if (!res.ok) throw new Error(`HTTP ${res.status}`); return res.json(); })
+      .then(data =&gt; { setItems(data); setStatus('ready'); })
+      .catch(() =&gt; { if (!ctrl.signal.aborted) setStatus('error'); });
+    return () =&gt; ctrl.abort();
+  }, [query]);
+
+  if (status === 'error') return &lt;p role="alert"&gt;Search does not work right now.&lt;/p&gt;;
+  return (
+    &lt;section aria-busy={status === 'loading'}&gt;
+      &lt;p role="status"&gt;{status === 'ready' &amp;&amp; `${items.length} results`}&lt;/p&gt;
+      &lt;ul&gt;{items.map(item =&gt; &lt;li key={item.id}&gt;&lt;a href={`/p/${item.id}`}&gt;{item.name}&lt;/a&gt;&lt;/li&gt;)}&lt;/ul&gt;
+    &lt;/section&gt;
+  );
+}</code></pre>
+    <p>In a real project I would suggest TanStack Query here and not more code in the effect.</p></details></div></details>
+
+  <details class="qa ex"><summary>2 · A hook for the window width</summary><div class="ans">
+    <p>It is used in twenty components. The team says that the page becomes slow.</p>
+<pre><code>function useWidth() {
+  const [width, setWidth] = useState(window.innerWidth);
+  useEffect(() =&gt; {
+    window.addEventListener('resize', () =&gt; setWidth(window.innerWidth));
+    return () =&gt; window.removeEventListener('resize', () =&gt; setWidth(window.innerWidth));
+  });
+  return width;
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>It never removes a listener:</strong> the cleanup passes a new function, so nothing matches.</li>
+    <li><strong>No dependency array:</strong> one more listener after every render. Together with the first point this is a leak that grows.</li>
+    <li><strong>It breaks on the server:</strong> there is no <code>window</code> there.</li>
+    <li>It renders on every pixel, but the components only need "small or not". Often CSS can do that alone.</li>
+  </ol>
+<pre><code>const query = '(max-width: 600px)';
+const subscribe = (notify: () =&gt; void) =&gt; {
+  const media = window.matchMedia(query);
+  media.addEventListener('change', notify);
+  return () =&gt; media.removeEventListener('change', notify);
+};
+const useIsSmall = () =&gt; useSyncExternalStore(
+  subscribe,
+  () =&gt; window.matchMedia(query).matches,
+  () =&gt; false,                                   // on the server: assume a big screen
+);</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>3 · A function that loads an order</summary><div class="ans">
+    <p>What will the caller see when the order does not exist?</p>
+<pre><code>async function getOrder(id: any, refresh: boolean) {
+  try {
+    const res = await fetch('/api/orders/' + id + (refresh ? '?refresh=1' : ''));
+    return (await res.json()) as Order;
+  } catch (e) {
+    console.log(e);
+  }
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>The error is swallowed:</strong> the caller gets <code>undefined</code> and crashes somewhere else, or shows an empty page.</li>
+    <li><strong>Status is not checked:</strong> <code>fetch</code> does not throw for 404, so the error body is returned as an order.</li>
+    <li><strong><code>as Order</code> is a promise nobody checked.</strong> A changed API is noticed by users.</li>
+    <li><code>id: any</code> goes into the URL without encoding.</li>
+    <li><code>getOrder(id, true)</code>: nobody can read what <code>true</code> means.</li>
+  </ol>
+<pre><code>const OrderSchema = z.object({ id: z.string(), total: z.number() });
+type Order = z.infer&lt;typeof OrderSchema&gt;;
+
+async function getOrder(id: string, { refresh = false } = {}): Promise&lt;Order&gt; {
+  const res = await fetch(`/api/orders/${encodeURIComponent(id)}${refresh ? '?refresh=1' : ''}`);
+  if (!res.ok) throw new Error(`Order ${id}: HTTP ${res.status}`);
+  return OrderSchema.parse(await res.json());    // a wrong answer fails here, not in a component
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>4 · A cart reducer</summary><div class="ans">
+    <p>The badge in the header does not update, and one customer paid 0.30000000000000004.</p>
+<pre><code>function cart(state: BadState, action: { type: string; item: Item }) {
+  switch (action.type) {
+    case 'add':
+      state.items.push(action.item);
+      state.items.sort((a, b) =&gt; a.price - b.price);
+      state.total += action.item.price * action.item.qty;
+      state.updatedAt = Date.now();
+      return state;
+  }
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>It changes the old state and returns it:</strong> React compares the reference, sees no change and does not render.</li>
+    <li><strong>Money as a float:</strong> <code>0.1 * 3</code> is not <code>0.3</code>. Count in cents.</li>
+    <li><strong>The total is stored next to the items,</strong> so the two can disagree. Compute it.</li>
+    <li>An unknown action returns <code>undefined</code> and the whole cart is gone.</li>
+    <li><code>Date.now()</code> makes the reducer impure. In Strict Mode React calls it twice on purpose, and the item is added twice too.</li>
+    <li>Sorting is a question of the view, not of the data.</li>
+  </ol>
+<pre><code>type CartItem = { id: string; cents: number; qty: number };
+type Action = { type: 'added'; item: CartItem } | { type: 'removed'; id: string };
+
+function cart(items: CartItem[], action: Action): CartItem[] {
+  switch (action.type) {
+    case 'added': {
+      const { item } = action;
+      return items.some(i =&gt; i.id === item.id)
+        ? items.map(i =&gt; (i.id === item.id ? { ...i, qty: i.qty + item.qty } : i))
+        : [...items, item];
+    }
+    case 'removed':
+      return items.filter(i =&gt; i.id !== action.id);
+  }
+}
+const totalCents = (items: CartItem[]) =&gt; items.reduce((sum, i) =&gt; sum + i.cents * i.qty, 0);
+const byPrice = (items: CartItem[]) =&gt; items.toSorted((a, b) =&gt; a.cents - b.cents);</code></pre>
+    <p>With a union of actions, TypeScript knows that every case returns a cart.</p></details></div></details>
+
+  <details class="qa ex"><summary>5 · A comment from a user</summary><div class="ans">
+    <p>Read it as an attacker. What can a comment do to the other readers?</p>
+<pre><code>function Comment({ comment }: { comment: CommentType }) {
+  const token = localStorage.getItem('token');
+  return (
+    &lt;div&gt;
+      &lt;a href={comment.website} target="_blank"&gt;{comment.author}&lt;/a&gt;
+      &lt;div dangerouslySetInnerHTML={{ __html: comment.html }} /&gt;
+      &lt;div className="delete" onClick={() =&gt; fetch(`/api/comments/${comment.id}/delete?token=${token}`)}&gt;x&lt;/div&gt;
+    &lt;/div&gt;
+  );
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>Stored XSS:</strong> HTML from a user runs in the browser of every reader.</li>
+    <li><strong>The token is in <code>localStorage</code>,</strong> so that script can read it. And it is put into the URL, where logs keep it.</li>
+    <li><strong>Delete with GET:</strong> a simple image tag on another site can call it if the login is in a cookie.</li>
+    <li><strong>The website is not checked:</strong> an address can start with <code>javascript:</code>. React 19 blocks exactly that, but other places and older versions do not.</li>
+    <li>A <code>div</code> is not a button, and "x" has no name for a screen reader.</li>
+  </ol>
+<pre><code>function webLink(value: string): string | undefined {
+  const url = URL.parse(value);                  // null for a broken address
+  return url &amp;&amp; ['https:', 'http:'].includes(url.protocol) ? url.href : undefined;
+}
+
+type Props = { comment: { id: string; author: string; website: string; text: string }; onDelete: (id: string) =&gt; void };
+
+function Comment({ comment, onDelete }: Props) {
+  const name = useId();
+  return (
+    &lt;article aria-labelledby={name}&gt;
+      &lt;a id={name} href={webLink(comment.website)} rel="nofollow ugc"&gt;{comment.author}&lt;/a&gt;
+      &lt;p&gt;{comment.text}&lt;/p&gt;
+      &lt;button type="button" aria-label={`Delete the comment by ${comment.author}`} onClick={() =&gt; onDelete(comment.id)}&gt;×&lt;/button&gt;
+    &lt;/article&gt;
+  );
+}</code></pre>
+    <p>If comments need formatting, clean the HTML with DOMPurify. The server still decides who may delete. More in <a href="#web-attacks">XSS, CSRF and web attacks</a>.</p></details></div></details>
+
+  <details class="qa ex"><summary>6 · Tests that are always green</summary><div class="ans">
+    <p>All of them pass. Which of them can fail?</p>
+<pre><code>test('shows an error', () =&gt; {
+  render(&lt;Login /&gt;);
+  expect(screen.findByText('Wrong password')).toBeTruthy();
+});
+
+test('renders', () =&gt; {
+  const { container } = render(&lt;Dashboard /&gt;);
+  expect(container).toMatchSnapshot();
+});
+
+test('saves', async () =&gt; {
+  render(&lt;Profile /&gt;);
+  fireEvent.click(document.querySelector('.btn-2'));
+  await new Promise(r =&gt; setTimeout(r, 1000));
+  expect(api.save).toHaveBeenCalled();
+});</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+    <ol>
+    <li><strong>The first can never fail:</strong> <code>findByText</code> returns a promise, and a promise is always truthy. It needs <code>await</code>, and somebody has to submit the form.</li>
+    <li><strong>The second fails for every change,</strong> so people update the snapshot without reading. It does not say what matters.</li>
+    <li><strong>The third waits one second:</strong> too long on a good day, too short on a busy CI. And <code>.btn-2</code> breaks when the style changes.</li>
+    <li>It checks that <code>save</code> was called, but not with what.</li>
+  </ol>
+<pre><code>test('shows an error for a wrong password', async () =&gt; {
+  const user = userEvent.setup();
+  render(&lt;Login /&gt;);
+  await user.type(screen.getByLabelText('Password'), 'wrong');
+  await user.click(screen.getByRole('button', { name: 'Log in' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Wrong password');
+});</code></pre>
+    <p>A quick way to check a test in a review: break the code on purpose. If the test stays green, it protects nothing.</p></details></div></details>
+
+  <h3>When you are the author</h3>
+  <ul>
+    <li><strong>Small.</strong> One idea per pull request. Put a rename or a move in its own one.</li>
+    <li><strong>Review it yourself first,</strong> in the browser, as a stranger. You will find a forgotten log.</li>
+    <li><strong>Say where to look</strong> and where you are not sure.</li>
+    <li><strong>Answer every comment,</strong> even with "done". If you explain something, put the explanation into the code.</li>
+  </ul>
+<pre><code>## Why
+Search sometimes shows results for an older word (#482).
+
+## What
+- abort the previous request when the query changes
+- show an error instead of an empty list
+
+## How to check
+Network: Slow 4G. Type "shoes", then quickly "shirt".
+
+## Not in this PR
+Caching. Planned with TanStack Query in #490.</code></pre>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>The author disagrees with your comment. What do you do?</summary><div class="ans">
+    <p>I ask what they see that I don't, and say what I am afraid of with an example. If it is taste, I let it go. If it is a bug, I show it with a failing test. After two rounds in writing we talk for five minutes and write the result in the pull request. If it is a real question for the team, we decide it once and make it a rule.</p></div></details>
+  <details class="qa"><summary>You get a pull request with 2000 changed lines.</summary><div class="ans">
+    <p>First I ask whether it can be split: moves and renames apart from the new behaviour. If it can't, I ask the author to walk me through it, and review the risky parts carefully: data, permissions, public API. I say openly what I did not read. An "LGTM" for 2000 lines is not a review.</p></div></details>
+  <details class="qa"><summary>How do you start a review task in an interview?</summary><div class="ans">
+    <p>With questions: what should this do, who uses it, how much data? Then I read it once without speaking and say the biggest risk first. For each finding: what happens, when, and how I would fix it. At the end I name one thing that is good, and what I would not change now.</p></div></details>
+  <details class="qa"><summary>Reviews in the team take three days. How do you help?</summary><div class="ans">
+    <p>I look at why. Usually the pull requests are too big, or nobody feels responsible. So: smaller changes, one named reviewer, a shared habit of looking first thing in the morning and after lunch, and tools for everything a machine can check. Then I measure the time to the first answer again.</p></div></details>
+  <details class="qa"><summary>An AI tool already reviewed it. Do you still need a person?</summary><div class="ans">
+    <p>Yes, for a different job. A tool is good at the known patterns: a missing cleanup, an unchecked status. It does not know why we build this, what the team decided last month, or who will maintain it. I let it go first, check its claims, and use my time for the goal and the design. The person who approves is responsible.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=LheeJPkdCu8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to review a pull request like a senior developer<small>Matt Stauffer</small></span></a>
+    <a href="https://www.youtube.com/watch?v=DWCO02rBrAg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to give code review feedback in English<small>Tech English Voices</small></span></a>
+    <a href="https://www.youtube.com/watch?v=OG9PsCnfIR8" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Refactoring junior React code: real examples<small>Monsterlessons Academy</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=code+review+best+practices+frontend" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="code-review"></div>
+</section>

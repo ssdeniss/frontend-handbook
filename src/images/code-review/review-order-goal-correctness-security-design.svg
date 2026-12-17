@@ -1,0 +1,8 @@
+<svg viewBox="0 0 760 100" role="img" aria-label="Review order: goal, correctness, security, design, tests, readability">
+  <rect x="8" y="18" width="112" height="64" rx="8" class="d-acc"/><text x="64" y="46" text-anchor="middle" class="d-tb">1 · Goal</text><text x="64" y="64" text-anchor="middle" class="d-m">right problem?</text>
+  <rect x="133" y="18" width="112" height="64" rx="8" class="d-red"/><text x="189" y="46" text-anchor="middle" class="d-tb">2 · Correct</text><text x="189" y="64" text-anchor="middle" class="d-m">edges, errors</text>
+  <rect x="258" y="18" width="112" height="64" rx="8" class="d-red"/><text x="314" y="46" text-anchor="middle" class="d-tb">3 · Safe</text><text x="314" y="64" text-anchor="middle" class="d-m">input, secrets</text>
+  <rect x="383" y="18" width="112" height="64" rx="8" class="d-amb"/><text x="439" y="46" text-anchor="middle" class="d-tb">4 · Design</text><text x="439" y="64" text-anchor="middle" class="d-m">right place?</text>
+  <rect x="508" y="18" width="112" height="64" rx="8" class="d-amb"/><text x="564" y="46" text-anchor="middle" class="d-tb">5 · Tests</text><text x="564" y="64" text-anchor="middle" class="d-m">can they fail?</text>
+  <rect x="633" y="18" width="112" height="64" rx="8" class="d-grn"/><text x="689" y="46" text-anchor="middle" class="d-tb">6 · Reading</text><text x="689" y="64" text-anchor="middle" class="d-m">names, size</text>
+</svg>

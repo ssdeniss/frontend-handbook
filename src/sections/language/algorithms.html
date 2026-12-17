@@ -1,0 +1,300 @@
+<section class="topic" id="algorithms" data-title="Algorithms" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Algorithms for frontend interviews</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="al-talk">Can go through a task out loud: example, simple version, cost, better version</label>
+    <label class="check"><input type="checkbox" id="al-patterns">Recognise the pattern from the words of the task</label>
+    <label class="check"><input type="checkbox" id="al-window">Two pointers and sliding window without an off-by-one mistake</label>
+    <label class="check"><input type="checkbox" id="al-search">Binary search, including "the first one that…"</label>
+    <label class="check"><input type="checkbox" id="al-graph">BFS on a grid or a graph</label>
+    <label class="check"><input type="checkbox" id="al-traps">Know which array methods are slow inside a loop</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Most tasks are one of seven patterns. The words of the task point to the pattern.</li>
+    <li>A hash map turns "search for it again" into one lookup: O(n²) becomes O(n).</li>
+    <li>A sorted input is a hint: two pointers or binary search.</li>
+    <li>"Longest" or "best" part of an array or string: a sliding window.</li>
+    <li>"Fewest steps" without weights: BFS.</li>
+    <li>Say the simple solution and its cost first. A working O(n²) beats an unfinished O(n).</li>
+  </ul>
+  </div>
+  <div class="key"><b>Frontend rounds use easy and medium tasks.</b> They check how you think, whether you notice edge cases, and whether you know what your code costs. Structures such as LRU cache, stacks and trees are in <a href="#data-structures">Data structures</a>.</div>
+
+  <h3>How to go through a task</h3>
+  <ol>
+    <li><strong>Repeat it with an example.</strong> "So for <code>[2, 7, 11]</code> and 9 the answer is the indexes 0 and 1?"</li>
+    <li><strong>Ask about the edges.</strong> Empty input, one item, repeats, negative numbers, how big it gets, whether you may change the input.</li>
+    <li><strong>Say the simple solution and its cost.</strong> "Two loops, O(n²). It works, and I think we can do better."</li>
+    <li><strong>Find the repeated work.</strong> What do you compute or search for again and again? Store it.</li>
+    <li><strong>Write it, then run it by hand</strong> on the example, line by line, with the values.</li>
+    <li><strong>Finish with time and memory.</strong></li>
+  </ol>
+
+  <h3>From the words to the pattern</h3>
+  <table>
+    <thead><tr><th>The task says</th><th>Pattern</th><th>Time</th></tr></thead>
+    <tbody>
+      <tr><td>pair, repeat, count, group</td><td>hash map</td><td>O(n)</td></tr>
+      <tr><td>sorted array, pair, from both ends, in place</td><td>two pointers</td><td>O(n)</td></tr>
+      <tr><td>longest, shortest or best <em>continuous</em> part</td><td>sliding window</td><td>O(n)</td></tr>
+      <tr><td>sorted, "the first one that…"</td><td>binary search</td><td>O(log n)</td></tr>
+      <tr><td>how many ways, fewest coins, best total</td><td>recursion + memo (dynamic programming)</td><td>states × choices</td></tr>
+      <tr><td>fewest steps, nearest, levels</td><td>BFS</td><td>O(nodes + edges)</td></tr>
+      <tr><td>meetings, ranges, overlaps</td><td>sort by start, then one pass</td><td>O(n log n)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Hash map: remember what you saw</h3>
+  <p>Find two numbers that add up to the target. The simple version compares every pair. The better one asks at each number: did I already see the missing half?</p>
+<pre><code>function twoSum(nums, target) {
+  const seen = new Map();                        // number → its index
+  for (const [i, n] of nums.entries()) {
+    if (seen.has(target - n)) return [seen.get(target - n), i];
+    seen.set(n, i);                              // add after the check: an item can't pair with itself
+  }
+  return null;
+}
+twoSum([2, 7, 11, 15], 9);   // [0, 1]</code></pre>
+
+  <h3>Two pointers: use the order</h3>
+  <p>The same task, but the array is sorted. Now no extra memory is needed, because each step safely throws away one number.</p>
+<pre><code>function pairInSorted(nums, target) {
+  let left = 0, right = nums.length - 1;
+  while (left &lt; right) {
+    const sum = nums[left] + nums[right];
+    if (sum === target) return [left, right];
+    if (sum &lt; target) left++;                    // too small: only a bigger left can help
+    else right--;                                // too big: only a smaller right can help
+  }
+  return null;
+}
+pairInSorted([1, 3, 4, 6, 9], 10);   // [0, 4]</code></pre>
+
+  <h3>Sliding window: move the ends, keep the middle</h3>
+  <p>The length of the longest part without repeated characters. Instead of checking every part again, move the right end by one and fix the left end only when the rule breaks.</p>
+  <figure class="diagram">
+    <!-- image: algorithms/sliding-window-on-abcabcbb-the-window.svg -->
+    <figcaption>Both ends only move forward, so each character enters once and leaves once: O(n), even with a loop inside a loop.</figcaption>
+  </figure>
+<pre><code>function longestUnique(str) {
+  const lastSeen = new Map();                    // character → its last index
+  let start = 0, best = 0;
+  for (let end = 0; end &lt; str.length; end++) {
+    const before = lastSeen.get(str[end]);
+    if (before &gt;= start) start = before + 1;     // the repeat is inside the window: jump past it
+    lastSeen.set(str[end], end);
+    best = Math.max(best, end - start + 1);
+  }
+  return best;
+}
+longestUnique('abcabcbb');   // 3 ("abc")</code></pre>
+
+  <h3>Binary search: the first one that fits</h3>
+  <p>Learn one form well: "the first index where the condition becomes true". It finds an exact value too, and it has no <code>+1</code> or <code>-1</code> to guess. A virtual list uses it on every scroll.</p>
+<pre><code>// the first index whose value is &gt;= target, or the length if there is none
+function lowerBound(sorted, target) {
+  let low = 0, high = sorted.length;             // the answer is always inside [low, high]
+  while (low &lt; high) {
+    const mid = (low + high) &gt;&gt; 1;
+    if (sorted[mid] &lt; target) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+// a virtual list: which row is at the top after scrolling by 250px?
+const rowBottoms = [40, 120, 160, 300, 340];
+lowerBound(rowBottoms, 250);   // 3</code></pre>
+
+  <h3>Recursion with memory</h3>
+  <p>The fewest coins for an amount. Try every coin, solve the smaller amount, keep the answer. Without the <code>memo</code> line the same amounts are solved again and again: for coins 1, 3, 4 and the amount 30 that is 4.7 million calls instead of about a hundred.</p>
+<pre><code>function minCoins(coins, amount, memo = new Map()) {
+  if (amount === 0) return 0;
+  if (amount &lt; 0) return Infinity;
+  if (memo.has(amount)) return memo.get(amount);
+  const best = 1 + Math.min(...coins.map(c =&gt; minCoins(coins, amount - c, memo)));
+  memo.set(amount, best);
+  return best;                                   // Infinity: impossible
+}
+minCoins([1, 3, 4], 6);   // 2 (3 + 3). Taking the biggest coin first gives 4 + 1 + 1</code></pre>
+
+  <h3>BFS: the shortest way, level by level</h3>
+  <p>Cells with a dot are free, <code>#</code> is a wall. All cells at distance 1 come first, then all at distance 2, so the first time you reach the goal is the shortest way. DFS would find a way, but not always the shortest one.</p>
+<pre><code>function shortestPath(grid, [startRow, startCol], [endRow, endCol]) {
+  const key = (r, c) =&gt; `${r},${c}`;
+  const seen = new Set([key(startRow, startCol)]);
+  let level = [[startRow, startCol]];
+  for (let steps = 0; level.length; steps++) {
+    const next = [];
+    for (const [r, c] of level) {
+      if (r === endRow &amp;&amp; c === endCol) return steps;
+      for (const [nr, nc] of [[r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]]) {
+        if (grid[nr]?.[nc] !== '.' || seen.has(key(nr, nc))) continue;
+        seen.add(key(nr, nc));                   // mark when adding, not when visiting
+        next.push([nr, nc]);
+      }
+    }
+    level = next;
+  }
+  return -1;
+}
+shortestPath(['..#', '.#.', '...'], [0, 0], [2, 2]);   // 4</code></pre>
+
+  <h3>Intervals: sort, then one pass</h3>
+  <p>Merge busy times in a calendar. After sorting by start, a meeting can only touch the last block in the result.</p>
+<pre><code>function mergeIntervals(list) {
+  const result = [];
+  for (const [start, end] of list.toSorted((a, b) =&gt; a[0] - b[0])) {
+    const last = result.at(-1);
+    if (last &amp;&amp; start &lt;= last[1]) last[1] = Math.max(last[1], end);
+    else result.push([start, end]);              // a new array: the input stays unchanged
+  }
+  return result;
+}
+mergeIntervals([[9, 10], [13, 15], [9.5, 11], [14, 14.5]]);   // [[9, 11], [13, 15]]</code></pre>
+
+  <h3>Slow inside a loop</h3>
+  <p>These lines look like one step, but each of them walks through the whole array or object. The times are one run in Node 24; yours will differ, the gap will not.</p>
+  <table>
+    <thead><tr><th>Inside a loop</th><th>Instead</th><th>Measured</th></tr></thead>
+    <tbody>
+      <tr><td><code>queue.shift()</code>: moves every other item</td><td>an index, or an array per level as in the BFS above</td><td>100,000 items: 630 ms → 1 ms</td></tr>
+      <tr><td><code>list.includes(x)</code>, <code>list.find(…)</code></td><td>a <code>Set</code> or a <code>Map</code> made once before the loop</td><td>20,000 items: 240 ms → 2 ms</td></tr>
+      <tr><td><code>reduce((all, x) =&gt; [...all, x], [])</code></td><td><code>push</code> into an array you created here</td><td>20,000 items: 1.2 s → 1 ms</td></tr>
+      <tr><td><code>reduce((all, x) =&gt; ({ ...all, [x.id]: x }), {})</code></td><td><code>Object.fromEntries</code>, <code>Map</code></td><td>10,000 keys: seconds → 2 ms</td></tr>
+    </tbody>
+  </table>
+  <p>One more trap: <code>[10, 9, 1].sort()</code> gives <code>[1, 10, 9]</code>, because the default order compares text. For numbers write <code>(a, b) =&gt; a - b</code>.</p>
+
+  <h3>Exercises</h3>
+
+  <details class="qa ex"><summary>1 · Group words made of the same letters</summary><div class="ans">
+    <p><code>['listen', 'cat', 'silent', 'act']</code> → two groups. Which key is the same for all words of a group?</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function groupAnagrams(words) {
+  const keyOf = word =&gt; [...word].sort().join('');       // "listen" and "silent" → "eilnst"
+  return [...Map.groupBy(words, keyOf).values()];
+}
+groupAnagrams(['listen', 'cat', 'silent', 'act']);   // [['listen', 'silent'], ['cat', 'act']]
+// n words of length k: O(n · k log k) time, O(n · k) memory</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>2 · Move all zeros to the end, without a second array</summary><div class="ans">
+    <p>Keep the order of the other numbers.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function moveZeros(nums) {
+  let write = 0;                                 // the next place for a non-zero number
+  for (let read = 0; read &lt; nums.length; read++) {
+    if (nums[read] !== 0) {
+      [nums[write], nums[read]] = [nums[read], nums[write]];
+      write++;
+    }
+  }
+  return nums;
+}
+moveZeros([0, 1, 0, 3, 12]);   // [1, 3, 12, 0, 0]: O(n) time, O(1) memory</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>3 · The best N days in a row</summary><div class="ans">
+    <p>You get sales per day. Return the biggest total of <code>days</code> days in a row, or <code>null</code> if there are too few.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function bestWindow(sales, days) {
+  if (sales.length &lt; days) return null;
+  let sum = 0;
+  for (let i = 0; i &lt; days; i++) sum += sales[i];
+  let best = sum;
+  for (let i = days; i &lt; sales.length; i++) {
+    sum += sales[i] - sales[i - days];           // one day in, one day out
+    best = Math.max(best, sum);
+  }
+  return best;
+}
+bestWindow([3, 1, 5, 2, 8, 1], 3);   // 15 (5 + 2 + 8)
+// O(n) instead of O(n · days). Starting with best = 0 would be wrong for negative numbers</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>4 · Which release broke it?</summary><div class="ans">
+    <p>There are 1000 releases, the last one is broken, and one check takes a minute. Find the first broken one with as few checks as possible. This is what <code>git bisect</code> does.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>async function firstBad(count, isBad) {
+  let low = 0, high = count - 1;                 // we know that the last release is bad
+  while (low &lt; high) {
+    const mid = (low + high) &gt;&gt; 1;
+    if (await isBad(mid)) high = mid;            // mid may be the first bad one: keep it
+    else low = mid + 1;
+  }
+  return low;
+}
+await firstBad(1000, async n =&gt; n &gt;= 637);   // 637, after 10 checks and not 637</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>5 · Count the islands</summary><div class="ans">
+    <p><code>#</code> is land, the rest is water. Cells that touch by a side are one island. Then say what happens with your recursion on a very big island.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function countIslands(grid) {
+  const seen = new Set();
+  let islands = 0;
+  for (let r = 0; r &lt; grid.length; r++) {
+    for (let c = 0; c &lt; grid[r].length; c++) {
+      if (grid[r][c] !== '#' || seen.has(`${r},${c}`)) continue;
+      islands++;
+      const stack = [[r, c]];                    // a loop with a stack: no limit on the depth
+      while (stack.length) {
+        const [y, x] = stack.pop();
+        if (grid[y]?.[x] !== '#' || seen.has(`${y},${x}`)) continue;
+        seen.add(`${y},${x}`);
+        stack.push([y + 1, x], [y - 1, x], [y, x + 1], [y, x - 1]);
+      }
+    }
+  }
+  return islands;
+}
+countIslands(['##..', '#..#', '...#']);   // 2</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>6 · How many meeting rooms?</summary><div class="ans">
+    <p>You get start and end times. How many rooms are needed at the busiest moment? A room is free again at the minute a meeting ends.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function roomsNeeded(meetings) {
+  const events = meetings
+    .flatMap(([start, end]) =&gt; [[start, 1], [end, -1]])
+    .sort((a, b) =&gt; a[0] - b[0] || a[1] - b[1]);   // at the same time, the end goes first
+  let now = 0, most = 0;
+  for (const [, change] of events) {
+    now += change;
+    most = Math.max(most, now);
+  }
+  return most;
+}
+roomsNeeded([[9, 10], [9.5, 11], [10, 12]]);   // 2: the room is free again at 10</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>7 · The most frequent words</summary><div class="ans">
+    <p>Return the <code>k</code> most frequent words of a text. Ask first: does case matter, what is a word, what about equal counts?</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function topWords(text, k) {
+  const counts = new Map();
+  for (const word of text.toLowerCase().match(/\p{L}+/gu) ?? []) {
+    counts.set(word, (counts.get(word) ?? 0) + 1);
+  }
+  return [...counts]
+    .sort(([a, x], [b, y]) =&gt; y - x || a.localeCompare(b))   // same count: by alphabet
+    .slice(0, k)
+    .map(([word]) =&gt; word);
+}
+topWords('The cat and the dog and the bird', 2);   // ['the', 'and']</code></pre></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>You know the simple solution but not a better one. What do you do?</summary><div class="ans">
+    <p>I write the simple one, say that it is O(n²) and that it works. Then I look for the repeated work out loud: "I search the array again for every item, so a Map could remember it." If I see nothing, I ask whether the input is sorted or limited. An honest working solution with a clear cost is a good result.</p></div></details>
+  <details class="qa"><summary>A loop inside a loop: is it always O(n²)?</summary><div class="ans">
+    <p>No. Count how often the inner line runs in total. In a sliding window the inner loop moves the left end, and that end moves at most n steps during the whole run, so it is O(n). The reverse trap is one loop with <code>includes</code> or a spread inside: it looks like O(n) and is O(n²).</p></div></details>
+  <details class="qa"><summary>When is O(n²) fine?</summary><div class="ans">
+    <p>When n is small and stays small: twenty menu items, seven days. Simple code is worth more there. Say where the limit is: "for the 50 rows of a page it is fine, for the whole table I would build a Map".</p></div></details>
+  <details class="qa"><summary>BFS or DFS?</summary><div class="ans">
+    <p>BFS for the fewest steps or the nearest match; it keeps a whole level in memory. DFS for visiting everything, checking that a way exists, or working with a path from the root; it keeps one path. Very deep recursion can overflow the call stack, so for unknown depth use a loop with your own stack.</p></div></details>
+  <details class="qa"><summary>Where do you use this in a real frontend?</summary><div class="ans">
+    <p>Binary search in virtual lists with different row heights; a Map for joining two API answers; intervals in calendars and in chart selections; BFS and DFS in trees of comments, folders and org charts; a window for "the last 5 minutes" in a live chart. Most days, though, the win is to notice a <code>find</code> inside a <code>map</code>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=YxQqNKArkNw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>14 essential patterns for coding interviews<small>TechWithSaumya</small></span></a>
+    <a href="https://www.youtube.com/watch?v=guDU5HnLqAs" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Two pointers technique (in JavaScript)<small>Soner CAN</small></span></a>
+    <a href="https://www.youtube.com/watch?v=tk38CTSAYsg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Sliding window: 10 problems in one video<small>Nikhil Lohia</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=javascript+coding+interview+patterns" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="algorithms"></div>
+</section>

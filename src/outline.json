@@ -18,7 +18,9 @@
     "js-lang",
     "builtins",
     "data-structures",
-    "ts"
+    "algorithms",
+    "ts",
+    "ts-advanced"
   ],
   "React": [
     "react",
@@ -52,6 +54,7 @@
   ],
   "Quality & safety": [
     "testing",
+    "debugging",
     "prod-eng",
     "security",
     "web-attacks",
@@ -61,6 +64,7 @@
   "Interview": [
     "experience",
     "live-coding",
+    "code-review",
     "fe-arch",
     "project-structure",
     "architecture",

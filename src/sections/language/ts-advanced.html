@@ -1,0 +1,284 @@
+<section class="topic" id="ts-advanced" data-title="Advanced TypeScript" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Advanced TypeScript</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ta-satisfies">satisfies, an annotation and as: which one and why</label>
+    <label class="check"><input type="checkbox" id="ta-brand">Branded types for ids and checked values</label>
+    <label class="check"><input type="checkbox" id="ta-guards">Type guards and assertion functions</label>
+    <label class="check"><input type="checkbox" id="ta-generic">Generic components and discriminated props in React</label>
+    <label class="check"><input type="checkbox" id="ta-infer">Conditional, mapped and template literal types</label>
+    <label class="check"><input type="checkbox" id="ta-config">Can explain every line of a strict tsconfig</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li><code>satisfies</code> checks a value against a type and keeps its exact shape. <code>as</code> only asks the compiler to trust you.</li>
+    <li>Brand ids, so an order id can never be passed as a user id.</li>
+    <li>Guards return true or false, assertion functions throw. Both are promises to the compiler: test them.</li>
+    <li>A conditional type splits a union and runs once for each member. Square brackets stop that.</li>
+    <li>Turn on <code>noUncheckedIndexedAccess</code>: <code>list[0]</code> may be missing.</li>
+    <li>The best type is the one your teammates can read.</li>
+  </ul>
+  </div>
+  <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p>Every example was compiled with TypeScript 7.0. It no longer accepts <code>baseUrl</code>, <code>moduleResolution: node</code> and <code>target: es5</code>. <a href="https://www.typescriptlang.org/tsconfig/" target="_blank" rel="noopener">All tsconfig options</a></p></div>
+  <div class="key"><b>Good types remove whole classes of bugs, and good seniors know when to stop.</b> The basics (unions, generics, utility types) are in <a href="#ts">TypeScript</a>. Here: the tools you need for shared code, and the questions about them.</div>
+
+  <h3>satisfies, an annotation, or as</h3>
+<pre><code>type Route = { path: string; auth?: boolean };
+
+const a: Record&lt;string, Route&gt; = { home: { path: '/' } };
+a.hom;                              // no error: any string is a key
+
+const b = { home: { path: '/' } } as Record&lt;string, Route&gt;;   // "trust me": skips most checks
+
+const routes = {
+  home: { path: '/' },
+  admin: { path: '/admin', auth: true },
+} satisfies Record&lt;string, Route&gt;;
+routes.admin.path;                  // checked against Route, and still knows its exact keys
+// @ts-expect-error: no such route
+routes.hom;
+
+const sizes = ['sm', 'md', 'lg'] as const;      // readonly ["sm", "md", "lg"]
+type Size = (typeof sizes)[number];             // "sm" | "md" | "lg": one source for values and type</code></pre>
+  <table>
+    <thead><tr><th>You write</th><th>Is the value checked?</th><th>What type do you get?</th></tr></thead>
+    <tbody>
+      <tr><td><code>const x: Route = …</code></td><td>yes</td><td>exactly <code>Route</code>; details are forgotten</td></tr>
+      <tr><td><code>const x = … satisfies Route</code></td><td>yes</td><td>the exact shape you wrote</td></tr>
+      <tr><td><code>const x = … as Route</code></td><td>almost not: missing fields are accepted</td><td>what you claimed</td></tr>
+      <tr><td><code>const x = … as const</code></td><td>there is nothing to check against</td><td>readonly, with exact values</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Branded types: the same string, a different meaning</h3>
+  <p>TypeScript compares shapes, so every <code>string</code> fits every <code>string</code>. A brand adds a mark that exists only in types. Use it for ids, money in cents, and values that somebody has already checked.</p>
+<pre><code>declare const brand: unique symbol;
+type Brand&lt;T, Name&gt; = T &amp; { readonly [brand]: Name };
+
+type UserId = Brand&lt;string, 'UserId'&gt;;
+type OrderId = Brand&lt;string, 'OrderId'&gt;;
+
+function toUserId(value: string): UserId {
+  if (!/^u_\w+$/.test(value)) throw new Error(`Not a user id: ${value}`);
+  return value as UserId;           // the only place with "as"
+}
+declare function loadUser(id: UserId): Promise&lt;void&gt;;
+declare const orderId: OrderId;
+
+loadUser(toUserId('u_42'));
+// @ts-expect-error: an order id is not a user id
+loadUser(orderId);
+// @ts-expect-error: a string that nobody checked
+loadUser('u_42');</code></pre>
+
+  <h3>Guards and assertion functions</h3>
+<pre><code>type User = { id: string; name: string };
+
+function isUser(value: unknown): value is User {
+  return typeof value === 'object' &amp;&amp; value !== null
+    &amp;&amp; 'id' in value &amp;&amp; typeof value.id === 'string'
+    &amp;&amp; 'name' in value &amp;&amp; typeof value.name === 'string';
+}
+
+function assert(condition: unknown, message: string): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+const data: unknown = JSON.parse('{"id":"1","name":"Ana"}');
+if (isUser(data)) data.name;        // a guard: you handle both cases
+
+const root = document.getElementById('root');
+assert(root, 'No #root in the page');
+root.append('ready');               // an assertion: below this line root is not null
+
+const names = [{ name: 'Ana' }, null].filter(x =&gt; x !== null);   // { name: string }[], since TS 5.5</code></pre>
+  <p>The compiler believes these functions. <code>value is User</code> with a wrong check inside is as dangerous as <code>as</code>. For data from outside, a schema library writes the guard for you.</p>
+
+  <h3>Generics in React</h3>
+  <p>A generic component keeps the connection between its props: the type of <code>items</code> decides the type in the callback.</p>
+<pre><code>type ListProps&lt;T&gt; = {
+  items: readonly T[];
+  getKey: (item: T) =&gt; string;
+  children: (item: T) =&gt; ReactNode;
+};
+
+function List&lt;T&gt;({ items, getKey, children }: ListProps&lt;T&gt;) {
+  if (!items.length) return &lt;p&gt;Nothing here yet.&lt;/p&gt;;
+  return &lt;ul&gt;{items.map(item =&gt; &lt;li key={getKey(item)}&gt;{children(item)}&lt;/li&gt;)}&lt;/ul&gt;;
+}
+
+const users = [{ id: 'u1', name: 'Ana' }];
+const page = &lt;List items={users} getKey={u =&gt; u.id}&gt;{u =&gt; u.name}&lt;/List&gt;;   // u is a user, nothing to write</code></pre>
+  <p>Props that depend on each other are a union, not a set of optional fields. <code>ComponentProps</code> gives you everything the native element accepts.</p>
+<pre><code>type ButtonProps = ComponentProps&lt;'button'&gt; &amp; { busy?: boolean };   // every native prop, and ref
+function Button({ busy = false, disabled, ...rest }: ButtonProps) {
+  return &lt;button type="button" disabled={disabled || busy} aria-busy={busy} {...rest} /&gt;;
+}
+
+type ModalProps =
+  | { closable: true; onClose: () =&gt; void }
+  | { closable?: false; onClose?: never };
+declare function Modal(props: ModalProps): ReactNode;
+
+// @ts-expect-error: a modal that can be closed needs onClose
+const broken = &lt;Modal closable /&gt;;</code></pre>
+
+  <h3>Overloads or a union?</h3>
+<pre><code>function first(value: string): string;
+function first&lt;T&gt;(value: readonly T[]): T | undefined;
+function first(value: string | readonly unknown[]): unknown {
+  return value[0] ?? (typeof value === 'string' ? '' : undefined);
+}
+first('abc').toUpperCase();         // string
+first([1, 2])?.toFixed();           // number | undefined
+
+declare const either: string | number[];
+// @ts-expect-error: no single overload accepts the union
+first(either);</code></pre>
+  <p>Start with a union or a generic. Add overloads only when the result type depends on the argument in a way a generic cannot say. Callers with a union get an error, and the compiler does not check that the body keeps each promise.</p>
+
+  <h3>Types that read text: route parameters</h3>
+  <p>A template literal type can take a string apart. This is how routers know your parameters. <code>infer</code> gives a name to the part that matched.</p>
+<pre><code>type Params&lt;Path extends string&gt; =
+  Path extends `${string}:${infer Name}/${infer Rest}` ? Name | Params&lt;`/${Rest}`&gt;
+  : Path extends `${string}:${infer Name}` ? Name
+  : never;
+
+function link&lt;const Path extends string&gt;(path: Path, params: Record&lt;Params&lt;Path&gt;, string&gt;): string {
+  return path.replace(/:(\w+)/g, (_, name: Params&lt;Path&gt;) =&gt; encodeURIComponent(params[name]));
+}
+link('/users/:userId/orders/:orderId', { userId: '7', orderId: 'a b' });   // "/users/7/orders/a%20b"
+// @ts-expect-error: orderId is missing
+link('/users/:userId/orders/:orderId', { userId: '7' });</code></pre>
+
+  <h3>Mapped types with new names</h3>
+<pre><code>type Events = { login: { userId: string }; logout: undefined; error: Error };
+
+type Handlers = { [Name in keyof Events as `on${Capitalize&lt;Name&gt;}`]?: (data: Events[Name]) =&gt; void };
+
+const handlers: Handlers = {
+  onLogin: ({ userId }) =&gt; console.log(userId),        // the type comes from Events
+  onError: e =&gt; console.error(e.message),
+};</code></pre>
+
+  <h3>Conditional types split unions</h3>
+<pre><code>type ToArray&lt;T&gt; = T extends unknown ? T[] : never;
+type A = ToArray&lt;string | number&gt;;          // string[] | number[]: once for each member
+
+type ToArrayOnce&lt;T&gt; = [T] extends [unknown] ? T[] : never;
+type B = ToArrayOnce&lt;string | number&gt;;      // (string | number)[]: the union as a whole
+
+type IsNever&lt;T&gt; = [T] extends [never] ? true : false;   // without the brackets the answer is never</code></pre>
+  <p>This splitting is useful: <code>Exclude&lt;T, U&gt;</code> is just <code>T extends U ? never : T</code>. It surprises people when they wanted to ask about the union as a whole.</p>
+
+  <h3>Variance: why this callback is refused</h3>
+  <p>A function that handles every animal can be used where dogs are handled. The other way round is a bug: somebody will pass a cat. TypeScript checks this for function properties, and leaves a hole for methods.</p>
+<pre><code>type Animal = { name: string };
+type Dog = Animal &amp; { bark(): void };
+
+type WithProperty = { handle: (a: Animal) =&gt; void };
+type WithMethod = { handle(a: Animal): void };
+const onlyDogs = (d: Dog) =&gt; d.bark();
+
+// @ts-expect-error: it would be called with a cat
+const strict: WithProperty = { handle: onlyDogs };
+const loose: WithMethod = { handle: onlyDogs };        // allowed: methods are checked less strictly</code></pre>
+  <p>So in props write <code>onSelect: (item: T) =&gt; void</code> and not <code>onSelect(item: T): void</code>.</p>
+
+  <h3>tsconfig: what each line is for</h3>
+  <table>
+    <thead><tr><th>tsconfig option</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td><code>strict</code></td><td>null checks, no hidden <code>any</code>, strict function types. On by default since TypeScript 6</td></tr>
+      <tr><td><code>noUncheckedIndexedAccess</code></td><td><code>list[5]</code> and <code>map[key]</code> include <code>undefined</code>. Not part of <code>strict</code></td></tr>
+      <tr><td><code>exactOptionalPropertyTypes</code></td><td><code>name?: string</code> may be absent, but not set to <code>undefined</code>. Good for libraries, noisy in old apps</td></tr>
+      <tr><td><code>verbatimModuleSyntax</code></td><td>forces <code>import type</code>, so the bundler knows what to remove</td></tr>
+      <tr><td><code>moduleResolution</code></td><td><code>bundler</code> for apps built with Vite or Next.js; <code>nodenext</code> for code that Node runs itself, with file extensions in imports</td></tr>
+      <tr><td><code>isolatedModules</code></td><td>each file can be compiled alone, as Vite and SWC do</td></tr>
+      <tr><td><code>erasableSyntaxOnly</code></td><td>no <code>enum</code> or parameter properties: types can simply be removed, as Node does</td></tr>
+      <tr><td><code>noEmit</code></td><td>the bundler makes the files, <code>tsc</code> only checks</td></tr>
+      <tr><td><code>skipLibCheck</code></td><td>does not check packages' type files: faster, but it can hide a conflict between two packages</td></tr>
+      <tr><td><code>references</code></td><td>splits a monorepo into projects that are checked separately and cached</td></tr>
+    </tbody>
+  </table>
+
+  <h3>When to stop</h3>
+  <ul>
+    <li><strong>The error message is longer than the code.</strong> Teammates will write <code>as any</code> to get past it.</li>
+    <li><strong>One caller.</strong> A generic with one use is a plain type with extra steps.</li>
+    <li><strong>The editor gets slow.</strong> Look for deep recursive types and huge unions; <code>tsc --extendedDiagnostics</code> shows the numbers.</li>
+    <li><strong>A test is simpler.</strong> Not every rule has to live in types.</li>
+  </ul>
+
+  <h3>Exercises</h3>
+
+  <details class="qa ex"><summary>1 · A typed event emitter</summary><div class="ans">
+    <p>Write <code>createEmitter&lt;Events&gt;()</code> with <code>on</code> and <code>emit</code>. The name decides the type of the data, and <code>on</code> returns a function that unsubscribes.</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>function createEmitter&lt;Events extends Record&lt;string, unknown&gt;&gt;() {
+  const listeners = new Map&lt;keyof Events, Set&lt;(data: never) =&gt; void&gt;&gt;();
+  return {
+    on&lt;Name extends keyof Events&gt;(name: Name, fn: (data: Events[Name]) =&gt; void) {
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      listeners.get(name)!.add(fn);
+      return () =&gt; { listeners.get(name)?.delete(fn); };
+    },
+    emit&lt;Name extends keyof Events&gt;(name: Name, data: Events[Name]) {
+      listeners.get(name)?.forEach(fn =&gt; (fn as (data: Events[Name]) =&gt; void)(data));
+    },
+  };
+}
+
+const bus = createEmitter&lt;{ login: { userId: string }; tick: number }&gt;();
+const off = bus.on('login', ({ userId }) =&gt; console.log(userId));
+bus.emit('login', { userId: '7' });
+off();
+// @ts-expect-error: tick carries a number
+bus.emit('tick', 'now');
+// @ts-expect-error: no such event
+bus.on('logn', () =&gt; {});</code></pre>
+    <p>One <code>as</code> is left inside: the Map cannot know which function belongs to which name. It is hidden behind a safe interface, and that is the right place for it.</p></details></div></details>
+
+  <details class="qa ex"><summary>2 · Write your own Awaited</summary><div class="ans">
+    <p><code>MyAwaited&lt;Promise&lt;Promise&lt;string&gt;&gt;&gt;</code> must be <code>string</code>. What happens with <code>number | Promise&lt;boolean&gt;</code>?</p>
+    <details class="solution"><summary>Show solution</summary>
+<pre><code>type MyAwaited&lt;T&gt; = T extends PromiseLike&lt;infer Inner&gt; ? MyAwaited&lt;Inner&gt; : T;
+
+type X = MyAwaited&lt;Promise&lt;Promise&lt;string&gt;&gt;&gt;;     // string
+type Y = MyAwaited&lt;number | Promise&lt;boolean&gt;&gt;;    // number | boolean: the union is split</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>3 · Email or phone, at least one</summary><div class="ans">
+    <p>Make a type that refuses a contact without both. First say which simpler solution you would offer in a real project.</p>
+    <details class="solution"><summary>Show solution</summary>
+    <p>In a real project I would write the two cases as a union by hand, because everybody can read it. For many fields, a helper:</p>
+<pre><code>type RequireOne&lt;T, Keys extends keyof T = keyof T&gt; =
+  Omit&lt;T, Keys&gt; &amp; { [K in Keys]: Required&lt;Pick&lt;T, K&gt;&gt; &amp; Partial&lt;Omit&lt;Pick&lt;T, Keys&gt;, K&gt;&gt; }[Keys];
+
+type Contact = RequireOne&lt;{ name: string; email?: string; phone?: string }, 'email' | 'phone'&gt;;
+
+const ok: Contact = { name: 'Ana', phone: '123' };
+// @ts-expect-error: neither email nor phone
+const empty: Contact = { name: 'Ana' };</code></pre></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>When do you use <code>satisfies</code>?</summary><div class="ans">
+    <p>For configuration objects: routes, themes, dictionaries. I want the check, so a typo is an error, and I want to keep the exact keys, so <code>routes.admin</code> is known. An annotation would give me the check and lose the keys.</p></div></details>
+  <details class="qa"><summary>Why does <code>Object.keys(user)</code> return <code>string[]</code>?</summary><div class="ans">
+    <p>Because an object may have more keys than its type says: a value with extra fields still fits the type. So <code>(keyof User)[]</code> would be a lie. If I created the object myself and know its keys, I write one small helper with the cast inside.</p></div></details>
+  <details class="qa"><summary>A type guard or an assertion function?</summary><div class="ans">
+    <p>A guard when both answers are normal: show the user or show a message. An assertion when the other case is a bug and the code can't go on. An assertion function needs an explicit type: declare it as a function, or the compiler refuses the call.</p></div></details>
+  <details class="qa"><summary>How would you move a big project to <code>strict</code>?</summary><div class="ans">
+    <p>In steps that can be merged. New code is strict from the first day, for example as a separate project reference. Then one flag at a time, <code>strictNullChecks</code> last because it finds the most. Old errors get <code>@ts-expect-error</code> with a ticket, and CI counts them so the number only goes down. No big branch that lives for two months.</p></div></details>
+  <details class="qa"><summary><code>@ts-ignore</code> or <code>@ts-expect-error</code>?</summary><div class="ans">
+    <p><code>@ts-expect-error</code>: it becomes an error itself when the problem is gone, so it cannot be forgotten. It is also a small test for types, as in the examples above.</p></div></details>
+  <details class="qa"><summary>Where should the types of API data come from?</summary><div class="ans">
+    <p>From one source. Best is a contract: generated from OpenAPI or GraphQL. Otherwise a schema such as Zod, with <code>z.infer</code> for the type, so the runtime check and the type cannot disagree. Types written by hand go out of date silently.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=hBk4nV7q6-w" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TypeScript tips and tricks with Matt Pocock<small>Visual Studio Code</small></span></a>
+    <a href="https://www.youtube.com/watch?v=lMfGp29Ht8c" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>When should I use a generic?<small>Matt Pocock</small></span></a>
+    <a href="https://www.youtube.com/watch?v=F7O4gA0GXqI" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Advanced TypeScript, live<small>Matt Pocock</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=advanced+typescript+satisfies+branded+types" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="ts-advanced"></div>
+</section>

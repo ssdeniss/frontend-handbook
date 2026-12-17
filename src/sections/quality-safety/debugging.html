@@ -1,0 +1,199 @@
+<section class="topic" id="debugging" data-title="Debugging" data-group="Quality & safety">
+  <div class="topic-head">
+    <div><h2>Debugging: from a symptom to the cause</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="db-method">Reproduce, narrow, explain, fix, protect: can tell one real story</label>
+    <label class="check"><input type="checkbox" id="db-break">Conditional breakpoints, logpoints, DOM and fetch breakpoints</label>
+    <label class="check"><input type="checkbox" id="db-leak">Can find a memory leak with heap snapshots</label>
+    <label class="check"><input type="checkbox" id="db-render">Can explain why a component rendered</label>
+    <label class="check"><input type="checkbox" id="db-prod">A plan for "it happens only in production"</label>
+    <label class="check"><input type="checkbox" id="db-bisect">git bisect finds the commit that broke it</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>First make the bug happen every time. Without that you cannot know that you fixed it.</li>
+    <li>Cut the distance in half: is the data already wrong in the response, in the state, or only on the screen?</li>
+    <li>Change one thing at a time, and write down what you have excluded.</li>
+    <li>A logpoint prints without a new build and without a line to delete later.</li>
+    <li>For a leak, compare two heap snapshots around the same action.</li>
+    <li>You are done when you can explain every symptom, and a test fails without the fix.</li>
+  </ul>
+  </div>
+  <div class="key"><b>Debugging is a search, not a guess.</b> In interviews they give you a broken page and watch how you look. Say your hypothesis, say how you will check it, and let the result decide.</div>
+
+  <h3>Five steps for every bug</h3>
+  <figure class="diagram">
+    <!-- image: debugging/five-steps-reproduce-narrow-explain-fix.svg -->
+    <figcaption>The step people skip is the middle one. A fix without an explanation often moves the bug to another place.</figcaption>
+  </figure>
+  <ol>
+    <li><strong>Reproduce.</strong> Same user, browser, data, time zone, screen size. Write the shortest list of steps.</li>
+    <li><strong>Narrow.</strong> Look in the middle of the way between the click and the screen. The Network tab is a good middle: if the answer is right, forget the server.</li>
+    <li><strong>Explain.</strong> Say one sentence that covers all symptoms. If one does not fit, keep looking.</li>
+    <li><strong>Fix</strong> the cause, and search for the same mistake in other places.</li>
+    <li><strong>Protect.</strong> A test that fails without the fix, or an alert, or a lint rule.</li>
+  </ol>
+
+  <h3>Which tool for which symptom</h3>
+  <table>
+    <thead><tr><th>Symptom</th><th>Look here first</th></tr></thead>
+    <tbody>
+      <tr><td>wrong or missing data</td><td>Network: the request, the answer, the order of answers</td></tr>
+      <tr><td>an error in the console</td><td>"Pause on uncaught exceptions", then read the call stack</td></tr>
+      <tr><td>an element changes and nobody knows why</td><td>Elements: right click, Break on, attribute or subtree modifications</td></tr>
+      <tr><td>a style does not apply</td><td>Elements, Computed: which rule won</td></tr>
+      <tr><td>a click is slow</td><td>Performance: record, find the long task</td></tr>
+      <tr><td>typing is slow in React</td><td>React Profiler: what rendered and why</td></tr>
+      <tr><td>slower after an hour</td><td>Memory: heap snapshots; Performance monitor: DOM nodes and listeners</td></tr>
+      <tr><td>it worked last week</td><td><code>git bisect</code></td></tr>
+      <tr><td>only some users have it</td><td>error tracking: release, browser, language, feature flags</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Breakpoints that save time</h3>
+  <table>
+    <thead><tr><th>Breakpoint</th><th>When</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Conditional</strong>: right click on a line number</td><td>the line runs a thousand times, you need <code>user.id === 42</code></td></tr>
+      <tr><td><strong>Logpoint</strong>: the same menu</td><td>print values without changing the code; also works on a production page</td></tr>
+      <tr><td><strong>XHR/fetch</strong>: part of a URL</td><td>who sends this request?</td></tr>
+      <tr><td><strong>Event listener</strong></td><td>what happens on this click?</td></tr>
+      <tr><td><strong>DOM change</strong></td><td>who removes this class?</td></tr>
+      <tr><td><code>debugger;</code></td><td>you are in the editor anyway; never commit it</td></tr>
+    </tbody>
+  </table>
+  <p>Two habits: add libraries to the ignore list, so a step goes through your code only, and read the call stack from the top down until the first file that is yours.</p>
+
+  <h3>The console can do more than log</h3>
+<pre><code>console.table(users, ['id', 'name']);        // rows and columns
+console.trace('who called me?');             // the call stack, without stopping
+console.count('render');                     // render: 1, render: 2 …
+console.assert(total &gt;= 0, 'negative', cart);   // prints only when it is false
+console.log({ user, page });                 // names and values together
+
+// only in the DevTools console:
+$0                                           // the element selected in Elements
+copy(data)                                   // into the clipboard, as JSON
+monitorEvents($0, 'key')                     // print the events of one element</code></pre>
+  <p>An object in the console is read when you open it, not when you logged it. If you need the value at that moment, log <code>structuredClone(value)</code>.</p>
+
+  <h3>Walkthrough: the list shows the wrong results</h3>
+  <ol>
+    <li>"Sometimes" is a hint: timing. Set Network to a slow connection and type quickly. Now it happens every time.</li>
+    <li>Network: both answers are correct, but the older request finished last. The server is excluded.</li>
+    <li>Explanation: every answer calls <code>setItems</code>, so the last one to arrive wins. It explains "sometimes" and "only on slow networks".</li>
+    <li>Fix: abort the old request in the cleanup of the effect. Protect: a test where the first answer is slower than the second. The code is in <a href="#code-review">Code review</a>, exercise 1.</li>
+  </ol>
+
+  <h3>Walkthrough: the page gets slower every hour</h3>
+  <ol>
+    <li>Find an action that should leave nothing behind: open and close a dialog.</li>
+    <li>Do it once to warm up. Memory tab: take a heap snapshot. Do it ten times. Take a second snapshot.</li>
+    <li>Switch the second one to Comparison and sort by delta. Ten new objects after ten times is your leak. Type "Detached" into the filter to see removed DOM nodes that are still held.</li>
+    <li>Select one object and read Retainers from the top: it is the chain that keeps it alive. Usually a listener on <code>window</code>, a timer, a subscription, or a growing Map.</li>
+    <li>Fix the missing cleanup and repeat the same measurement.</li>
+  </ol>
+
+  <h3>Walkthrough: typing is slow</h3>
+  <ol>
+    <li>React DevTools, Profiler, settings: turn on "Record why each component rendered". Record one key press.</li>
+    <li>Look at the widest bar, not at the number of renders. Many cheap renders are fine.</li>
+    <li>"Context changed" on fifty components: the provider gets a new object on every render. "Parent rendered": the state lives too high.</li>
+    <li>Move the state down, or keep the context value stable, and record the same key press again. More in <a href="#react">React</a> and <a href="#perf">Performance</a>.</li>
+  </ol>
+
+  <h3>Only in production</h3>
+  <p>Do not guess. List what is different and check it line by line.</p>
+  <table>
+    <thead><tr><th>What is different</th><th>How to check</th></tr></thead>
+    <tbody>
+      <tr><td>the build: minified, no Strict Mode, other env values</td><td>run the production build on your computer</td></tr>
+      <tr><td>the data: empty, old, very long, other languages</td><td>copy the shape of the real record, without personal data</td></tr>
+      <tr><td>old files: CDN, service worker, a tab open since yesterday</td><td>compare the file name in Network with the last build</td></tr>
+      <tr><td>headers: CSP, CORS, cookies</td><td>the console of the real page</td></tr>
+      <tr><td>the user: browser, extensions, time zone, slow phone</td><td>tags in your error tracking</td></tr>
+    </tbody>
+  </table>
+  <p>Upload source maps to your error tracking, and do not serve them publicly if the code is private. Then a production error shows your file and line.</p>
+
+  <h3>It worked last week: git bisect</h3>
+  <p>Git does a binary search over the commits. With a command that exits with 0 for good and 1 for bad, it works alone. Tried on a repository with 50 suspicious commits: 6 checks.</p>
+<pre><code>git bisect start
+git bisect bad                    # the current commit is broken
+git bisect good v2.3.0            # this one was fine
+git bisect run npm test -- cart   # git checks out, runs, decides, repeats
+git bisect reset                  # back to where you were</code></pre>
+
+  <h3>Exercises</h3>
+
+  <details class="qa ex"><summary>1 · The event is one day early for users in New York</summary><div class="ans">
+    <p>The API sends <code>"2026-03-01"</code>. In Berlin the page shows 1 March, in New York 28 February. How do you reproduce it at your desk, and what is the cause?</p>
+    <details class="solution"><summary>Show solution</summary>
+    <p>DevTools, Sensors: choose another location or time zone. In tests: <code>TZ=America/New_York npm test</code>.</p>
+<pre><code>// '2026-03-01' without a time means midnight in UTC
+const showBad = (day: string) =&gt; new Date(day).toLocaleDateString('en-GB');
+
+// a calendar day has no time zone: format it in the same zone in which it was read
+const showDay = (day: string) =&gt; new Date(day).toLocaleDateString('en-GB', { timeZone: 'UTC' });</code></pre>
+    <p>A birthday or a holiday is a date without a time. If you can, keep it as text or use <code>Temporal.PlainDate</code> where it is supported, and never turn it into a moment in time.</p></details></div></details>
+
+  <details class="qa ex"><summary>2 · The Network tab shows endless requests</summary><div class="ans">
+<pre><code>function Table({ page }: { page: number }) {
+  const [rows, setRows] = useState&lt;string[]&gt;([]);
+  const filter = { page, size: 20 };
+
+  useEffect(() =&gt; {
+    loadRows(filter).then(setRows);
+  }, [filter]);
+
+  return &lt;p&gt;{rows.length} rows&lt;/p&gt;;
+}</code></pre>
+    <p>Explain the circle in one sentence, then fix it.</p>
+    <details class="solution"><summary>Show solution</summary>
+    <p>New rows cause a render, the render creates a new <code>filter</code> object, the effect sees a changed dependency and loads again.</p>
+<pre><code>function Table({ page }: { page: number }) {
+  const [rows, setRows] = useState&lt;string[]&gt;([]);
+
+  useEffect(() =&gt; {
+    let current = true;
+    loadRows({ page, size: 20 }).then(r =&gt; { if (current) setRows(r); });
+    return () =&gt; { current = false; };
+  }, [page]);                                    // a number: compared by value
+
+  return &lt;p&gt;{rows.length} rows&lt;/p&gt;;
+}</code></pre></details></div></details>
+
+  <details class="qa ex"><summary>3 · One click sends two orders</summary><div class="ans">
+    <p>It happens for some users, never for you. Write at least four possible causes and one check for each, before you look at any code.</p>
+    <details class="solution"><summary>Show solution</summary>
+  <table>
+    <thead><tr><th>Possible cause</th><th>Check</th></tr></thead>
+    <tbody>
+      <tr><td>a double click while the request is running</td><td>slow network in DevTools, click twice</td></tr>
+      <tr><td>the listener is added twice, without cleanup</td><td><code>getEventListeners($0)</code> in the console</td></tr>
+      <tr><td>both the button and the form send</td><td>XHR/fetch breakpoint: compare the two call stacks</td></tr>
+      <tr><td>an automatic retry after a timeout</td><td>two requests with a pause between them</td></tr>
+    </tbody>
+  </table>
+    <p>Whatever the cause is, the server must be safe too: an idempotency key makes the second order the same order. Disabling the button only helps the honest case.</p></details></div></details>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Tell me about the hardest bug you fixed.</summary><div class="ans">
+    <p>Use the five steps as the plan of the story: the symptom and who was hurt, how I made it repeatable, which ideas turned out wrong, the real cause in one sentence, and what now protects us. Choose a bug where your first idea was wrong: that is what makes it interesting.</p></div></details>
+  <details class="qa"><summary>You can't reproduce it. What now?</summary><div class="ans">
+    <p>I look for what the affected users share: release, browser, language, account, time. Then I add information instead of a fix: a log around the place, with the values I need to choose between two explanations. I tell support what to ask. I don't merge a blind fix and close the ticket, because nobody will know whether it helped.</p></div></details>
+  <details class="qa"><summary>The bug disappears when DevTools is open. Why?</summary><div class="ans">
+    <p>Something about the environment changed. The window is smaller, so another layout or a resize event runs. "Disable cache" may be on. A breakpoint changes the timing and hides a race. I undock DevTools into its own window, check the cache box, and use logpoints instead of stopping.</p></div></details>
+  <details class="qa"><summary>Logs or a debugger?</summary><div class="ans">
+    <p>A debugger when I don't know where to look: it shows all values and the call stack. Logs when time matters, for races and events, because stopping changes the order. In production only logs and traces are left, so I think about them before the bug.</p></div></details>
+  <details class="qa"><summary>Production is broken right now. Do you start debugging?</summary><div class="ans">
+    <p>No, first I stop the damage: roll back or turn off the flag, and tell people. Then I look for the cause calmly, on the saved version. More in <a href="#prod-eng">Production engineering</a>.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=QxImyUaArio" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to find memory leaks in your web app<small>Code &amp; Beyond</small></span></a>
+    <a href="https://www.youtube.com/watch?v=R16Ra3zAeBk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Memory leaks in JavaScript<small>Daniel Danielecki, jsday 2025</small></span></a>
+    <a href="https://www.youtube.com/watch?v=Hr2vrhrNaRo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Plugging memory leaks with Chrome DevTools<small>Ben Dilts, UtahJS</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=chrome+devtools+debugging+javascript" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="debugging"></div>
+</section>
