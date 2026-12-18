@@ -1,0 +1,36 @@
+/* Coding tasks: the list at the top, then one block per task. CSS counts the tasks, so a new one needs no renumbering. */
+.topic:has(.task-index) { counter-reset:task task-link; }
+[data-level="easy"] { --level:var(--green); } [data-level="medium"] { --level:var(--amber); } [data-level="hard"] { --level:var(--red); }
+.task-index { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap:24px 32px; margin:24px 0 20px; scroll-margin-top:24px; }
+.task-level { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:8px; border-bottom:2px solid var(--level); }
+.task-level h4 { margin:0; font:600 17px var(--font-display); }
+.task-level span { font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.task-index ol { list-style:none; margin:6px 0 0; padding:0; }
+.task-index a { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 8px; border-radius:8px; color:var(--fg); text-decoration:none; font-size:15px; line-height:1.35; counter-increment:task-link; }
+.task-index a:hover { background:var(--surface-2); }
+.task-index a code { margin-left:auto; color:var(--muted); background:none; padding:0; }
+.task-index a::before { content:counter(task-link); flex:none; display:grid; place-items:center; width:26px; height:26px; border:1px solid var(--line-strong); border-radius:50%; font-size:13px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.task-index .done a::before { content:"\2713" / "\2713"; background:var(--accent-fill); border-color:var(--accent-fill-edge); color:var(--on-accent); font-weight:700; }
+.task-index .done a { color:var(--muted); }
+
+.tasks { container-type:inline-size; margin-top:40px; }
+.task { display:grid; grid-template-columns:minmax(0, 1fr); gap:0 32px; padding:32px 0 40px; border-top:1px solid var(--line); counter-increment:task; }
+.task-head { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin-bottom:10px; }
+.task-head h3 { margin:0; } .task-head h3::before { content:counter(task) ". "; }
+.task-head .tag { color:var(--level); }
+.task-head .check { margin-left:auto; padding:8px 14px; }
+.task > p { margin:4px 0 16px; font-size:17px; line-height:1.7; }
+.task-hints { border:1px solid var(--line); border-radius:var(--radius); overflow:clip; }
+.task-hints details.solution { margin:0; padding:0; border:0; }
+.task-hints details.solution + details.solution { border-top:1px solid var(--line); }
+.task-hints details > summary { padding:12px 16px; font-size:15px; }
+.task-hints details > summary:hover { background:var(--surface-2); }
+.task-hints details > summary:focus-visible { outline-offset:-3px; }
+.task-hints details > p { margin:0; padding:2px 16px 16px; font-size:16px; line-height:1.65; }
+/* enough room: the test data stays next to the hints */
+@container (min-width: 1150px) {
+  .task { grid-template-columns:minmax(0, 5fr) minmax(0, 7fr); grid-template-rows:auto auto 1fr; }
+  .task-head { grid-column:1 / -1; }
+  .task > pre { grid-column:2; grid-row:2 / span 2; align-self:start; margin:8px 0 0; }
+  .task-hints { grid-column:1; align-self:start; }
+}

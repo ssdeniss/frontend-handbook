@@ -5,7 +5,7 @@ import { lang, t } from './ui-text.js';
 const tocs = [];
 sections.forEach((s, i) => {
   const heads = [...s.querySelectorAll('h3')].filter(h => !h.closest('details, .videos'));
-  if (heads.length > 3 && !s.querySelector('.subnav')) {
+  if (heads.length > 3 && !s.querySelector('.subnav, .task-index')) {
     heads.forEach((h, n) => { h.id ||= `${s.id}-h${n + 1}`; });
     const toc = document.createElement('nav');
     toc.className = 'subnav auto';

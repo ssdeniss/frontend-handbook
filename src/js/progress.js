@@ -22,6 +22,11 @@ export const update = () => {
     a.classList.toggle('done', d === own.length);
     if (d === own.length) complete++; else if (!next) next = s;
   });
+  document.querySelectorAll('.task-index [data-level]').forEach(level => {
+    const tasks = [...level.querySelectorAll('li')];
+    tasks.forEach(li => li.classList.toggle('done', document.querySelector(li.firstElementChild.hash).closest('.task').querySelector('input').checked));
+    level.querySelector('[data-dyn]').textContent = `${tasks.filter(li => li.matches('.done')).length}/${tasks.length}`;
+  });
   document.getElementById('pct').textContent = pct + '%';
   document.getElementById('pct-bar').style.width = pct + '%';
   document.getElementById('dash-pct').textContent = pct + '%';

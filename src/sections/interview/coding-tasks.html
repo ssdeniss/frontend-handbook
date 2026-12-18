@@ -2,38 +2,63 @@
   <div class="topic-head">
     <div><h2>Coding tasks with hidden hints</h2></div>
   </div>
-  <div class="checks">
-    <label class="check"><input type="checkbox" id="ct-1">1 · capitalize</label>
-    <label class="check"><input type="checkbox" id="ct-2">2 · chunk</label>
-    <label class="check"><input type="checkbox" id="ct-3">3 · groupBy</label>
-    <label class="check"><input type="checkbox" id="ct-4">4 · flatten</label>
-    <label class="check"><input type="checkbox" id="ct-5">5 · get</label>
-    <label class="check"><input type="checkbox" id="ct-6">6 · debounce</label>
-    <label class="check"><input type="checkbox" id="ct-7">7 · deepEqual</label>
-    <label class="check"><input type="checkbox" id="ct-8">8 · promiseAll</label>
-    <label class="check"><input type="checkbox" id="ct-9">9 · retry</label>
-    <label class="check"><input type="checkbox" id="ct-10">10 · class Emitter</label>
-    <label class="check"><input type="checkbox" id="ct-11">11 · mapLimit</label>
-    <label class="check"><input type="checkbox" id="ct-12">12 · useSearch</label>
+  <div class="task-index" id="task-index">
+    <div data-level="easy">
+      <div class="task-level"><h4>Easy</h4><span data-dyn></span></div>
+      <ol>
+        <li><a href="#task-capitalize">Capital letters <code>capitalize</code></a></li>
+        <li><a href="#task-chunk">Split into groups <code>chunk</code></a></li>
+        <li><a href="#task-fizz-buzz">Fizz and Buzz <code>fizzBuzz</code></a></li>
+        <li><a href="#task-unique">Remove duplicates <code>unique</code></a></li>
+        <li><a href="#task-is-palindrome">The same backwards <code>isPalindrome</code></a></li>
+        <li><a href="#task-count-letters">Count the letters <code>countLetters</code></a></li>
+        <li><a href="#task-group-by">Group by a key <code>groupBy</code></a></li>
+        <li><a href="#task-compress">Shorten repeats <code>compress</code></a></li>
+      </ol>
+    </div>
+    <div data-level="medium">
+      <div class="task-level"><h4>Medium</h4><span data-dyn></span></div>
+      <ol>
+        <li><a href="#task-flatten">Flatten an array <code>flatten</code></a></li>
+        <li><a href="#task-get">Read a nested value <code>get</code></a></li>
+        <li><a href="#task-debounce">Wait for silence <code>debounce</code></a></li>
+        <li><a href="#task-deep-equal">Compare by value <code>deepEqual</code></a></li>
+      </ol>
+    </div>
+    <div data-level="hard">
+      <div class="task-level"><h4>Hard</h4><span data-dyn></span></div>
+      <ol>
+        <li><a href="#task-promise-all">Your own Promise.all <code>promiseAll</code></a></li>
+        <li><a href="#task-retry">Try again <code>retry</code></a></li>
+        <li><a href="#task-emitter">Events <code>Emitter</code></a></li>
+        <li><a href="#task-map-limit">Only a few at a time <code>mapLimit</code></a></li>
+        <li><a href="#task-use-search">A search hook in React <code>useSearch</code></a></li>
+      </ol>
+    </div>
   </div>
   <div class="brief"><b>In short</b>
   <ul>
-    <li>Twelve tasks from easy to hard, each with the exact data to test your function.</li>
+    <li>Seventeen tasks from easy to hard, each with the exact data to test your function.</li>
     <li>Every task has three hints. Open them one by one, and only when you are stuck.</li>
     <li>There are no solutions here on purpose: write yours and test it.</li>
     <li>Do not change the input, and use no libraries.</li>
   </ul>
   </div>
   <div class="key"><b>How to work:</b> say the task in your own words, list the strange inputs, describe the decision for one item, and only then write code. For the round itself see <a href="#live-coding">Live coding</a>, for patterns <a href="#algorithms">Algorithms</a>.</div>
-  <p><a href="coding-tasks.pdf" target="_blank" rel="noopener">The same tasks as a PDF</a></p>
-
-  <h3>1 · Capital letters: <code>capitalize(str)</code></h3>
-  <p class="hint">Easy · 5 min</p>
-  <p>Make the first letter of every word uppercase and the rest lowercase. Keep all spaces as they are.</p>
+  <p><a class="btn" href="coding-tasks.pdf" target="_blank" rel="noopener">The same tasks as a PDF</a></p>
+  <div class="tasks">
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-capitalize">Capital letters: <code>capitalize(str)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-1" aria-describedby="task-capitalize">Solved</label>
+    </div>
+    <p>Make the first letter of every word uppercase and the rest lowercase. Keep all spaces as they are.</p>
 <pre><code>capitalize('hello world')      // 'Hello World'
 capitalize('  jS  is FUN ')    // '  Js  Is Fun '
 capitalize('')                 // ''
 capitalize('élan vital')       // 'Élan Vital'</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>Look at one character only. What do you need to know to decide between uppercase and lowercase?</p>
   </details>
@@ -43,14 +68,21 @@ capitalize('élan vital')       // 'Élan Vital'</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Loop with an index, compute <code>startsWord</code>, push one of two versions into an array, join at the end. Trap: at index 0 the character before is <code>undefined</code>, not a space, so the first letter needs its own check.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>2 · Split into groups: <code>chunk(arr, size)</code></h3>
-  <p class="hint">Easy · 5 min</p>
-  <p>Split an array into groups of <code>size</code>. Do not change the input.</p>
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-chunk">Split into groups: <code>chunk(arr, size)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-2" aria-describedby="task-chunk">Solved</label>
+    </div>
+    <p>Split an array into groups of <code>size</code>. Do not change the input.</p>
 <pre><code>chunk([1, 2, 3, 4, 5], 2)   // [[1, 2], [3, 4], [5]]
 chunk([1, 2, 3], 3)         // [[1, 2, 3]]
 chunk([], 2)                // []
 chunk([1, 2], 0)            // throws an Error</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>At which indexes does each group start when the size is 2? And when it is 3?</p>
   </details>
@@ -60,13 +92,117 @@ chunk([1, 2], 0)            // throws an Error</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Check <code>size</code> first, then loop, slice and push. Trap: with 0 the index never moves and the loop runs forever. Negative numbers and 1.5 are just as bad.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>3 · Group by a key: <code>groupBy(list, keyFn)</code></h3>
-  <p class="hint">Easy · 8 min</p>
-  <p>Return an object where each key holds the items that got this key.</p>
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-fizz-buzz">Fizz and Buzz: <code>fizzBuzz(n)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-13" aria-describedby="task-fizz-buzz">Solved</label>
+    </div>
+    <p>Return an array with the numbers from 1 to <code>n</code>. Put <code>"Fizz"</code> instead of multiples of 3, <code>"Buzz"</code> instead of multiples of 5, and <code>"FizzBuzz"</code> instead of multiples of both.</p>
+<pre><code>fizzBuzz(5)        // [1, 2, 'Fizz', 4, 'Buzz']
+fizzBuzz(15)[14]   // 'FizzBuzz'
+fizzBuzz(1)        // [1]
+fizzBuzz(0)        // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What should happen with 15, and which of your checks would see it first?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Loop from 1 to <code>n</code>. The remainder tells you about a multiple: <code>i % 3 === 0</code>. Push exactly one value on every step.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Use <code>if / else if / else</code> and start with the strictest check: a multiple of both. Trap: if 3 is checked first, 15 becomes <code>"Fizz"</code> and the code never gets to the check for both. Here the loop does include <code>n</code>, because it counts numbers, not indexes.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-unique">Remove duplicates: <code>unique(arr)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-14" aria-describedby="task-unique">Solved</label>
+    </div>
+    <p>Return a new array where every value appears once, in the order of its first appearance. Write it without <code>Set</code>.</p>
+<pre><code>unique([3, 1, 3, 2, 1])     // [3, 1, 2]
+unique(['a', 'A', 'a'])     // ['a', 'A']
+unique([NaN, NaN, 0])       // [NaN, 0]
+unique([])                  // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>You are holding one item. Where do you look to find out whether you already have it?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Look in the result, not in the input: add the item only if the result does not have it yet.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Loop, ask <code>result.includes(item)</code>, push if the answer is no. Trap: <code>indexOf</code> never finds <code>NaN</code>, but <code>includes</code> does. Be ready to say the cost: a search inside a loop is O(n²), and a <code>Set</code> makes it O(n).</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-is-palindrome">The same backwards: <code>isPalindrome(str)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-15" aria-describedby="task-is-palindrome">Solved</label>
+    </div>
+    <p>Return <code>true</code> if the text reads the same in both directions. Only English letters and digits count; case, spaces and punctuation do not.</p>
+<pre><code>isPalindrome('Never odd or even')      // true
+isPalindrome('No lemon, no melon!')    // true
+isPalindrome('Hello')                  // false
+isPalindrome('10 01')                  // true
+isPalindrome('')                       // true</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Which characters must be equal to each other? Write their indexes for a word of five letters.</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Two steps. Clean the text first: lowercase, then keep only letters and digits. Then compare the first with the last, the second with the one before the last, and so on.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Clean with <code>replace(/[^a-z0-9]/g, "")</code>. Then move two indexes towards each other and return <code>false</code> at the first difference. Trap: <code>return true</code> belongs after the loop; inside it you would decide after one pair. Comparing with the reversed string also works, but it needs a second copy.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-count-letters">Count the letters: <code>countLetters(str)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-16" aria-describedby="task-count-letters">Solved</label>
+    </div>
+    <p>Return an object that says how many times each letter appears. Ignore case and spaces.</p>
+<pre><code>countLetters('Hello')    // { h: 1, e: 1, l: 2, o: 1 }
+countLetters('a b A')    // { a: 2, b: 1 }
+countLetters('   ')      // {}
+countLetters('')         // {}</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What does your object look like after the first letter? And after the same letter comes again?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>One object for the whole loop: the letter is the key, the number is the value. Skip spaces. This is the same idea as <code>groupBy</code>, with a number instead of an array.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Make the text lowercase, loop, and write the old number plus one. Trap: the first time there is no old number, and <code>undefined + 1</code> is <code>NaN</code>. Start from zero: <code>(counts[char] ?? 0) + 1</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-group-by">Group by a key: <code>groupBy(list, keyFn)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-3" aria-describedby="task-group-by">Solved</label>
+    </div>
+    <p>Return an object where each key holds the items that got this key.</p>
 <pre><code>groupBy([1.2, 1.8, 2.1], Math.floor)                   // { 1: [1.2, 1.8], 2: [2.1] }
 groupBy(['apple', 'avocado', 'banana'], w =&gt; w[0])     // { a: ['apple', 'avocado'], b: ['banana'] }
 groupBy([], x =&gt; x)                                    // {}</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>What must you remember between one item and the next?</p>
   </details>
@@ -76,14 +212,45 @@ groupBy([], x =&gt; x)                                    // {}</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Create the array only if it is missing (<code>??=</code> does it in one step), then push. Trap: a key such as <code>"constructor"</code> already exists on every <code>{}</code>. <code>Object.create(null)</code> or a Map has no such surprise.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>4 · Flatten an array: <code>flatten(arr, depth = Infinity)</code></h3>
-  <p class="hint">Medium · 10 min</p>
-  <p>Take nested arrays apart, up to <code>depth</code> levels. Write it without <code>.flat()</code>.</p>
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-compress">Shorten repeats: <code>compress(str)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-17" aria-describedby="task-compress">Solved</label>
+    </div>
+    <p>Replace every run of the same character with the character and its count. Do not write the count when it is 1.</p>
+<pre><code>compress('aaabbc')    // 'a3b2c'
+compress('abc')       // 'abc'
+compress('aabaa')     // 'a2ba2'
+compress('')          // ''</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>How do you notice that a run has ended? Which two characters do you compare?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Count the current run. When the next character is different, the run is over: write it down and start counting from 1 again.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Compare <code>str[i]</code> with <code>str[i + 1]</code>. Trap: the last run must not get lost, as the last group in <code>chunk</code>. Looking forward solves it: after the last character comes <code>undefined</code>, which is always different, so the last run ends by itself.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="medium">
+    <div class="task-head">
+      <h3 id="task-flatten">Flatten an array: <code>flatten(arr, depth = Infinity)</code></h3>
+      <span class="tag">Medium · 10 min</span>
+      <label class="check"><input type="checkbox" id="ct-4" aria-describedby="task-flatten">Solved</label>
+    </div>
+    <p>Take nested arrays apart, up to <code>depth</code> levels. Write it without <code>.flat()</code>.</p>
 <pre><code>flatten([1, [2, [3, [4]]]])      // [1, 2, 3, 4]
 flatten([1, [2, [3, [4]]]], 1)   // [1, 2, [3, [4]]]
 flatten([[], [[]]])              // []
 flatten([1, 2])                  // [1, 2]</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>For one item there are only two cases. Which ones?</p>
   </details>
@@ -93,16 +260,23 @@ flatten([1, 2])                  // [1, 2]</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Go deeper only while <code>depth</code> is above 0, and pass <code>depth - 1</code>. Trap: forgetting to use what the inner call returns. Its items must be added to your result one by one, not as one array.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>5 · Read a nested value: <code>get(obj, path, fallback)</code></h3>
-  <p class="hint">Medium · 12 min</p>
-  <p>The path is a string with dots and <code>[index]</code>. Return the fallback when there is nothing at the end of the path.</p>
+  <article class="task" data-level="medium">
+    <div class="task-head">
+      <h3 id="task-get">Read a nested value: <code>get(obj, path, fallback)</code></h3>
+      <span class="tag">Medium · 12 min</span>
+      <label class="check"><input type="checkbox" id="ct-5" aria-describedby="task-get">Solved</label>
+    </div>
+    <p>The path is a string with dots and <code>[index]</code>. Return the fallback when there is nothing at the end of the path.</p>
 <pre><code>const data = { user: { tags: ['a', 'b'], address: { city: 'Berlin' }, zero: 0 } };
 get(data, 'user.address.city')        // 'Berlin'
 get(data, 'user.tags[1]')             // 'b'
 get(data, 'user.phone.number', '-')   // '-'
 get(data, 'user.zero', 5)             // 0
 get(null, 'a.b', 'x')                 // 'x'</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>Which list of keys do you want to have for <code>user.tags[1]</code>?</p>
   </details>
@@ -112,16 +286,23 @@ get(null, 'a.b', 'x')                 // 'x'</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Keep a variable with the current value, and let <code>?.</code> protect the step down. Trap: <code>value || fallback</code> replaces 0, an empty string and <code>false</code>. Compare with <code>undefined</code>.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>6 · Wait for silence: <code>debounce(fn, ms)</code></h3>
-  <p class="hint">Medium · 12 min</p>
-  <p>Call <code>fn</code> only after <code>ms</code> without new calls, with the last arguments and the right <code>this</code>. Add a <code>cancel()</code> method.</p>
+  <article class="task" data-level="medium">
+    <div class="task-head">
+      <h3 id="task-debounce">Wait for silence: <code>debounce(fn, ms)</code></h3>
+      <span class="tag">Medium · 12 min</span>
+      <label class="check"><input type="checkbox" id="ct-6" aria-describedby="task-debounce">Solved</label>
+    </div>
+    <p>Call <code>fn</code> only after <code>ms</code> without new calls, with the last arguments and the right <code>this</code>. Add a <code>cancel()</code> method.</p>
 <pre><code>const log = [];
 const d = debounce(x =&gt; log.push(x), 100);
 d(1); d(2);              // after 100 ms: log is [2]
 d(3); d.cancel();        // after 100 ms: log is still [2]
 const obj = { n: 7, f: debounce(function () { log.push(this.n); }, 50) };
 obj.f();                 // after 50 ms: log is [2, 7]</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>Which one value must survive from call to call, and where can it live?</p>
   </details>
@@ -131,15 +312,22 @@ obj.f();                 // after 50 ms: log is [2, 7]</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Return a normal <code>function (...args)</code>, and use an arrow inside <code>setTimeout</code>, so <code>this</code> is the caller's. Call <code>fn.apply(this, args)</code>. A function is an object, so <code>cancel</code> is just a property. Trap: an arrow as the outer function loses <code>this</code>.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>7 · Compare by value: <code>deepEqual(a, b)</code></h3>
-  <p class="hint">Medium · 15 min</p>
-  <p>Compare primitives, arrays and plain objects by value.</p>
+  <article class="task" data-level="medium">
+    <div class="task-head">
+      <h3 id="task-deep-equal">Compare by value: <code>deepEqual(a, b)</code></h3>
+      <span class="tag">Medium · 15 min</span>
+      <label class="check"><input type="checkbox" id="ct-7" aria-describedby="task-deep-equal">Solved</label>
+    </div>
+    <p>Compare primitives, arrays and plain objects by value.</p>
 <pre><code>deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })   // true
 deepEqual({ a: 1 }, { a: 1, b: undefined })             // false
 deepEqual([1, 2], { 0: 1, 1: 2 })                       // false
 deepEqual(NaN, NaN)                                     // true
 deepEqual(null, {})                                     // false</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>In which cases can you answer at once, without looking inside?</p>
   </details>
@@ -149,15 +337,22 @@ deepEqual(null, {})                                     // false</code></pre>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Same number of keys, and for each key of <code>a</code>: <code>b</code> has it, and the two values are deeply equal. Traps: <code>typeof null</code> is <code>"object"</code>, and a missing key looks like <code>undefined</code>, so ask <code>Object.hasOwn</code>.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>8 · Your own Promise.all: <code>promiseAll(items)</code></h3>
-  <p class="hint">Hard · 15 min</p>
-  <p>Resolve with all results in input order, or reject with the first error. Write it without <code>Promise.all</code>.</p>
+  <article class="task" data-level="hard">
+    <div class="task-head">
+      <h3 id="task-promise-all">Your own Promise.all: <code>promiseAll(items)</code></h3>
+      <span class="tag">Hard · 15 min</span>
+      <label class="check"><input type="checkbox" id="ct-8" aria-describedby="task-promise-all">Solved</label>
+    </div>
+    <p>Resolve with all results in input order, or reject with the first error. Write it without <code>Promise.all</code>.</p>
 <pre><code>const wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
 
 await promiseAll([1, Promise.resolve(2), wait(30).then(() =&gt; 3)])   // [1, 2, 3]
 await promiseAll([])                                                // []
 await promiseAll([wait(50), Promise.reject(new Error('x'))])        // rejects with 'x' at once, not after 50 ms</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>You return one promise. At which exact moment does it resolve, and at which does it reject?</p>
   </details>
@@ -167,10 +362,16 @@ await promiseAll([wait(50), Promise.reject(new Error('x'))])        // rejects w
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Write to <code>results[i]</code>; <code>push</code> would give the order of finishing. Wrap each item in <code>Promise.resolve</code>, because it may be a plain value. Traps: an empty list never reaches the counter, and <code>results.length</code> is not a counter.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>9 · Try again: <code>retry(fn, { retries, delay })</code></h3>
-  <p class="hint">Hard · 15 min</p>
-  <p>Call an async <code>fn</code>. If it fails, try up to <code>retries</code> more times with <code>delay</code> ms between the tries, then reject with the last error.</p>
+  <article class="task" data-level="hard">
+    <div class="task-head">
+      <h3 id="task-retry">Try again: <code>retry(fn, { retries, delay })</code></h3>
+      <span class="tag">Hard · 15 min</span>
+      <label class="check"><input type="checkbox" id="ct-9" aria-describedby="task-retry">Solved</label>
+    </div>
+    <p>Call an async <code>fn</code>. If it fails, try up to <code>retries</code> more times with <code>delay</code> ms between the tries, then reject with the last error.</p>
 <pre><code>let n = 0;
 await retry(async () =&gt; { if (++n &lt; 3) throw new Error('e' + n); return 'ok'; }, { retries: 3, delay: 10 })
 // 'ok', and fn was called 3 times
@@ -178,6 +379,7 @@ await retry(async () =&gt; { if (++n &lt; 3) throw new Error('e' + n); return 'o
 n = 0;
 await retry(async () =&gt; { throw new Error('e' + ++n); }, { retries: 2, delay: 10 })
 // rejects with 'e3' after 3 calls</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>With <code>retries: 2</code>, how many calls can there be in total? How many pauses?</p>
   </details>
@@ -187,10 +389,16 @@ await retry(async () =&gt; { throw new Error('e' + ++n); }, { retries: 2, delay:
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>In <code>catch</code>: if this was the last try, throw the error; otherwise wait and continue. Trap: <code>return fn()</code> without <code>await</code> leaves the <code>try</code> before the promise fails, so your <code>catch</code> never runs.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>10 · Events: <code>class Emitter</code></h3>
-  <p class="hint">Hard · 20 min</p>
-  <p><code>on(name, fn)</code> returns a function that unsubscribes. Add <code>off(name, fn)</code>, <code>once(name, fn)</code> and <code>emit(name, ...args)</code>.</p>
+  <article class="task" data-level="hard">
+    <div class="task-head">
+      <h3 id="task-emitter">Events: <code>class Emitter</code></h3>
+      <span class="tag">Hard · 20 min</span>
+      <label class="check"><input type="checkbox" id="ct-10" aria-describedby="task-emitter">Solved</label>
+    </div>
+    <p><code>on(name, fn)</code> returns a function that unsubscribes. Add <code>off(name, fn)</code>, <code>once(name, fn)</code> and <code>emit(name, ...args)</code>.</p>
 <pre><code>const e = new Emitter(); const log = [];
 const off = e.on('a', x =&gt; log.push('on ' + x));
 e.once('a', x =&gt; log.push('once ' + x));
@@ -198,6 +406,7 @@ e.emit('a', 1); e.emit('a', 2);   // log: ['on 1', 'once 1', 'on 2']
 off(); e.emit('a', 3);            // log does not change
 e.emit('nobody', 1);              // no error
 // a listener that removes itself during emit must not make the next one get skipped</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>What do you have to find quickly when <code>emit("a")</code> is called?</p>
   </details>
@@ -207,16 +416,23 @@ e.emit('nobody', 1);              // no error
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>In <code>emit</code>, loop over a copy of the list. Trap: removing an item from the array you are looping over moves the rest, and the next listener is skipped. Then think about <code>off(name, fn)</code> for a function added with <code>once</code>: the list holds the wrapper, not <code>fn</code>.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>11 · Only a few at a time: <code>mapLimit(items, limit, asyncFn)</code></h3>
-  <p class="hint">Hard · 20 min</p>
-  <p>Run <code>asyncFn</code> on every item, with at most <code>limit</code> running at once. Return the results in input order.</p>
+  <article class="task" data-level="hard">
+    <div class="task-head">
+      <h3 id="task-map-limit">Only a few at a time: <code>mapLimit(items, limit, asyncFn)</code></h3>
+      <span class="tag">Hard · 20 min</span>
+      <label class="check"><input type="checkbox" id="ct-11" aria-describedby="task-map-limit">Solved</label>
+    </div>
+    <p>Run <code>asyncFn</code> on every item, with at most <code>limit</code> running at once. Return the results in input order.</p>
 <pre><code>const times = { a: 30, b: 10, c: 20, d: 10 };
 await mapLimit(['a', 'b', 'c', 'd'], 2, async x =&gt; { await wait(times[x]); return x.toUpperCase(); })
 // ['A', 'B', 'C', 'D'], never more than 2 at once, about 40 ms in total
 
 await mapLimit([], 3, async x =&gt; x)   // []
 // if one call rejects, the whole result rejects</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>Imagine a shop with two cash desks and one queue. What does a desk do when its customer leaves?</p>
   </details>
@@ -226,16 +442,23 @@ await mapLimit([], 3, async x =&gt; x)   // []
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Save the index in a constant before <code>await</code>, then write <code>results[i]</code>. Wait for all workers with <code>Promise.all</code>, which also passes an error on. Trap: cutting the list into groups of <code>limit</code> is simpler but slower, because each group waits for its slowest item.</p>
   </details>
+    </div>
+  </article>
 
-  <h3>12 · A search hook in React: <code>useSearch(query)</code></h3>
-  <p class="hint">Hard · 25 min</p>
-  <p>Return <code>{ status, results }</code>, where the status is <code>idle</code>, <code>loading</code>, <code>ready</code> or <code>error</code>. Ask <code>/api/search?q=…</code> 300 ms after the last change of the query.</p>
+  <article class="task" data-level="hard">
+    <div class="task-head">
+      <h3 id="task-use-search">A search hook in React: <code>useSearch(query)</code></h3>
+      <span class="tag">Hard · 25 min</span>
+      <label class="check"><input type="checkbox" id="ct-12" aria-describedby="task-use-search">Solved</label>
+    </div>
+    <p>Return <code>{ status, results }</code>, where the status is <code>idle</code>, <code>loading</code>, <code>ready</code> or <code>error</code>. Ask <code>/api/search?q=…</code> 300 ms after the last change of the query.</p>
 <pre><code>// tested with React Testing Library and a fake fetch:
 // 'r', 're', 'rea' typed quickly   → exactly 1 request, for 'rea'
 // 'a&amp;b'                            → sent as q=a%26b
 // slow answer for 'cat' after 'dog' → ignored
 // status 500                       → status 'error'
 // empty query                      → no request, status 'idle', results []</code></pre>
+    <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>Three problems are mixed here: waiting, old answers, and the status. Which of them must be cleaned up when the query changes?</p>
   </details>
@@ -245,5 +468,8 @@ await mapLimit([], 3, async x =&gt; x)   // []
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Leave early for an empty query. Check <code>res.ok</code>, because <code>fetch</code> does not reject for 500. Encode the query. Trap: aborting also lands in <code>catch</code>, so set <code>error</code> only if the signal was not aborted.</p>
   </details>
+    </div>
+  </article>
+  </div>
   <div class="review" data-review="coding-tasks"></div>
 </section>

@@ -967,17 +967,5 @@
  "High Cohesion",
  "SRP",
  "Protected Variations",
- "Information Expert",
- "1 · capitalize",
- "2 · chunk",
- "3 · groupBy",
- "4 · flatten",
- "5 · get",
- "6 · debounce",
- "7 · deepEqual",
- "8 · promiseAll",
- "9 · retry",
- "10 · class Emitter",
- "11 · mapLimit",
- "12 · useSearch"
+ "Information Expert"
 ]
