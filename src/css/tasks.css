@@ -19,7 +19,9 @@
 .task-head h3 { margin:0; } .task-head h3::before { content:counter(task) ". "; }
 .task-head .tag { color:var(--level); }
 .task-head .check { margin-left:auto; padding:8px 14px; }
-.task > p { margin:4px 0 16px; font-size:17px; line-height:1.7; }
+.task-what { list-style:none; margin:4px 0 18px; padding:0; font-size:16.5px; line-height:1.65; }
+.task-what li + li { margin-top:8px; }
+.task-what b { font-weight:600; color:var(--accent); }
 .task-hints { border:1px solid var(--line); border-radius:var(--radius); overflow:clip; }
 .task-hints details.solution { margin:0; padding:0; border:0; }
 .task-hints details.solution + details.solution { border-top:1px solid var(--line); }

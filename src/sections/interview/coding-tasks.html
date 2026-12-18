@@ -39,6 +39,7 @@
   <div class="brief"><b>In short</b>
   <ul>
     <li>Seventeen tasks from easy to hard, each with the exact data to test your function.</li>
+    <li>In the examples, the left side is the call, and after <code>//</code> is what your function must return.</li>
     <li>Every task has three hints. Open them one by one, and only when you are stuck.</li>
     <li>There are no solutions here on purpose: write yours and test it.</li>
     <li>Do not change the input, and use no libraries.</li>
@@ -53,7 +54,12 @@
       <span class="tag">Easy · 5 min</span>
       <label class="check"><input type="checkbox" id="ct-1" aria-describedby="task-capitalize">Solved</label>
     </div>
-    <p>Make the first letter of every word uppercase and the rest lowercase. Keep all spaces as they are.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string with words and spaces. It can be empty.</li>
+      <li><b>Do:</b> make the first letter of every word uppercase and all its other letters lowercase. Leave every space where it is, even two in a row.</li>
+      <li><b>Return:</b> a new string of the same length.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/5390bac347d09b7da40006f6" target="_blank" rel="noopener">Jaden Casing Strings</a></li>
+    </ul>
 <pre><code>capitalize('hello world')      // 'Hello World'
 capitalize('  jS  is FUN ')    // '  Js  Is Fun '
 capitalize('')                 // ''
@@ -77,7 +83,11 @@ capitalize('élan vital')       // 'Élan Vital'</code></pre>
       <span class="tag">Easy · 5 min</span>
       <label class="check"><input type="checkbox" id="ct-2" aria-describedby="task-chunk">Solved</label>
     </div>
-    <p>Split an array into groups of <code>size</code>. Do not change the input.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of any values, and <code>size</code>, how many items go into one group.</li>
+      <li><b>Do:</b> cut the array into groups of <code>size</code> items, in the same order. If the last group has fewer items, keep it. If <code>size</code> is not a whole number from 1 up, throw an error. Do not change <code>arr</code>.</li>
+      <li><b>Return:</b> a new array of arrays. For an empty array it is <code>[]</code>.</li>
+    </ul>
 <pre><code>chunk([1, 2, 3, 4, 5], 2)   // [[1, 2], [3, 4], [5]]
 chunk([1, 2, 3], 3)         // [[1, 2, 3]]
 chunk([], 2)                // []
@@ -101,11 +111,19 @@ chunk([1, 2], 0)            // throws an Error</code></pre>
       <span class="tag">Easy · 5 min</span>
       <label class="check"><input type="checkbox" id="ct-13" aria-describedby="task-fizz-buzz">Solved</label>
     </div>
-    <p>Return an array with the numbers from 1 to <code>n</code>. Put <code>"Fizz"</code> instead of multiples of 3, <code>"Buzz"</code> instead of multiples of 5, and <code>"FizzBuzz"</code> instead of multiples of both.</p>
-<pre><code>fizzBuzz(5)        // [1, 2, 'Fizz', 4, 'Buzz']
-fizzBuzz(15)[14]   // 'FizzBuzz'
-fizzBuzz(1)        // [1]
-fizzBuzz(0)        // []</code></pre>
+    <ul class="task-what">
+      <li><b>You have:</b> one number <code>n</code>: where to stop counting. It is 0 or a positive whole number.</li>
+      <li><b>Do:</b> go through the numbers 1, 2, 3 … up to and including <code>n</code>. For each number add one item to an array: <code>"FizzBuzz"</code> if it divides by both 3 and 5, <code>"Fizz"</code> if only by 3, <code>"Buzz"</code> if only by 5, otherwise the number itself.</li>
+      <li><b>Return:</b> an array with exactly <code>n</code> items. For 0 it is <code>[]</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/5300901726d12b80e8000498" target="_blank" rel="noopener">Fizz Buzz</a></li>
+    </ul>
+<pre><code>fizzBuzz(5)    // [1, 2, 'Fizz', 4, 'Buzz']
+fizzBuzz(1)    // [1]
+fizzBuzz(0)    // []
+fizzBuzz(15)
+// [1, 2, 'Fizz', 4, 'Buzz',
+//  'Fizz', 7, 8, 'Fizz', 'Buzz',
+//  11, 'Fizz', 13, 14, 'FizzBuzz']</code></pre>
     <div class="task-hints">
   <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
   <p>What should happen with 15, and which of your checks would see it first?</p>
@@ -125,7 +143,12 @@ fizzBuzz(0)        // []</code></pre>
       <span class="tag">Easy · 5 min</span>
       <label class="check"><input type="checkbox" id="ct-14" aria-describedby="task-unique">Solved</label>
     </div>
-    <p>Return a new array where every value appears once, in the order of its first appearance. Write it without <code>Set</code>.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of simple values (numbers or strings). Some of them repeat.</li>
+      <li><b>Do:</b> keep the first copy of every value and leave out the later ones. Uppercase and lowercase letters are different values. Do not use <code>Set</code>.</li>
+      <li><b>Return:</b> a new array without repeats, in the original order.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/57a5b0dfcf1fa526bb000118" target="_blank" rel="noopener">Remove duplicates from list</a></li>
+    </ul>
 <pre><code>unique([3, 1, 3, 2, 1])     // [3, 1, 2]
 unique(['a', 'A', 'a'])     // ['a', 'A']
 unique([NaN, NaN, 0])       // [NaN, 0]
@@ -149,7 +172,12 @@ unique([])                  // []</code></pre>
       <span class="tag">Easy · 8 min</span>
       <label class="check"><input type="checkbox" id="ct-15" aria-describedby="task-is-palindrome">Solved</label>
     </div>
-    <p>Return <code>true</code> if the text reads the same in both directions. Only English letters and digits count; case, spaces and punctuation do not.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string: a word or a whole sentence.</li>
+      <li><b>Do:</b> check whether it reads the same from left to right and from right to left. Compare only English letters and digits: skip spaces and punctuation, and treat <code>N</code> and <code>n</code> as equal.</li>
+      <li><b>Return:</b> <code>true</code> or <code>false</code>. An empty string gives <code>true</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/57a1fd2ce298a731b20006a4" target="_blank" rel="noopener">Is it a palindrome?</a></li>
+    </ul>
 <pre><code>isPalindrome('Never odd or even')      // true
 isPalindrome('No lemon, no melon!')    // true
 isPalindrome('Hello')                  // false
@@ -174,7 +202,12 @@ isPalindrome('')                       // true</code></pre>
       <span class="tag">Easy · 8 min</span>
       <label class="check"><input type="checkbox" id="ct-16" aria-describedby="task-count-letters">Solved</label>
     </div>
-    <p>Return an object that says how many times each letter appears. Ignore case and spaces.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string with English letters and spaces.</li>
+      <li><b>Do:</b> count how many times each letter appears. Count <code>A</code> and <code>a</code> together, and skip spaces.</li>
+      <li><b>Return:</b> an object: the key is the lowercase letter, the value is its count. Without letters it is <code>{}</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/52efefcbcdf57161d4000091" target="_blank" rel="noopener">Count characters in your string</a></li>
+    </ul>
 <pre><code>countLetters('Hello')    // { h: 1, e: 1, l: 2, o: 1 }
 countLetters('a b A')    // { a: 2, b: 1 }
 countLetters('   ')      // {}
@@ -198,7 +231,11 @@ countLetters('')         // {}</code></pre>
       <span class="tag">Easy · 8 min</span>
       <label class="check"><input type="checkbox" id="ct-3" aria-describedby="task-group-by">Solved</label>
     </div>
-    <p>Return an object where each key holds the items that got this key.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>list</code>, an array, and <code>keyFn</code>, a function that gets one item and returns the name of its group.</li>
+      <li><b>Do:</b> call <code>keyFn</code> for every item and put the item into the group with that name.</li>
+      <li><b>Return:</b> an object: the key is the group name, the value is an array of its items in the original order.</li>
+    </ul>
 <pre><code>groupBy([1.2, 1.8, 2.1], Math.floor)                   // { 1: [1.2, 1.8], 2: [2.1] }
 groupBy(['apple', 'avocado', 'banana'], w =&gt; w[0])     // { a: ['apple', 'avocado'], b: ['banana'] }
 groupBy([], x =&gt; x)                                    // {}</code></pre>
@@ -221,7 +258,12 @@ groupBy([], x =&gt; x)                                    // {}</code></pre>
       <span class="tag">Easy · 8 min</span>
       <label class="check"><input type="checkbox" id="ct-17" aria-describedby="task-compress">Solved</label>
     </div>
-    <p>Replace every run of the same character with the character and its count. Do not write the count when it is 1.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string of letters, where the same letter can stand several times in a row.</li>
+      <li><b>Do:</b> replace every row of equal letters with the letter and its count: <code>aaa</code> becomes <code>a3</code>. A single letter stays without a number.</li>
+      <li><b>Return:</b> a new string. The same letter can appear in it twice, if its rows were in different places.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/546dba39fa8da224e8000467" target="_blank" rel="noopener">Run-length encoding</a></li>
+    </ul>
 <pre><code>compress('aaabbc')    // 'a3b2c'
 compress('abc')       // 'abc'
 compress('aabaa')     // 'a2ba2'
@@ -245,7 +287,12 @@ compress('')          // ''</code></pre>
       <span class="tag">Medium · 10 min</span>
       <label class="check"><input type="checkbox" id="ct-4" aria-describedby="task-flatten">Solved</label>
     </div>
-    <p>Take nested arrays apart, up to <code>depth</code> levels. Write it without <code>.flat()</code>.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array that can hold other arrays, and <code>depth</code>, how many levels to open. Without <code>depth</code>, open all of them.</li>
+      <li><b>Do:</b> replace every inner array with its items, up to <code>depth</code> levels down. Do not use <code>.flat()</code>.</li>
+      <li><b>Return:</b> a new array with the items in the same order.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/513fa1d75e4297ba38000003" target="_blank" rel="noopener">flatten()</a></li>
+    </ul>
 <pre><code>flatten([1, [2, [3, [4]]]])      // [1, 2, 3, 4]
 flatten([1, [2, [3, [4]]]], 1)   // [1, 2, [3, [4]]]
 flatten([[], [[]]])              // []
@@ -269,7 +316,11 @@ flatten([1, 2])                  // [1, 2]</code></pre>
       <span class="tag">Medium · 12 min</span>
       <label class="check"><input type="checkbox" id="ct-5" aria-describedby="task-get">Solved</label>
     </div>
-    <p>The path is a string with dots and <code>[index]</code>. Return the fallback when there is nothing at the end of the path.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>obj</code>, an object with other objects and arrays inside, <code>path</code>, a string such as <code>"user.tags[1]"</code>, and <code>fallback</code>, a spare value.</li>
+      <li><b>Do:</b> follow the path step by step: a name after a dot is a key, a number in brackets is an index. If a step is missing, do not crash.</li>
+      <li><b>Return:</b> the value at the end of the path, or <code>fallback</code> if that value is <code>undefined</code>. Values such as <code>0</code> are real and must be returned.</li>
+    </ul>
 <pre><code>const data = { user: { tags: ['a', 'b'], address: { city: 'Berlin' }, zero: 0 } };
 get(data, 'user.address.city')        // 'Berlin'
 get(data, 'user.tags[1]')             // 'b'
@@ -295,7 +346,11 @@ get(null, 'a.b', 'x')                 // 'x'</code></pre>
       <span class="tag">Medium · 12 min</span>
       <label class="check"><input type="checkbox" id="ct-6" aria-describedby="task-debounce">Solved</label>
     </div>
-    <p>Call <code>fn</code> only after <code>ms</code> without new calls, with the last arguments and the right <code>this</code>. Add a <code>cancel()</code> method.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>fn</code>, a function, and <code>ms</code>, a pause in milliseconds.</li>
+      <li><b>Do:</b> make a new function that delays <code>fn</code>. Every new call starts the waiting again, so <code>fn</code> runs once, when there were no calls for <code>ms</code>. It gets the arguments and <code>this</code> of the last call.</li>
+      <li><b>Return:</b> the new function. It also has a <code>cancel()</code> method that stops the waiting call.</li>
+    </ul>
 <pre><code>const log = [];
 const d = debounce(x =&gt; log.push(x), 100);
 d(1); d(2);              // after 100 ms: log is [2]
@@ -321,7 +376,12 @@ obj.f();                 // after 50 ms: log is [2, 7]</code></pre>
       <span class="tag">Medium · 15 min</span>
       <label class="check"><input type="checkbox" id="ct-7" aria-describedby="task-deep-equal">Solved</label>
     </div>
-    <p>Compare primitives, arrays and plain objects by value.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> two values, <code>a</code> and <code>b</code>: simple values, arrays or plain objects, with any nesting.</li>
+      <li><b>Do:</b> check whether they have the same content, even if they are different objects in memory. An array never equals an object, and a missing key is not the same as a key with <code>undefined</code>.</li>
+      <li><b>Return:</b> <code>true</code> or <code>false</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/53c235e4d5cd9c397200021d" target="_blank" rel="noopener">Deep comparison of objects</a></li>
+    </ul>
 <pre><code>deepEqual({ a: [1, { b: 2 }] }, { a: [1, { b: 2 }] })   // true
 deepEqual({ a: 1 }, { a: 1, b: undefined })             // false
 deepEqual([1, 2], { 0: 1, 1: 2 })                       // false
@@ -346,7 +406,11 @@ deepEqual(null, {})                                     // false</code></pre>
       <span class="tag">Hard · 15 min</span>
       <label class="check"><input type="checkbox" id="ct-8" aria-describedby="task-promise-all">Solved</label>
     </div>
-    <p>Resolve with all results in input order, or reject with the first error. Write it without <code>Promise.all</code>.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>items</code>, an array with promises and ordinary values mixed together.</li>
+      <li><b>Do:</b> wait until all of them are ready. If one fails, fail at once and do not wait for the others. Do not use <code>Promise.all</code>.</li>
+      <li><b>Return:</b> one promise with an array of results in the order of <code>items</code>, not in the order of finishing. If one fails, it rejects with that error.</li>
+    </ul>
 <pre><code>const wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
 
 await promiseAll([1, Promise.resolve(2), wait(30).then(() =&gt; 3)])   // [1, 2, 3]
@@ -371,7 +435,11 @@ await promiseAll([wait(50), Promise.reject(new Error('x'))])        // rejects w
       <span class="tag">Hard · 15 min</span>
       <label class="check"><input type="checkbox" id="ct-9" aria-describedby="task-retry">Solved</label>
     </div>
-    <p>Call an async <code>fn</code>. If it fails, try up to <code>retries</code> more times with <code>delay</code> ms between the tries, then reject with the last error.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>fn</code>, an async function that sometimes fails, <code>retries</code>, how many extra tries are allowed, and <code>delay</code>, the pause between tries in milliseconds.</li>
+      <li><b>Do:</b> call <code>fn</code>. If it fails, wait for <code>delay</code> and call it again. With <code>retries: 2</code> there are at most 3 calls: the first one and two more.</li>
+      <li><b>Return:</b> a promise with the first successful result. If every try fails, it rejects with the last error.</li>
+    </ul>
 <pre><code>let n = 0;
 await retry(async () =&gt; { if (++n &lt; 3) throw new Error('e' + n); return 'ok'; }, { retries: 3, delay: 10 })
 // 'ok', and fn was called 3 times
@@ -398,7 +466,12 @@ await retry(async () =&gt; { throw new Error('e' + ++n); }, { retries: 2, delay:
       <span class="tag">Hard · 20 min</span>
       <label class="check"><input type="checkbox" id="ct-10" aria-describedby="task-emitter">Solved</label>
     </div>
-    <p><code>on(name, fn)</code> returns a function that unsubscribes. Add <code>off(name, fn)</code>, <code>once(name, fn)</code> and <code>emit(name, ...args)</code>.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> event names (strings) and listeners (functions) that want to know about these events.</li>
+      <li><b>Do:</b> write a class with four methods. <code>on(name, fn)</code> adds a listener, <code>off(name, fn)</code> removes it, <code>once(name, fn)</code> adds one that works a single time, and <code>emit(name, ...args)</code> calls all listeners of this event with these arguments.</li>
+      <li><b>Return:</b> <code>on</code> returns a function that removes the listener. The other methods do not have to return anything.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/52d3b68215be7c2d5300022f" target="_blank" rel="noopener">Simple Events</a></li>
+    </ul>
 <pre><code>const e = new Emitter(); const log = [];
 const off = e.on('a', x =&gt; log.push('on ' + x));
 e.once('a', x =&gt; log.push('once ' + x));
@@ -425,8 +498,13 @@ e.emit('nobody', 1);              // no error
       <span class="tag">Hard · 20 min</span>
       <label class="check"><input type="checkbox" id="ct-11" aria-describedby="task-map-limit">Solved</label>
     </div>
-    <p>Run <code>asyncFn</code> on every item, with at most <code>limit</code> running at once. Return the results in input order.</p>
-<pre><code>const times = { a: 30, b: 10, c: 20, d: 10 };
+    <ul class="task-what">
+      <li><b>You have:</b> <code>items</code>, an array, <code>limit</code>, how many calls may run at the same time, and <code>asyncFn</code>, an async function for one item.</li>
+      <li><b>Do:</b> call <code>asyncFn</code> for every item, but never run more than <code>limit</code> calls at once. As soon as one finishes, start the next.</li>
+      <li><b>Return:</b> a promise with all results in the order of <code>items</code>. If one call fails, it rejects.</li>
+    </ul>
+<pre><code>const wait = ms =&gt; new Promise(r =&gt; setTimeout(r, ms));
+const times = { a: 30, b: 10, c: 20, d: 10 };
 await mapLimit(['a', 'b', 'c', 'd'], 2, async x =&gt; { await wait(times[x]); return x.toUpperCase(); })
 // ['A', 'B', 'C', 'D'], never more than 2 at once, about 40 ms in total
 
@@ -451,7 +529,11 @@ await mapLimit([], 3, async x =&gt; x)   // []
       <span class="tag">Hard · 25 min</span>
       <label class="check"><input type="checkbox" id="ct-12" aria-describedby="task-use-search">Solved</label>
     </div>
-    <p>Return <code>{ status, results }</code>, where the status is <code>idle</code>, <code>loading</code>, <code>ready</code> or <code>error</code>. Ask <code>/api/search?q=…</code> 300 ms after the last change of the query.</p>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>query</code>, the text from a search field. It changes while the user types.</li>
+      <li><b>Do:</b> wait until <code>query</code> has not changed for 300 ms, then request <code>/api/search?q=…</code>, which answers with a JSON array. Ignore answers to old queries. For an empty query send nothing.</li>
+      <li><b>Return:</b> an object <code>{ status, results }</code>. The status is <code>"idle"</code> (nothing to search), <code>"loading"</code>, <code>"ready"</code> or <code>"error"</code>; <code>results</code> is the array from the server.</li>
+    </ul>
 <pre><code>// tested with React Testing Library and a fake fetch:
 // 'r', 're', 'rea' typed quickly   → exactly 1 request, for 'rea'
 // 'a&amp;b'                            → sent as q=a%26b

@@ -11,7 +11,7 @@ const tasks = section.split('<article').slice(1).map((block, i) => ({
   n: i + 1,
   title: `${i + 1} · ${block.match(/<h3[^>]*>(.*?)<\/h3>/)[1]}`,
   level: block.match(/<span class="tag">(.*?)<\/span>/)[1],
-  text: block.slice(block.indexOf('<p>'), block.indexOf('<div class="task-hints">')),
+  text: block.slice(block.indexOf('<ul'), block.indexOf('<div class="task-hints">')),
   hints: [...block.matchAll(/<summary>(.*?)<\/summary>(.*?)<\/details>/gs)].map(([, name, text]) => ({ name, text })),
 }));
 if (!tasks.length || tasks.some(t => t.hints.length !== 3)) throw new Error('Every task needs three hints');
@@ -23,11 +23,11 @@ const html = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Coding
   section { break-after: page; } section:last-child { break-after: auto; }
   h1 { font-size: 27px; margin: 0 0 8px; } h2 { font-size: 21px; margin: 0 0 4px; }
   code { font: .88em "JetBrains Mono", monospace; background: #e8eeea; padding: 1px 5px; border-radius: 4px; }
-  pre { background: #f4f7f5; border: 1px solid #d6e0da; border-radius: 8px; padding: 12px 14px; font-size: 12.5px; line-height: 1.5; white-space: pre-wrap; }
+  pre { background: #f4f7f5; border: 1px solid #d6e0da; border-radius: 8px; margin: 0; padding: 10px 14px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; }
   pre code { background: none; padding: 0; font-size: inherit; }
   a { color: #067a4b; } .hint { color: #46574f; margin: 0 0 8px; }
   nav { display: flex; gap: 10px; margin-top: 18px; } nav a { border: 1px solid #067a4b; border-radius: 8px; padding: 6px 12px; text-decoration: none; font-weight: 600; }
-  ol { columns: 2; padding-left: 0; list-style: none; line-height: 2; } .big { font-size: 18px; }
+  .task-what { list-style: none; padding: 0; margin: 0 0 12px; } .task-what li { margin: 4px 0; } ol { columns: 2; padding-left: 0; list-style: none; line-height: 2; } .big { font-size: 18px; }
 </style>
 ${page('top', `<h1>Coding tasks with hidden hints</h1><p>${tasks.length} tasks from easy to hard. Each hint has its own page, so you only see the one you open: use the links, don't scroll.</p>
   <p>Do not change the input, and use no libraries.</p><ol>${tasks.map(t => `<li><a href="#t${t.n}">${t.title}</a></li>`).join('')}</ol>`)}
