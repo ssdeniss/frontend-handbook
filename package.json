@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "node build.mjs --watch",
     "build": "node build.mjs",
+    "pdf": "node pdf.mjs",
     "test": "node build.mjs && node test.mjs"
   },
   "devDependencies": {

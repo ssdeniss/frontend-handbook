@@ -28,6 +28,7 @@ src/
   i18n/not-translated.json  texts that stay English on purpose (code, names)
   css/                    main.css lists the files in order
   js/                     main.js starts everything
+  files/                  coding-tasks.pdf, made by pdf.mjs
 build.mjs                 src/ → dist/
 test.mjs                  ids, links, translations, search, quiz
 ```
@@ -38,6 +39,7 @@ Diagrams are inserted into the page with `<!-- image: solid/name.svg -->`. They 
 
 - **Edit a text:** change it in the section and change the same text in `i18n/ru/`. `npm test` prints every text without a translation, ready to copy.
 - **Add a section:** create `sections/<group>/<id>.html`, add the id to `outline.json`, add `i18n/ru/<id>.json`.
+- **Change a coding task:** run `npm run pdf` afterwards, so the PDF has the same text.
 - **Never change** the `id` of an existing checkbox, and add new questions at the end of a section: saved progress depends on both.
 
 Every push to `main` runs the checks and publishes the site.

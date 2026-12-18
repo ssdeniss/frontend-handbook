@@ -47,6 +47,7 @@ async function build() {
   writeFileSync('dist/index.html', images(read('index.html').replace('<!-- sections -->', () => sections.join('\n\n'))) + '\n');
   writeFileSync('dist/ru.js', `window.handbookRu=${JSON.stringify(ru)}\n`);
   copyFileSync('src/images/favicon.svg', 'dist/favicon.svg');
+  copyFileSync('src/files/coding-tasks.pdf', 'dist/coding-tasks.pdf');
   await esbuild.build({ entryPoints: { app: 'src/js/main.js', style: 'src/css/main.css' }, outdir: 'dist', bundle: true, minify: true, sourcemap: true, charset: 'utf8' });
   console.log(`dist/ is ready: ${sections.length} sections, ${Object.keys(ru).length} Russian texts`);
 }
@@ -59,7 +60,7 @@ if (process.argv.includes('--watch')) {
     clearTimeout(timer);
     timer = setTimeout(() => build().catch(e => console.error(e.message)), 100);
   });
-  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.map': 'application/json' };
+  const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.map': 'application/json', '.pdf': 'application/pdf' };
   createServer((req, res) => {
     const file = req.url.split('?')[0].slice(1) || 'index.html';
     if (!/^[\w-]+(\.[\w]+)+$/.test(file)) return res.writeHead(404).end();   // dist/ has no folders
