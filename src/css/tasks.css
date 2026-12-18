@@ -1,11 +1,14 @@
 /* Coding tasks: the list at the top, then one block per task. CSS counts the tasks, so a new one needs no renumbering. */
 .topic:has(.task-index) { counter-reset:task task-link; }
 [data-level="easy"] { --level:var(--green); } [data-level="medium"] { --level:var(--amber); } [data-level="hard"] { --level:var(--red); }
-.task-index { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap:24px 32px; margin:24px 0 20px; scroll-margin-top:24px; }
+.task-index { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:24px 32px; margin:24px 0 20px; scroll-margin-top:24px; }
 .task-level { display:flex; justify-content:space-between; align-items:baseline; padding-bottom:8px; border-bottom:2px solid var(--level); }
 .task-level h4 { margin:0; font:600 17px var(--font-display); }
 .task-level span { font-size:14px; color:var(--muted); font-variant-numeric:tabular-nums; }
-.task-index ol { list-style:none; margin:6px 0 0; padding:0; }
+.task-index ol { list-style:none; margin:6px 0 0; padding:0; columns:280px; column-gap:32px; }
+.task-index li { break-inside:avoid; }
+.task-index [data-level="easy"] { grid-column:1 / -1; }
+@media (max-width: 700px) { .task-index { grid-template-columns:minmax(0, 1fr); } }
 .task-index a { display:flex; align-items:center; gap:10px; min-height:44px; padding:6px 8px; border-radius:8px; color:var(--fg); text-decoration:none; font-size:15px; line-height:1.35; counter-increment:task-link; }
 .task-index a:hover { background:var(--surface-2); }
 .task-index a code { margin-left:auto; color:var(--muted); background:none; padding:0; }

@@ -27,10 +27,10 @@ const html = `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Coding
   pre code { background: none; padding: 0; font-size: inherit; }
   a { color: #067a4b; } .hint { color: #46574f; margin: 0 0 8px; }
   nav { display: flex; gap: 10px; margin-top: 18px; } nav a { border: 1px solid #067a4b; border-radius: 8px; padding: 6px 12px; text-decoration: none; font-weight: 600; }
-  .task-what { list-style: none; padding: 0; margin: 0 0 12px; } .task-what li { margin: 4px 0; } ol { columns: 2; padding-left: 0; list-style: none; line-height: 2; } .big { font-size: 18px; }
+  .task-what { list-style: none; padding: 0; margin: 0 0 12px; } .task-what li { margin: 4px 0; } ol { columns: 3; column-gap: 18px; padding-left: 0; list-style: none; font-size: 11.5px; line-height: 1.35; } ol li { margin-bottom: 9px; break-inside: avoid; } .big { font-size: 18px; }
 </style>
 ${page('top', `<h1>Coding tasks with hidden hints</h1><p>${tasks.length} tasks from easy to hard. Each hint has its own page, so you only see the one you open: use the links, don't scroll.</p>
-  <p>Do not change the input, and use no libraries.</p><ol>${tasks.map(t => `<li><a href="#t${t.n}">${t.title}</a></li>`).join('')}</ol>`)}
+  <p>Do not change the input, and use no libraries.</p><ol>${tasks.map(t => `<li><a href="#t${t.n}">${t.title.replace(/\(.*?\)(?=<\/code>)/, '')}</a></li>`).join('')}</ol>`)}
 ${tasks.map(t => page(`t${t.n}`, `<h2>${t.title}</h2><p class="hint">${t.level}</p>${t.text}<nav>${t.hints.map((_, i) => `<a href="#t${t.n}h${i + 1}">Hint ${i + 1}</a>`).join('')}<a href="#top">All tasks</a></nav>`)).join('\n')}
 ${tasks.flatMap(t => t.hints.map((h, i) => page(`t${t.n}h${i + 1}`, `<p class="hint">${t.title}</p><h2>${h.name}</h2><div class="big">${h.text}</div>
   <nav><a href="#t${t.n}">Back to the task</a>${i < 2 ? `<a href="#t${t.n}h${i + 2}">Hint ${i + 2}</a>` : ''}</nav>`))).join('\n')}</html>`;

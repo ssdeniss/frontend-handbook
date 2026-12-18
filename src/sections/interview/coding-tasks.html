@@ -14,6 +14,26 @@
         <li><a href="#task-count-letters">Count the letters <code>countLetters</code></a></li>
         <li><a href="#task-group-by">Group by a key <code>groupBy</code></a></li>
         <li><a href="#task-compress">Shorten repeats <code>compress</code></a></li>
+        <li><a href="#task-sum">Add the numbers <code>sum</code></a></li>
+        <li><a href="#task-max">The biggest number <code>max</code></a></li>
+        <li><a href="#task-reverse">Turn an array around <code>reverse</code></a></li>
+        <li><a href="#task-count-vowels">Count the vowels <code>countVowels</code></a></li>
+        <li><a href="#task-range">Numbers from A to B <code>range</code></a></li>
+        <li><a href="#task-map">Your own map <code>map</code></a></li>
+        <li><a href="#task-filter">Your own filter <code>filter</code></a></li>
+        <li><a href="#task-find-index">Find the place <code>findIndex</code></a></li>
+        <li><a href="#task-reduce">Your own reduce <code>reduce</code></a></li>
+        <li><a href="#task-longest-word">The longest word <code>longestWord</code></a></li>
+        <li><a href="#task-reverse-words">Words backwards <code>reverseWords</code></a></li>
+        <li><a href="#task-truncate">Shorten a text <code>truncate</code></a></li>
+        <li><a href="#task-second-largest">The second biggest <code>secondLargest</code></a></li>
+        <li><a href="#task-missing-number">The missing number <code>missingNumber</code></a></li>
+        <li><a href="#task-intersection">What both have <code>intersection</code></a></li>
+        <li><a href="#task-is-anagram">The same letters <code>isAnagram</code></a></li>
+        <li><a href="#task-first-unique">The first single letter <code>firstUnique</code></a></li>
+        <li><a href="#task-rotate">Move to the right <code>rotate</code></a></li>
+        <li><a href="#task-two-sum">Two numbers for a sum <code>twoSum</code></a></li>
+        <li><a href="#task-is-balanced">Check the brackets <code>isBalanced</code></a></li>
       </ol>
     </div>
     <div data-level="medium">
@@ -38,7 +58,7 @@
   </div>
   <div class="brief"><b>In short</b>
   <ul>
-    <li>Seventeen tasks from easy to hard, each with the exact data to test your function.</li>
+    <li>37 tasks from easy to hard, each with the exact data to test your function.</li>
     <li>In the examples, the left side is the call, and after <code>//</code> is what your function must return.</li>
     <li>Every task has three hints. Open them one by one, and only when you are stuck.</li>
     <li>There are no solutions here on purpose: write yours and test it.</li>
@@ -277,6 +297,576 @@ compress('')          // ''</code></pre>
   </details>
   <details class="solution"><summary>Hint 3: the plan and the trap</summary>
   <p>Compare <code>str[i]</code> with <code>str[i + 1]</code>. Trap: the last run must not get lost, as the last group in <code>chunk</code>. Looking forward solves it: after the last character comes <code>undefined</code>, which is always different, so the last run ends by itself.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-sum">Add the numbers: <code>sum(arr)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-18" aria-describedby="task-sum">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of numbers. Some can be negative.</li>
+      <li><b>Do:</b> add all the numbers together with a loop.</li>
+      <li><b>Return:</b> one number. For an empty array it is <code>0</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/53dc54212259ed3d4f00071c" target="_blank" rel="noopener">Sum Arrays</a></li>
+    </ul>
+<pre><code>sum([1, 2, 3])     // 6
+sum([10, -4, 1])   // 7
+sum([5])           // 5
+sum([])            // 0</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What do you know after each step, and what is it before the first one?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>One variable outside the loop holds the total so far. Every step adds one number to it.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start the total at 0, add <code>arr[i]</code>, return it after the loop. Trap: <code>let total;</code> without a value is <code>undefined</code>, and <code>undefined + 1</code> is <code>NaN</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-max">The biggest number: <code>max(arr)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-19" aria-describedby="task-max">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of numbers. All of them can be negative.</li>
+      <li><b>Do:</b> find the biggest number. Do not use <code>Math.max</code> or <code>sort</code>.</li>
+      <li><b>Return:</b> that number. For an empty array it is <code>undefined</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/577a98a6ae28071780000989" target="_blank" rel="noopener">Find Maximum and Minimum Values of a List</a></li>
+    </ul>
+<pre><code>max([3, 9, 2])      // 9
+max([-5, -2, -8])   // -2
+max([7])            // 7
+max([])             // undefined</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>You see the numbers one at a time. Which one do you have to remember?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Remember the best number so far. When the next one is bigger, it becomes the best.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start with <code>arr[0]</code> and compare the others with it. Trap: starting with <code>0</code> gives the wrong answer when all numbers are negative.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-reverse">Turn an array around: <code>reverse(arr)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-20" aria-describedby="task-reverse">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of any values.</li>
+      <li><b>Do:</b> put the items in the opposite order. Do not use <code>.reverse()</code> and do not change <code>arr</code>.</li>
+      <li><b>Return:</b> a new array.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/5a00e05cc374cb34d100000d" target="_blank" rel="noopener">Reversed sequence</a></li>
+    </ul>
+<pre><code>reverse([1, 2, 3])    // [3, 2, 1]
+reverse(['a', 'b'])   // ['b', 'a']
+reverse([])           // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Which index do you want to take first? And last?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>A loop can also go down. Walk from the last item to the first, and push every item.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start at <code>arr.length - 1</code>, go on while <code>i &gt;= 0</code>, and use <code>i--</code>. Trap: starting at <code>arr.length</code> adds an <code>undefined</code>, and <code>i &gt; 0</code> loses the first item.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-count-vowels">Count the vowels: <code>countVowels(str)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-21" aria-describedby="task-count-vowels">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string in English.</li>
+      <li><b>Do:</b> count the vowels: <code>a</code>, <code>e</code>, <code>i</code>, <code>o</code>, <code>u</code>, both uppercase and lowercase.</li>
+      <li><b>Return:</b> one number.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/54ff3102c1bad923760001f3" target="_blank" rel="noopener">Vowel Count</a></li>
+    </ul>
+<pre><code>countVowels('Hello World')   // 3
+countVowels('AEIOU')         // 5
+countVowels('rhythm')        // 0
+countVowels('')              // 0</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>How can you ask "is this letter a vowel?" without five comparisons?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Keep all vowels in one string and ask whether it includes the letter.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Make the letter lowercase, check <code>"aeiou".includes(letter)</code>, add 1 to a counter. Trap: <code>letter === "a" || "e"</code> is always true, because the text <code>"e"</code> by itself is truthy.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-range">Numbers from A to B: <code>range(start, end)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-22" aria-describedby="task-range">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> two whole numbers, <code>start</code> and <code>end</code>.</li>
+      <li><b>Do:</b> collect all whole numbers from <code>start</code> to <code>end</code>, including both. If <code>start</code> is bigger, count down.</li>
+      <li><b>Return:</b> an array of numbers.</li>
+    </ul>
+<pre><code>range(1, 5)    // [1, 2, 3, 4, 5]
+range(5, 1)    // [5, 4, 3, 2, 1]
+range(-1, 1)   // [-1, 0, 1]
+range(3, 3)    // [3]</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What is different between counting up and counting down? Name every part of the loop that changes.</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Two directions mean two simple loops, one for each case. That is easier to read than one clever loop.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Going up: <code>i &lt;= end</code> with <code>i++</code>. Going down: <code>i &gt;= end</code> with <code>i--</code>. Trap: when you go down, the sign must turn around too, or the loop never starts.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-map">Your own map: <code>map(arr, fn)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-23" aria-describedby="task-map">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array, and <code>fn</code>, a function that gets an item and its index and returns a new value.</li>
+      <li><b>Do:</b> call <code>fn</code> for every item and collect what it returns. Do not use <code>.map()</code>.</li>
+      <li><b>Return:</b> a new array of the same length.</li>
+    </ul>
+<pre><code>map([1, 2, 3], x =&gt; x * 2)          // [2, 4, 6]
+map(['a', 'b'], (x, i) =&gt; x + i)    // ['a0', 'b1']
+map([], x =&gt; x)                     // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What does <code>fn(arr[i])</code> give you, and where should it go?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>The same loop as always. The only new thing is that you push the result of a call, not the item.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Push <code>fn(arr[i], i)</code>. Trap: without the second argument, callbacks that need the index get <code>undefined</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-filter">Your own filter: <code>filter(arr, fn)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-24" aria-describedby="task-filter">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array, and <code>fn</code>, a function that gets an item and its index and answers yes or no.</li>
+      <li><b>Do:</b> keep only the items for which <code>fn</code> answers yes. Do not use <code>.filter()</code>.</li>
+      <li><b>Return:</b> a new array with the original items, in the same order.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/52988f3f7edba9839c00037d" target="_blank" rel="noopener">The reject() function</a></li>
+    </ul>
+<pre><code>filter([1, 2, 3, 4], x =&gt; x % 2 === 0)   // [2, 4]
+filter(['', 'a', 'b'], x =&gt; x)           // ['a', 'b']
+filter([1, 2], x =&gt; x &gt; 5)               // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What does <code>fn</code> decide here, and what do you push?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>It is <code>unique</code> with another question: the answer of <code>fn</code> goes into the <code>if</code>.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Write <code>if (fn(arr[i], i))</code> and push <code>arr[i]</code>. Traps: pushing the answer gives <code>[true, true]</code>, and <code>=== true</code> breaks the second example, where the answer is a string.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-find-index">Find the place: <code>findIndex(arr, fn)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-25" aria-describedby="task-find-index">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array, and <code>fn</code>, a function that gets an item and answers <code>true</code> or <code>false</code>.</li>
+      <li><b>Do:</b> find the first item for which the answer is <code>true</code>, and stop there. Do not use <code>.findIndex()</code>.</li>
+      <li><b>Return:</b> the index of that item, or <code>-1</code> if there is none.</li>
+    </ul>
+<pre><code>findIndex([5, 8, 12], x =&gt; x &gt; 6)   // 1
+findIndex([5, 8, 12], x =&gt; x &gt; 2)   // 0
+findIndex([1, 2], x =&gt; x &gt; 9)       // -1
+findIndex([], x =&gt; true)            // -1</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>When do you know the answer for sure: in the middle of the loop, or only at its end?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>A found item is an answer at once. "Not found" is an answer only after you have seen everything.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p><code>return i</code> inside the <code>if</code>, and <code>return -1</code> after the loop. Trap: an <code>else</code> with <code>return -1</code> inside the loop gives up after the first item.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-reduce">Your own reduce: <code>reduce(arr, fn, start)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-26" aria-describedby="task-reduce">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array, <code>fn</code>, a function that gets the result so far and the next item, and <code>start</code>, the first value of the result.</li>
+      <li><b>Do:</b> call <code>fn</code> for every item. What it returns becomes the result for the next call. Do not use <code>.reduce()</code>.</li>
+      <li><b>Return:</b> the last result. For an empty array it is <code>start</code>.</li>
+    </ul>
+<pre><code>reduce([1, 2, 3], (total, x) =&gt; total + x, 0)       // 6
+reduce([2, 3, 4], (total, x) =&gt; total * x, 1)       // 24
+reduce(['a', 'b'], (text, x) =&gt; text + x, '&gt; ')     // '&gt; ab'
+reduce([], (total, x) =&gt; total + x, 10)             // 10</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Look at your <code>sum</code>. Which two things would you replace to get a product instead?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>It is <code>sum</code>, but the first value and the way to combine two values come from outside.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start with <code>let result = start</code> and write <code>result = fn(result, arr[i])</code>. Trap: calling <code>fn</code> without saving what it returns changes nothing.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-longest-word">The longest word: <code>longestWord(str)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-27" aria-describedby="task-longest-word">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, words with one space between them.</li>
+      <li><b>Do:</b> find the longest word. If several have the same length, take the first one.</li>
+      <li><b>Return:</b> that word. For an empty string it is an empty string.</li>
+    </ul>
+<pre><code>longestWord('I love programming')   // 'programming'
+longestWord('one two six')          // 'one'
+longestWord('hi')                   // 'hi'
+longestWord('')                     // ''</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Which earlier task does this remind you of? What do you compare here?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Split the string into words. Then it is <code>max</code>, but you compare lengths and remember the word.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start with an empty string and replace it when <code>word.length &gt; longest.length</code>. Trap: with <code>&gt;=</code> the last of the equal words wins, not the first.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-reverse-words">Words backwards: <code>reverseWords(str)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-28" aria-describedby="task-reverse-words">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a sentence. There can be extra spaces anywhere.</li>
+      <li><b>Do:</b> put the words in the opposite order. The letters inside each word stay as they are.</li>
+      <li><b>Return:</b> a string with exactly one space between words and none at the ends.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/51c8991dee245d7ddf00000e" target="_blank" rel="noopener">Reversed Words</a></li>
+    </ul>
+<pre><code>reverseWords('the sky is blue')     // 'blue is sky the'
+reverseWords('  hello   world ')    // 'world hello'
+reverseWords('one')                 // 'one'
+reverseWords('   ')                 // ''</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>What does <code>"a  b".split(" ")</code> return when there are two spaces? Try it in the console.</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Four small steps: split into words, throw away the empty ones, turn the order around, join with one space.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p><code>split(" ")</code>, then <code>filter(word =&gt; word !== "")</code>, then reverse and <code>join(" ")</code>. Trap: extra spaces give empty strings, and after <code>join</code> they become extra spaces again.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-truncate">Shorten a text: <code>truncate(str, max)</code></h3>
+      <span class="tag">Easy · 5 min</span>
+      <label class="check"><input type="checkbox" id="ct-29" aria-describedby="task-truncate">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string, and <code>max</code>, the biggest allowed length. It is 3 or more.</li>
+      <li><b>Do:</b> if the string is too long, cut it and add three dots. The dots count too, so the result is never longer than <code>max</code>.</li>
+      <li><b>Return:</b> the short string, or the original one if it fits.</li>
+    </ul>
+<pre><code>truncate('Hello world', 8)   // 'Hello...'
+truncate('Hello', 5)         // 'Hello'
+truncate('Hi', 8)            // 'Hi'
+truncate('abcdef', 3)        // '...'</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>With <code>max = 8</code>, how many letters of the text are left when the dots are in?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>No loop here. First decide whether you have to cut at all, then cut with <code>slice</code>.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>If the length is at most <code>max</code>, return the string. Otherwise take <code>slice(0, max - 3)</code> and add the dots. Trap: <code>slice(0, max)</code> plus dots is three characters too long.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-second-largest">The second biggest: <code>secondLargest(arr)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-30" aria-describedby="task-second-largest">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of numbers. Some can repeat.</li>
+      <li><b>Do:</b> find the biggest number that is smaller than the maximum. Equal numbers count as one. Go through the array once, without <code>sort</code>.</li>
+      <li><b>Return:</b> that number, or <code>undefined</code> if there is none.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/578fe7e2149935740f000525" target="_blank" rel="noopener">Second largest in Array</a></li>
+    </ul>
+<pre><code>secondLargest([3, 9, 2, 9, 5])   // 5
+secondLargest([-1, -5, -3])      // -3
+secondLargest([1, 2])            // 1
+secondLargest([7, 7])            // undefined</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>When a new maximum comes, what happens to the old one?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Remember two numbers, the first and the second. A new number can beat the first, or only the second, or nothing.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start both with <code>-Infinity</code>. Bigger than the first: the first becomes the second. Otherwise, if it is smaller than the first and bigger than the second, it becomes the second. Traps: an equal number must not become the second, and at the end <code>-Infinity</code> means <code>undefined</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-missing-number">The missing number: <code>missingNumber(arr)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-31" aria-describedby="task-missing-number">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, the numbers from 1 to some <code>n</code> in any order, but exactly one of them is missing.</li>
+      <li><b>Do:</b> find the number that is missing. It can also be the last one.</li>
+      <li><b>Return:</b> that number.</li>
+    </ul>
+<pre><code>missingNumber([1, 2, 4, 5])   // 3
+missingNumber([3, 1, 2])      // 4
+missingNumber([2])            // 1
+missingNumber([])             // 1</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>One number is missing. So what is <code>n</code>, if you know <code>arr.length</code>?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Either check every number from 1 to <code>n</code>, or compare two sums: the one that should be there and the one you have.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p><code>n</code> is <code>arr.length + 1</code>. The sum from 1 to <code>n</code> is <code>n * (n + 1) / 2</code>; subtract the sum of the array. Trap: with <code>n = arr.length</code> you never find a missing last number.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-intersection">What both have: <code>intersection(a, b)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-32" aria-describedby="task-intersection">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>a</code> and <code>b</code>, two arrays of simple values. Both can have repeats.</li>
+      <li><b>Do:</b> find the values that are in both arrays.</li>
+      <li><b>Return:</b> a new array without repeats, in the order of <code>a</code>.</li>
+    </ul>
+<pre><code>intersection([1, 2, 2, 3], [2, 3, 4])   // [2, 3]
+intersection([3, 1], [1, 3])            // [3, 1]
+intersection([1, 2], [5])               // []
+intersection([], [1])                   // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>You take one item from <code>a</code>. Which two questions must you ask about it?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Is it in <code>b</code>? And is it not in the result yet? The second question is your <code>unique</code>.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Join both questions with <code>&amp;&amp;</code> and push. Trap: without the second one, the first example gives <code>[2, 2, 3]</code>. Faster for big arrays: make a <code>Set</code> from <code>b</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-is-anagram">The same letters: <code>isAnagram(a, b)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-33" aria-describedby="task-is-anagram">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>a</code> and <code>b</code>, two words.</li>
+      <li><b>Do:</b> check whether you can build one word from the letters of the other, using every letter once. Ignore case.</li>
+      <li><b>Return:</b> <code>true</code> or <code>false</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/529eef7a9194e0cbc1000255" target="_blank" rel="noopener">Anagram Detection</a></li>
+    </ul>
+<pre><code>isAnagram('Listen', 'silent')   // true
+isAnagram('aab', 'abb')         // false
+isAnagram('ab', 'abc')          // false
+isAnagram('', '')               // true</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>If two words have the same letters, what can you do to both so that they become equal?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Put the letters of both words in order and compare the two strings. Or count the letters of both, as in <code>countLetters</code>.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>A string has no <code>sort</code>: split it, sort it, join it, then compare with <code>===</code>. Trap: comparing two arrays with <code>===</code> is always false, because they are different objects. Join them first.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-first-unique">The first single letter: <code>firstUnique(str)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-34" aria-describedby="task-first-unique">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string of lowercase letters.</li>
+      <li><b>Do:</b> find the first letter that appears in the string only once.</li>
+      <li><b>Return:</b> that letter, or <code>null</code> if every letter repeats.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/52bc74d4ac05d0945d00054e" target="_blank" rel="noopener">First non-repeating character</a></li>
+    </ul>
+<pre><code>firstUnique('swiss')   // 'w'
+firstUnique('level')   // 'v'
+firstUnique('aabb')    // null
+firstUnique('')        // null</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Can you decide about the first letter before you have seen the whole string?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Two passes. First count all letters, then go through the string again and stop at the first one whose count is 1.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Use your <code>countLetters</code>, then a loop with <code>return</code> inside, and <code>return null</code> after it. Trap: go through the string the second time, not through the object, because the question is about the order in the string.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-rotate">Move to the right: <code>rotate(arr, steps)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-35" aria-describedby="task-rotate">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array, and <code>steps</code>, a whole number from 0 up.</li>
+      <li><b>Do:</b> move every item <code>steps</code> places to the right. Items that fall off the end come back at the beginning. Do not change <code>arr</code>.</li>
+      <li><b>Return:</b> a new array.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/5469e0798a3502f4a90005c9" target="_blank" rel="noopener">Rotate Array</a></li>
+    </ul>
+<pre><code>rotate([1, 2, 3, 4, 5], 2)   // [4, 5, 1, 2, 3]
+rotate([1, 2, 3], 4)         // [3, 1, 2]
+rotate([1, 2, 3], 0)         // [1, 2, 3]
+rotate([], 3)                // []</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>Look at the first example. Which two pieces of the old array do you see in the new one?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Cut the array in two with <code>slice</code> and put the pieces together in the other order.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>The cut is at <code>arr.length - steps</code>. Moving by the full length changes nothing, so first take <code>steps % arr.length</code>. Trap: for an empty array that is <code>NaN</code>, so check where your code goes then.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-two-sum">Two numbers for a sum: <code>twoSum(arr, target)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-36" aria-describedby="task-two-sum">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>arr</code>, an array of numbers, and <code>target</code>, the sum you need. There is at most one right pair.</li>
+      <li><b>Do:</b> find two different places in the array whose numbers add up to <code>target</code>.</li>
+      <li><b>Return:</b> an array with the two indexes, the smaller one first, or <code>null</code> if there is no such pair.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/52c31f8e6605bcc646000082" target="_blank" rel="noopener">Two Sum</a></li>
+    </ul>
+<pre><code>twoSum([2, 7, 11, 15], 9)   // [0, 1]
+twoSum([3, 2, 4], 6)        // [1, 2]
+twoSum([3, 3], 6)           // [0, 1]
+twoSum([1, 2], 10)          // null</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>You are holding the number 2, and the target is 9. Which number are you looking for?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Simple: for every number, look at all numbers after it. That is a loop inside a loop. Get this version working first.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>Start the inner loop at <code>i + 1</code>. Trap: starting at 0 pairs a number with itself, and <code>[3, 2, 4]</code> with 6 gives <code>[0, 0]</code>. Faster: one loop and a <code>Map</code> from number to index, where you look for <code>target - arr[i]</code>.</p>
+  </details>
+    </div>
+  </article>
+
+  <article class="task" data-level="easy">
+    <div class="task-head">
+      <h3 id="task-is-balanced">Check the brackets: <code>isBalanced(str)</code></h3>
+      <span class="tag">Easy · 8 min</span>
+      <label class="check"><input type="checkbox" id="ct-37" aria-describedby="task-is-balanced">Solved</label>
+    </div>
+    <ul class="task-what">
+      <li><b>You have:</b> <code>str</code>, a string made only of the brackets <code>()[]{}</code>.</li>
+      <li><b>Do:</b> check that every opening bracket is closed by the same kind, and in the right order.</li>
+      <li><b>Return:</b> <code>true</code> or <code>false</code>. An empty string is <code>true</code>.</li>
+      <li><b>Similar on Codewars:</b> <a href="https://www.codewars.com/kata/5277c8a221e209d3f6000b56" target="_blank" rel="noopener">Valid Braces</a></li>
+    </ul>
+<pre><code>isBalanced('([]{})')   // true
+isBalanced('([)]')     // false
+isBalanced('((')       // false
+isBalanced(')(')       // false
+isBalanced('')         // true</code></pre>
+    <div class="task-hints">
+  <details class="solution"><summary>Hint 1: the question to ask yourself</summary>
+  <p>A closing bracket comes. Which of the open ones must it match: the first or the last?</p>
+  </details>
+  <details class="solution"><summary>Hint 2: the approach</summary>
+  <p>Keep the open brackets in an array. An opening one is pushed; a closing one must match the one you take off the end with <code>pop</code>.</p>
+  </details>
+  <details class="solution"><summary>Hint 3: the plan and the trap</summary>
+  <p>An object such as <code>{ ")": "(" }</code> tells you the pair. Return <code>false</code> at the first mismatch. Trap: at the end the array must be empty, otherwise <code>((</code> passes.</p>
   </details>
     </div>
   </article>
