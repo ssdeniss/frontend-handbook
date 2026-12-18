@@ -1,9 +1,10 @@
-<section class="topic" id="principles" data-title="DRY · KISS · YAGNI" data-group="Code quality">
+<section class="topic" id="principles" data-title="DRY · KISS · YAGNI · GRASP" data-group="Code quality">
   <div class="topic-head">
-    <div><h2>DRY, KISS, YAGNI and friends</h2></div>
+    <div><h2>DRY, KISS, YAGNI, GRASP and friends</h2></div>
   </div>
   <div class="checks">
     <label class="check"><input type="checkbox" id="p-all">I can explain each principle with its trade-off</label>
+    <label class="check"><input type="checkbox" id="p-grasp">GRASP: can say who should own a piece of logic, and why</label>
   </div>
   <div class="brief"><b>In short</b>
   <ul>
@@ -12,6 +13,7 @@
     <li>KISS: the simplest solution that works, even if finding it takes longer.</li>
     <li>YAGNI: don't build for imagined futures, except what is expensive to change later: public APIs, data models, accessibility, security.</li>
     <li>The test: if this rule changes, must both places change?</li>
+    <li>GRASP answers "where does this code belong?": with the data it uses, behind an interface where things change.</li>
   </ul>
   </div>
   <div class="key"><b>Senior signal:</b> anyone can define these. Name when each one <em>stops</em> being useful.</div>
@@ -58,15 +60,120 @@ const ProductCard = ({ product }) =&gt; (
 );</code></pre></div>
   </div>
   <p><strong>How to tell the difference:</strong> ask "if this rule changes, must both places change?" A VAT rate used in two files is one piece of knowledge, so keep it in one place. Two cards that happen to look the same today are not.</p>
+  <h3>GRASP: who should own this code?</h3>
+  <p>GRASP (General Responsibility Assignment Software Patterns) comes from Craig Larman's book "Applying UML and Patterns". SOLID says how a module should look. GRASP answers the question that comes first: <em>which</em> module gets this responsibility. Nine patterns, each one a question you ask when you add code.</p>
+  <table>
+    <thead><tr><th>Pattern</th><th>The question</th><th>In a frontend</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Information Expert</strong></td><td>Who does this job?</td><td>The one that has the data: the cart computes its total, not the page</td></tr>
+      <tr><td><strong>Creator</strong></td><td>Who creates this object?</td><td>The one that contains or uses it: the cart creates its lines, a form creates its field state</td></tr>
+      <tr><td><strong>Controller</strong></td><td>Who receives an event from the UI?</td><td>One object per use case: a hook such as <code>useCheckout</code>, a Server Action, an Angular service</td></tr>
+      <tr><td><strong>Low Coupling</strong></td><td>How do I keep changes local?</td><td>Depend on few modules and on small interfaces; no feature imports another feature's internals</td></tr>
+      <tr><td><strong>High Cohesion</strong></td><td>Does this module do one kind of work?</td><td>A component that shows, a hook that coordinates, a module that calculates. Close to SRP</td></tr>
+      <tr><td><strong>Polymorphism</strong></td><td>How do I handle cases that vary by type?</td><td>A map of renderers or strategies instead of the same <code>switch</code> in five places</td></tr>
+      <tr><td><strong>Pure Fabrication</strong></td><td>The job fits no real thing. Where does it go?</td><td>Invent a module for it: an API client, a logger, a storage wrapper</td></tr>
+      <tr><td><strong>Indirection</strong></td><td>How do two parts talk without knowing each other?</td><td>Put something in between: an event bus between microfrontends, a BFF between UI and services</td></tr>
+      <tr><td><strong>Protected Variations</strong></td><td>How do I keep a likely change from spreading?</td><td>Hide what may change behind an interface: the payment vendor, the analytics tool, feature flags. Close to OCP and DIP</td></tr>
+    </tbody>
+  </table>
+
+  <h3>GRASP in one feature: checkout</h3>
+  <p>The first version works, but one component knows the discount rule, the payment vendor and the screen. Changing any of the three means opening the view, and none of them can be tested without rendering it.</p>
+<pre><code>type Line = { id: string; cents: number; qty: number };
+
+function Checkout({ lines }: { lines: Line[] }) {
+  const [paid, setPaid] = useState(false);
+  const total = lines.reduce((sum, l) =&gt; sum + l.cents * l.qty, 0)
+    - (lines.length &gt;= 3 ? 500 : 0);                      // a business rule inside the view
+
+  const pay = async () =&gt; {
+    const res = await fetch('https://api.payments.example/v1/charges', {   // a vendor inside the view
+      method: 'POST',
+      body: JSON.stringify({ amount: total }),
+    });
+    setPaid(res.ok);
+  };
+  return &lt;button onClick={pay}&gt;{paid ? 'Paid' : `Pay ${total / 100}`}&lt;/button&gt;;
+}</code></pre>
+  <p>The same feature with each responsibility given to its owner. The comments name the pattern that decided it.</p>
+<pre><code>// cart.ts. Information Expert: the cart has the lines, so it computes the total.
+// Creator: the cart contains lines, so it creates them.
+type CartLine = { id: string; cents: number; qty: number };
+
+function addLine(lines: CartLine[], product: Product, qty = 1): CartLine[] {
+  const found = lines.find(l =&gt; l.id === product.id);
+  return found
+    ? lines.map(l =&gt; (l === found ? { ...l, qty: l.qty + qty } : l))
+    : [...lines, { id: product.id, cents: product.cents, qty }];
+}
+function cartTotal(lines: CartLine[]): number {
+  const sum = lines.reduce((s, l) =&gt; s + l.cents * l.qty, 0);
+  return lines.length &gt;= 3 ? sum - 500 : sum;             // the discount rule lives here only
+}
+
+// payments.ts. Pure Fabrication: no "payment" thing on the screen, a module made for the job.
+// Protected Variations: the rest of the app sees this interface, never the vendor.
+interface Payments {
+  charge(cents: number): Promise&lt;{ ok: boolean }&gt;;
+}
+const httpPayments: Payments = {
+  async charge(cents) {
+    const res = await fetch('/api/charges', { method: 'POST', body: JSON.stringify({ cents }) });
+    return { ok: res.ok };
+  },
+};
+
+// useCheckout.ts. Controller: takes the event from the UI and asks the right modules.
+function useCheckout(lines: CartLine[], payments: Payments = httpPayments) {
+  const [status, setStatus] = useState&lt;'idle' | 'paying' | 'paid' | 'failed'&gt;('idle');
+  const total = cartTotal(lines);
+  const pay = async () =&gt; {
+    setStatus('paying');
+    const { ok } = await payments.charge(total).catch(() =&gt; ({ ok: false }));
+    setStatus(ok ? 'paid' : 'failed');
+  };
+  return { total, status, pay };
+}
+
+// Checkout.tsx. High Cohesion: the view only shows and forwards.
+function CheckoutView({ lines }: { lines: CartLine[] }) {
+  const { total, status, pay } = useCheckout(lines);
+  if (status === 'paid') return &lt;p role="status"&gt;Paid, thank you.&lt;/p&gt;;
+  return (
+    &lt;button type="button" onClick={pay} disabled={status === 'paying'}&gt;
+      Pay {(total / 100).toFixed(2)} €
+    &lt;/button&gt;
+  );
+}</code></pre>
+  <p>Now the discount is tested as a plain function, the checkout hook is tested with a fake <code>Payments</code>, and changing the vendor touches one file. Don't do this for a page with one button: for small code, one file is the simpler design (KISS).</p>
+
+  <h3>GRASP and SOLID</h3>
+  <table>
+    <thead><tr><th>GRASP</th><th>Close to</th><th>The difference</th></tr></thead>
+    <tbody>
+      <tr><td>High Cohesion</td><td>SRP</td><td>SRP counts reasons to change; cohesion asks whether the parts belong together</td></tr>
+      <tr><td>Protected Variations</td><td>OCP, DIP</td><td>the goal; OCP and DIP are two ways to reach it</td></tr>
+      <tr><td>Polymorphism</td><td>OCP, LSP</td><td>replace type checks with objects that can stand in for each other</td></tr>
+      <tr><td>Information Expert</td><td>Law of Demeter</td><td>put the logic with the data, then nobody needs <code>a.b.c</code></td></tr>
+    </tbody>
+  </table>
+  <p>See also <a href="#solid">SOLID</a> and <a href="#fe-arch">Frontend architecture</a>.</p>
+
   <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
   <details class="qa"><summary>When is duplication better than an abstraction?</summary><div class="ans">
     <p>When you can't yet name what the copies have in common, or when they change for different reasons. I copy once, wait for the third case, and extract only the part that stayed the same. If a shared component already collects flags, I go back: copy it into each place, delete the branches that place doesn't use, and look again for what is really shared.</p></div></details>
   <details class="qa"><summary>Give an example of YAGNI from frontend work.</summary><div class="ans">
     <p>A theme system with five themes when the product has one, a plugin API for a single plugin, a wrapper around every library "in case we replace it". I build the one case we have and keep the code easy to change. The exceptions are decisions that are expensive to reverse: URL structure, public package APIs, accessibility, and translations if a second language is already planned.</p></div></details>
+  <details class="qa"><summary>What is GRASP, and how is it different from SOLID?</summary><div class="ans">
+    <p>Nine patterns for deciding which class or module gets a responsibility: Information Expert, Creator, Controller, Low Coupling, High Cohesion, Polymorphism, Pure Fabrication, Indirection and Protected Variations. SOLID judges the shape of a module that already exists; GRASP helps when you decide where new code goes. In practice they meet: High Cohesion is close to SRP, Protected Variations is the goal behind OCP and DIP.</p></div></details>
+  <details class="qa"><summary>In React, where should the total of a cart be calculated?</summary><div class="ans">
+    <p>With the cart data, as a pure function next to the cart (Information Expert): <code>cartTotal(lines)</code>, called during render, not stored in state. The component only shows the number, and a hook or a Server Action handles the "pay" event (Controller). Then the rule has one home, the server can reuse it, and a test needs no rendering. The server must still calculate the price it charges.</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=9O9waEL-BIo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>DRY, KISS, YAGNI explained<small>Including when DRY goes too far</small></span></a>
     <a href="https://www.youtube.com/watch?v=TAgQCliUDmg" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Programming principles crash course<small>KISS, YAGNI, Law of Demeter, DRY</small></span></a>
+    <a href="https://www.youtube.com/watch?v=9Y2mZger8kE" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Object oriented design: GRASP<small>Derek Banas</small></span></a>
+    <a href="https://www.youtube.com/watch?v=L4HLpsFPAtk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What are GRASP patterns<small>Coding Together</small></span></a>
   </div><a class="vmore" href="https://www.youtube.com/results?search_query=DRY+KISS+YAGNI+programming+principles" target="_blank" rel="noopener">More on YouTube →</a></div>
   <div class="review" data-review="principles"></div>
 </section>
