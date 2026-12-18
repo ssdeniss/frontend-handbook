@@ -1,6 +1,6 @@
 /* Diagrams */
 figure.diagram { margin:18px 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px; }
-figure.diagram svg { width:100%; height:auto; display:block; font-family:var(--font-ui); }
+figure.diagram svg { width:100%; max-width:1000px; margin-inline:auto; height:auto; display:block; font-family:var(--font-ui); }
 figure.diagram figcaption { font-size:14.5px; line-height:1.55; color:var(--muted); margin-top:12px; max-width:80ch; }
 .d-box { fill:var(--surface-2); stroke:var(--line-strong); stroke-width:1.2; }
 .d-acc { fill:color-mix(in srgb, var(--blue) 14%, transparent); stroke:var(--blue); stroke-width:1.4; }
