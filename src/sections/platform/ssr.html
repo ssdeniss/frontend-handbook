@@ -1,0 +1,214 @@
+<section class="topic" id="ssr" data-title="Server-side rendering" data-group="Platform">
+  <div class="topic-head">
+    <div><h2>Server-side rendering</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="ssr-modes">CSR, SSR, SSG, ISR, streaming, islands, RSC, resumability</label>
+    <label class="check"><input type="checkbox" id="ssr-flow">What happens from the request to an interactive page</label>
+    <label class="check"><input type="checkbox" id="ssr-hydration">Hydration: what it costs and why it fails</label>
+    <label class="check"><input type="checkbox" id="ssr-pitfalls">Pitfalls: window, shared state, data leaks, caching</label>
+    <label class="check"><input type="checkbox" id="ssr-frameworks">SSR in React, Angular, Vue and others</label>
+  </div>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>SSR makes the HTML on the server for each request, so the user sees content before the JavaScript arrives.</li>
+    <li>Then hydration: the same components run in the browser and attach event handlers to that HTML. Until then, the page is visible but doesn't react.</li>
+    <li>SSR helps the first paint and SEO, but costs server time, a slower first byte and the same JavaScript download.</li>
+    <li>The server render and the first browser render must produce the same HTML, or you get hydration errors.</li>
+    <li>The server is shared by all users: no global state per user, no <code>window</code>, no secrets in the HTML.</li>
+    <li>Newer ideas send less JavaScript: streaming, islands, Server Components, resumability.</li>
+  </ul>
+  </div>
+  <div class="key">Next.js specifics (Server Components, caching, Server Actions) are in <a href="#nextjs">Next.js and SSR</a>. SEO details are in <a href="#http-seo">HTTP and SEO</a>. This section explains SSR itself, in any framework.</div>
+
+  <h3>Rendering strategies</h3>
+  <table>
+    <thead><tr><th>Strategy</th><th>When the HTML is made</th><th>JavaScript in the browser</th><th>Good for</th></tr></thead>
+    <tbody>
+      <tr><td>CSR (client-side rendering)</td><td>in the browser, after the JS loads</td><td>all of it</td><td>apps behind a login: dashboards, editors</td></tr>
+      <tr><td>SSR</td><td>on the server, for every request</td><td>all of it, for hydration</td><td>personal or often-changing pages that need SEO or a fast first paint</td></tr>
+      <tr><td>SSG (static generation)</td><td>once, at build time</td><td>all of it, or none for plain pages</td><td>docs, blogs, marketing pages</td></tr>
+      <tr><td>ISR (incremental static regeneration)</td><td>at build, then refreshed in the background after a time or an event</td><td>all of it</td><td>catalogues, CMS content</td></tr>
+      <tr><td>Streaming SSR</td><td>per request, sent in parts as data arrives</td><td>all of it, parts hydrate separately</td><td>pages with one slow block</td></tr>
+      <tr><td>Islands</td><td>static HTML; only marked widgets hydrate</td><td>only for the islands</td><td>content sites with a few interactive parts (Astro)</td></tr>
+      <tr><td>Server Components (RSC)</td><td>on the server; these components never run in the browser</td><td>only for client components</td><td>React apps that want less JS (Next.js App Router)</td></tr>
+      <tr><td>Resumability</td><td>on the server, with the app state written into the HTML</td><td>loaded per interaction, no hydration step</td><td>very large pages where hydration is the bottleneck (Qwik)</td></tr>
+    </tbody>
+  </table>
+
+  <h3>From the request to an interactive page</h3>
+  <ol>
+    <li>The browser requests <code>/products/42</code>.</li>
+    <li>The server loads the data (the user from cookies, the product from the API) and renders the components to an HTML string or stream.</li>
+    <li>The HTML arrives. The browser paints it: <b>first paint and LCP happen here</b>, without any JavaScript yet.</li>
+    <li>The browser downloads the JS bundle. During this time links work, but buttons and inputs don't react: the <b>"uncanny valley"</b>.</li>
+    <li>Hydration: the framework runs the components again with the same data, matches them to the existing DOM and attaches handlers.</li>
+    <li>From now on the page is a normal client app: navigation and updates happen in the browser.</li>
+  </ol>
+  <table>
+    <thead><tr><th>Metric</th><th>CSR</th><th>SSR</th></tr></thead>
+    <tbody>
+      <tr><td>TTFB (first byte)</td><td>fast: a small static HTML file</td><td>slower: the server waits for data and renders</td></tr>
+      <tr><td>FCP / LCP (content visible)</td><td>late: after JS, then data requests</td><td>early: the content is in the HTML</td></tr>
+      <tr><td>Interactivity</td><td>when content appears, it already works</td><td>after hydration: a page that looks ready may not respond yet</td></tr>
+      <tr><td>SEO and link previews</td><td>Google renders JS later and with limits; most other bots and social previews don't run JS</td><td>everything is in the HTML</td></tr>
+      <tr><td>Server cost</td><td>a CDN with files</td><td>CPU for every request, plus scaling and monitoring</td></tr>
+    </tbody>
+  </table>
+
+  <h3>SSR by hand: React and Express</h3>
+  <p>Frameworks hide these steps, but in an interview you should be able to describe them.</p>
+<pre><code>// server.jsx
+import express from 'express';
+import { renderToPipeableStream } from 'react-dom/server';
+import { App } from './App';
+
+const app = express();
+app.use(express.static('dist/client'));
+
+app.get('*', async (req, res) =&gt; {
+  const data = await loadPageData(req.url, req.headers.cookie);       // per request, never in a module variable
+  const { pipe } = renderToPipeableStream(&lt;App url={req.url} data={data} /&gt;, {
+    bootstrapScripts: ['/client.js'],
+    bootstrapScriptContent: `window.__DATA__ = ${safeJson(data)}`,     // the browser starts with the same data
+    onShellReady() {                                                  // the part outside Suspense is ready
+      res.status(200).setHeader('Content-Type', 'text/html');
+      pipe(res);                                                      // stream; Suspense parts follow later
+    },
+    onShellError() { res.status(500).send('&lt;h1&gt;Something went wrong&lt;/h1&gt;'); },
+    onError(error) { console.error(error); },
+  });
+});
+
+// "&lt;/script&gt;" inside the data would end the script tag: an XSS hole
+const safeJson = (value) =&gt; JSON.stringify(value).replace(/&lt;/g, '\\u003c');
+
+// client.jsx: hydrate, don't render from scratch
+import { hydrateRoot } from 'react-dom/client';
+hydrateRoot(document, &lt;App url={location.pathname} data={window.__DATA__} /&gt;);</code></pre>
+  <p>Here <code>App</code> renders the whole document, from <code>&lt;html&gt;</code> down, so the client hydrates <code>document</code>.</p>
+
+  <h3>Hydration errors</h3>
+  <p>React compares the first browser render with the server HTML. If they differ, it warns, throws away that part of the server HTML and renders it again on the client: slower, and the page may jump.</p>
+  <table>
+    <thead><tr><th>Cause</th><th>Example</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td>Values that differ each time</td><td><code>Date.now()</code>, <code>Math.random()</code>, generated ids</td><td>pass the value from the server; <code>useId</code> for ids</td></tr>
+      <tr><td>Locale and time zone</td><td><code>toLocaleString()</code>: the server is in UTC, the user is not</td><td>format with a fixed locale and time zone, or format after mount</td></tr>
+      <tr><td>Browser-only checks in render</td><td><code>typeof window !== 'undefined' ? A : B</code></td><td>render the same first, switch in <code>useEffect</code></td></tr>
+      <tr><td>Invalid HTML nesting</td><td><code>&lt;div&gt;</code> inside <code>&lt;p&gt;</code>; <code>&lt;a&gt;</code> inside <code>&lt;a&gt;</code></td><td>fix the markup: the browser "repairs" it, so the DOM differs</td></tr>
+      <tr><td>Browser extensions</td><td>an extension adds attributes to <code>&lt;body&gt;</code></td><td>usually harmless; <code>suppressHydrationWarning</code> on that element</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Wrong: different on the server and in the browser
+function Greeting() {
+  return &lt;p&gt;{window.innerWidth &gt; 800 ? 'Desktop' : 'Mobile'}&lt;/p&gt;;   // window is not defined on the server
+}
+
+// Right: the same first render, then the browser value
+function Greeting() {
+  const [wide, setWide] = useState&lt;boolean | null&gt;(null);
+  useEffect(() =&gt; setWide(window.innerWidth &gt; 800), []);
+  if (wide === null) return &lt;p&gt;Hello&lt;/p&gt;;                            // what the server rendered
+  return &lt;p&gt;{wide ? 'Desktop' : 'Mobile'}&lt;/p&gt;;
+}
+// Better still for layout: CSS media queries, which need no JavaScript at all</code></pre>
+
+  <h3>Pitfalls on the server</h3>
+  <table>
+    <thead><tr><th>Problem</th><th>Why</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td><code>window</code>, <code>document</code>, <code>localStorage</code> are not defined</td><td>Node has no browser</td><td>use them only in effects or event handlers; <code>afterNextRender</code> in Angular</td></tr>
+      <tr><td>One user sees another user's data</td><td>a store or cache created at module level lives as long as the server, for every request</td><td>create the store per request and pass it down; never keep user data in module variables</td></tr>
+      <tr><td>Secrets in the page</td><td>everything passed to client code ends up in the HTML or the bundle</td><td>send only the fields the client needs; keep keys in server-only modules</td></tr>
+      <tr><td>Personal pages cached for everyone</td><td>a CDN caches the HTML of the first user</td><td><code>Cache-Control: private</code> for personal pages; public caching only for pages without user data</td></tr>
+      <tr><td>A slow API slows the whole page</td><td>the server waits before sending the first byte</td><td>timeouts, streaming with Suspense for slow parts, caching</td></tr>
+      <tr><td>Wrong status codes</td><td>after streaming starts, the status is already 200</td><td>decide redirects and 404 before the shell is sent</td></tr>
+      <tr><td>Data loaded twice</td><td>the server loads it, then the client loads it again during hydration</td><td>send the data with the HTML (<code>__DATA__</code>, React Query dehydrate, Angular transfer cache)</td></tr>
+      <tr><td>Cookies and auth on the server</td><td>server requests to the API don't carry the browser's cookies automatically</td><td>forward the session explicitly; read it from the request, not from global state</td></tr>
+    </tbody>
+  </table>
+
+  <h3>SSR in different frameworks</h3>
+  <table>
+    <thead><tr><th>Stack</th><th>Tool</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td>React</td><td>Next.js, React Router v7 framework mode (formerly Remix), TanStack Start</td><td>Next.js adds Server Components and caching; React Router keeps loaders and actions per route</td></tr>
+      <tr><td>Angular</td><td><code>@angular/ssr</code></td><td><code>provideClientHydration()</code>; <code>withEventReplay()</code> replays clicks made before hydration; incremental hydration with <code>@defer (hydrate on viewport)</code>; HTTP answers are sent to the client by the transfer cache</td></tr>
+      <tr><td>Vue</td><td>Nuxt</td><td><code>useFetch</code> / <code>useAsyncData</code> pass data from server to client; route rules choose SSR, SSG or SPA per page</td></tr>
+      <tr><td>Svelte</td><td>SvelteKit</td><td>a <code>load</code> function per page; SSR, prerendering or CSR per route</td></tr>
+      <tr><td>Content sites</td><td>Astro</td><td>islands: zero JS by default, <code>client:visible</code> hydrates one widget; can host React, Vue or Svelte components</td></tr>
+      <tr><td>Resumability</td><td>Qwik</td><td>no hydration step: handlers load on the first interaction</td></tr>
+    </tbody>
+  </table>
+<pre><code>// Angular: SSR with hydration, event replay and incremental hydration
+// app.config.ts
+export const appConfig: ApplicationConfig = {
+  providers: [provideClientHydration(withEventReplay(), withIncrementalHydration())],
+};
+
+// a template: the reviews render on the server, but their JS hydrates only when visible
+@defer (hydrate on viewport) {
+  &lt;app-reviews [productId]="id" /&gt;
+}
+
+// browser-only code
+constructor() {
+  afterNextRender(() =&gt; this.chart = new Chart(this.canvas().nativeElement, this.config));
+}</code></pre>
+
+  <h3>Do you need SSR?</h3>
+  <table>
+    <thead><tr><th>Product</th><th>Choice</th></tr></thead>
+    <tbody>
+      <tr><td>Admin panel, internal tool, editor behind a login</td><td>CSR: no SEO needed, users return often and have the bundle cached</td></tr>
+      <tr><td>Landing page, docs, blog</td><td>SSG, or islands</td></tr>
+      <tr><td>Shop catalogue, news, listings</td><td>SSG or ISR for the pages, streaming SSR or client parts for prices, stock and the cart</td></tr>
+      <tr><td>Personal feed or account page that must load fast on mobile</td><td>SSR with streaming</td></tr>
+      <tr><td>Very large interactive page where hydration takes seconds</td><td>Server Components, islands or incremental hydration: send less JS</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the difference between CSR, SSR and SSG?</summary><div class="ans">
+    <p>The difference is where and when the HTML is made. CSR: the browser gets an almost empty page and builds everything with JavaScript. SSR: the server renders the HTML for every request, then the browser hydrates it. SSG: the HTML is made once at build time and served from a CDN. SSG is the fastest and cheapest, but only for content that is the same for everyone; SSR for content that is personal or changes often and must be visible fast; CSR for apps behind a login.</p></div></details>
+  <details class="qa"><summary>What is hydration, and why is it expensive?</summary><div class="ans">
+    <p>Hydration is running the components again in the browser on top of the server HTML, to attach event handlers and state. The browser still has to download, parse and run all the component code, and walk the whole tree, even for parts that never change. On a weak phone this can take seconds, and during that time the page looks ready but doesn't respond. Streaming with selective hydration, islands, Server Components and resumability all try to reduce this work.</p></div></details>
+  <details class="qa"><summary>The page appears quickly, but buttons do nothing for three seconds. Why?</summary><div class="ans">
+    <p>That is the gap between SSR and the end of hydration: the HTML is there, the JavaScript isn't loaded or isn't finished running. I check the Performance tab for long tasks during hydration and the bundle size. Fixes: less JS on the page (split code, Server Components or islands for static parts), hydrate the important parts first, defer the rest; Angular's event replay or React's selective hydration so early clicks aren't lost.</p></div></details>
+  <details class="qa"><summary>Why must you not keep a store in a module-level variable on the server?</summary><div class="ans">
+    <p>On the server a module is loaded once and shared by every request of every user. A store created at module level keeps the first user's data and shows it to the next one: a data leak, and a hard one to notice in development where you are the only user. Create the store, the query client and anything with user data per request, and pass it through context.</p></div></details>
+  <details class="qa"><summary>What is the difference between SSR and React Server Components?</summary><div class="ans">
+    <p>SSR is a way to produce HTML: the components still ship to the browser and hydrate. Server Components are a kind of component: they run only on the server, can read the database directly, and their code never goes to the browser, so there is nothing to hydrate. They work together: in Next.js the Server Components render with SSR, and only the client components hydrate.</p></div></details>
+  <details class="qa"><summary>Does SSR always make a site faster?</summary><div class="ans">
+    <p>No. It makes content visible earlier, but the first byte comes later because the server waits for data, the JavaScript is as big as before, and hydration adds work. A slow API or a far-away server can make SSR slower than a cached SPA. It also adds servers to run and scale. I measure LCP and INP on real users before and after, not on my laptop.</p></div></details>
+  <details class="qa ex"><summary>Exercise: find the bugs in this SSR code</summary><div class="ans">
+<pre><code>const cache = {};                                    // module level
+
+export async function render(req) {
+  if (!cache.user) cache.user = await getUser(req.cookies.session);
+  const html = renderToString(&lt;Page user={cache.user} now={new Date().toLocaleTimeString()} width={window.innerWidth} /&gt;);
+  return `&lt;div id="root"&gt;${html}&lt;/div&gt;&lt;script&gt;window.__USER__ = ${JSON.stringify(cache.user)}&lt;/script&gt;`;
+}</code></pre>
+    <details class="solution"><summary>Show solution</summary>
+  <ul>
+    <li><code>cache</code> lives at module level: every user after the first one sees the first user's data.</li>
+    <li><code>window</code> doesn't exist on the server: this throws on every request.</li>
+    <li><code>toLocaleTimeString()</code> on the server gives the server's time and locale, the browser gives another: a hydration error. Pass a timestamp and format it in one fixed way.</li>
+    <li><code>JSON.stringify</code> inside <code>&lt;script&gt;</code>: a name like <code>&lt;/script&gt;&lt;script&gt;…</code> becomes an XSS. Escape <code>&lt;</code>.</li>
+    <li>The whole user object goes to the browser: send only the fields the page needs, never tokens or internal flags.</li>
+    <li><code>renderToString</code> waits for everything and doesn't stream: for slow data, <code>renderToPipeableStream</code> with Suspense is better.</li>
+  </ul></details></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=BEJfq-UMr48" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Rendering types: CSR, SSR and SSG<small>Artsofte Education · 20 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=RlL9RtS5H1E" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Why CSR is not enough: SSR and hydration in React<small>Knizhny Klub · Fluent React · 42 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=EH1WsQGSrWU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js rendering options: RSC, CSR, SSR, SSG, ISR<small>Mikhail Nepomnyashchiy · 27 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=HXnRJZlLtwA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Next.js: how do you even render?<small>Tyoma Senyukov · HolyJS · 45 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=gMw4m5zMiJM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Streaming in Next.js: how it works and what users get<small>Fedor Ishchenko · HolyJS · 39 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=p02AIAoImzU" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>SSR, SSG, ISR, CSR: what these terms mean<small>Web Dev Simplified · 14 min</small></span></a>
+    <a href="https://www.youtube.com/watch?v=GpUJAH7XgFk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Hydration, islands, streaming, resumability<small>Matheus Albuquerque · CityJS · 21 min</small></span></a>
+    <a href="https://www.youtube.com/watch?v=CEWR1P5EpeY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Angular 20: SSR vs CSR vs prerendering<small>Code with Ahsan · 19 min</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=SSR+%D0%B3%D0%B8%D0%B4%D1%80%D0%B0%D1%82%D0%B0%D1%86%D0%B8%D1%8F+%D1%80%D0%B5%D0%BD%D0%B4%D0%B5%D1%80%D0%B8%D0%BD%D0%B3" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="ssr"></div>
+</section>
