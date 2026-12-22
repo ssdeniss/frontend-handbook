@@ -254,6 +254,39 @@ function startCountdown(seconds, onTick) {
   <!-- ===== RENDER ===== -->
   <h3 class="principle" id="el-s-render"><span class="badge b-s">6</span>Rendering, requestAnimationFrame and yielding</h3>
   <p>At 60 Hz the browser has about 16.7 ms per frame. Any task longer than <strong>50 ms</strong> is a "long task": clicks wait behind it and the INP metric suffers (see <a href="#perf">Performance</a>). The fix is to <strong>yield</strong>: split work into pieces and let the browser handle input and render between them.</p>
+  <p class="ex-title">What "render" means: the stages</p>
+  <p>Rendering is the last step of a loop turn, and the most expensive one. The browser runs it only when something visible changed, and only the stages that change needs.</p>
+  <figure class="diagram">
+    <!-- image: event-loop/render-pipeline-stages.svg -->
+  </figure>
+  <table>
+    <thead><tr><th>Stage</th><th>What happens</th><th>In plain words</th></tr></thead>
+    <tbody>
+      <tr><td>DOM + CSSOM</td><td>HTML is parsed into the DOM tree, CSS into the CSSOM. JavaScript changes both</td><td>The list of parts and the list of rules</td></tr>
+      <tr><td>1. Style calculation</td><td>Matches every selector to elements and computes the final value of every property for every element. Elements with <code>display: none</code> and the <code>&lt;head&gt;</code> are left out: the result is the render tree</td><td>Which rules apply to which part</td></tr>
+      <tr><td>2. Layout (reflow)</td><td>Calculates the exact size and position of every box from widths, fonts, text and the viewport. A change high in the tree can move everything below it</td><td>The blueprint: where each part goes and how big it is</td></tr>
+      <tr><td>3. Paint</td><td>Turns boxes into draw commands: backgrounds, text, borders, shadows, images, split into layers</td><td>Coloring the blueprint in</td></tr>
+      <tr><td>4. Compositing</td><td>Rasterizes the layers into pixels and puts them together on the GPU, in the right order, with transforms and opacity applied</td><td>Stacking finished transparent sheets</td></tr>
+    </tbody>
+  </table>
+  <p><b>What starts rendering again:</b></p>
+  <ul>
+    <li>resizing the window, or rotating a phone between portrait and landscape;</li>
+    <li>a web font finishing loading, or a change of font or font size;</li>
+    <li>changing content: text, images, adding or removing elements;</li>
+    <li>adding or removing classes and inline styles;</li>
+    <li>changing size or position: <code>width</code>, <code>height</code>, <code>margin</code>, <code>top</code>;</li>
+    <li>reading size or position (<code>offsetWidth</code>, <code>getBoundingClientRect()</code>, <code>scrollTop</code>) after a change: the browser must run style and layout right now, in the middle of your code, to give a correct answer.</li>
+  </ul>
+<pre><code>// Layout thrashing: every read after a write forces a new layout
+for (const el of items) {
+  el.style.width = box.offsetWidth + 'px';     // read, write, read, write...
+}
+
+// Read everything first, then write: one layout
+const width = box.offsetWidth;
+for (const el of items) el.style.width = width + 'px';</code></pre>
+  <p class="hint">Stages run in order, and a change starts from its stage: geometry runs layout, paint and composite; a color runs paint and composite; <code>transform</code> and <code>opacity</code> on their own layer only composite. That's why smooth animations use <code>transform</code> and <code>opacity</code>. In DevTools, the Performance panel shows each stage as purple (style, layout) and green (paint, composite) blocks. More in <a href="#browser">Browser &amp; web</a>.</p>
   <div class="compare">
     <div><span class="label bad">setInterval animation</span>
 <pre><code>// not synced with frames: can run twice per

@@ -1,0 +1,45 @@
+<svg viewBox="0 0 760 330" role="img" aria-label="The rendering pipeline: DOM and CSSOM, changed by JavaScript, go through style calculation, layout, paint and compositing. A geometry change runs layout, paint and compositing; a color change runs paint and compositing; transform and opacity run only compositing">
+  <rect x="20" y="20" width="140" height="52" rx="10" class="d-box"/><text x="90" y="42" text-anchor="middle" class="d-tb">DOM</text><text x="90" y="61" text-anchor="middle" class="d-m">built from HTML</text>
+  <rect x="20" y="86" width="140" height="52" rx="10" class="d-box"/><text x="90" y="108" text-anchor="middle" class="d-tb">CSSOM</text><text x="90" y="127" text-anchor="middle" class="d-m">built from CSS</text>
+  <rect x="20" y="152" width="140" height="52" rx="10" class="d-amb"/><text x="90" y="174" text-anchor="middle" class="d-tb">JavaScript</text><text x="90" y="193" text-anchor="middle" class="d-m">changes DOM and styles</text>
+
+  <rect x="190" y="40" width="125" height="150" rx="10" class="d-acc"/>
+  <text x="252" y="68" text-anchor="middle" class="d-tb">1. Style</text>
+  <text x="252" y="96" text-anchor="middle" class="d-m">match selectors,</text>
+  <text x="252" y="115" text-anchor="middle" class="d-m">compute styles,</text>
+  <text x="252" y="134" text-anchor="middle" class="d-m">build the</text>
+  <text x="252" y="153" text-anchor="middle" class="d-m">render tree</text>
+
+  <rect x="335" y="40" width="125" height="150" rx="10" class="d-grn"/>
+  <text x="397" y="68" text-anchor="middle" class="d-tb">2. Layout</text>
+  <text x="397" y="96" text-anchor="middle" class="d-m">size and position</text>
+  <text x="397" y="115" text-anchor="middle" class="d-m">of every box:</text>
+  <text x="397" y="134" text-anchor="middle" class="d-m">the blueprint</text>
+
+  <rect x="480" y="40" width="125" height="150" rx="10" class="d-vio"/>
+  <text x="542" y="68" text-anchor="middle" class="d-tb">3. Paint</text>
+  <text x="542" y="96" text-anchor="middle" class="d-m">draw commands:</text>
+  <text x="542" y="115" text-anchor="middle" class="d-m">text, colors,</text>
+  <text x="542" y="134" text-anchor="middle" class="d-m">borders, shadows</text>
+
+  <rect x="625" y="40" width="115" height="150" rx="10" class="d-box"/>
+  <text x="682" y="68" text-anchor="middle" class="d-tb">4. Composite</text>
+  <text x="682" y="96" text-anchor="middle" class="d-m">layers put</text>
+  <text x="682" y="115" text-anchor="middle" class="d-m">together on</text>
+  <text x="682" y="134" text-anchor="middle" class="d-m">the GPU</text>
+
+  <line x1="160" y1="46" x2="188" y2="80" class="d-line" marker-end="url(#arr)"/>
+  <line x1="160" y1="112" x2="188" y2="112" class="d-line" marker-end="url(#arr)"/>
+  <line x1="160" y1="178" x2="188" y2="150" class="d-dash" marker-end="url(#arr)"/>
+  <line x1="315" y1="115" x2="333" y2="115" class="d-line" marker-end="url(#arr)"/>
+  <line x1="460" y1="115" x2="478" y2="115" class="d-line" marker-end="url(#arr)"/>
+  <line x1="605" y1="115" x2="623" y2="115" class="d-line" marker-end="url(#arr)"/>
+
+  <text x="20" y="236" class="d-tb">What a change costs</text>
+  <text x="20" y="262" class="d-m">width, top, font, DOM</text>
+  <rect x="335" y="250" width="405" height="16" rx="8" class="d-acc"/><text x="537" y="262" text-anchor="middle" class="d-m">layout → paint → composite: expensive</text>
+  <text x="20" y="290" class="d-m">color, background, shadow</text>
+  <rect x="480" y="278" width="260" height="16" rx="8" class="d-vio"/><text x="610" y="290" text-anchor="middle" class="d-m">paint → composite</text>
+  <text x="20" y="318" class="d-m">transform, opacity</text>
+  <rect x="625" y="306" width="115" height="16" rx="8" class="d-grn"/><text x="682" y="318" text-anchor="middle" class="d-m">composite: cheap</text>
+</svg>
