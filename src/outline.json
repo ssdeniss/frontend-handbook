@@ -2,30 +2,50 @@
   "Start here": [
     "method"
   ],
-  "Code quality": [
-    "clean-code",
-    "solid",
-    "oop",
-    "principles",
-    "patterns"
-  ],
   "Language": [
     "js",
     "js-types",
-    "event-loop",
     "closures-this",
+    "event-loop",
     "async-js",
     "js-lang",
     "builtins",
-    "data-structures",
-    "algorithms",
     "ts",
-    "ts-advanced"
+    "ts-advanced",
+    "data-structures",
+    "algorithms"
+  ],
+  "Code quality": [
+    "clean-code",
+    "oop",
+    "principles",
+    "solid",
+    "patterns"
+  ],
+  "Platform": [
+    "browser",
+    "dom",
+    "http-seo",
+    "network",
+    "api-protocols",
+    "data-loading",
+    "big-data",
+    "css-a11y",
+    "css-deep",
+    "a11y-deep",
+    "ui-kit",
+    "perf",
+    "render-split",
+    "ssr",
+    "tooling",
+    "fullstack",
+    "cloud",
+    "ai-frontend"
   ],
   "React": [
+    "dom-vdom",
     "react",
     "react-hooks",
-    "dom-vdom",
     "react-patterns",
     "state-mgmt",
     "tanstack-query",
@@ -33,26 +53,6 @@
   ],
   "Angular": [
     "angular"
-  ],
-  "Platform": [
-    "browser",
-    "dom",
-    "network",
-    "api-protocols",
-    "fullstack",
-    "http-seo",
-    "ssr",
-    "data-loading",
-    "ai-frontend",
-    "perf",
-    "big-data",
-    "render-split",
-    "css-a11y",
-    "css-deep",
-    "a11y-deep",
-    "ui-kit",
-    "tooling",
-    "cloud"
   ],
   "Quality & safety": [
     "testing",
@@ -63,17 +63,19 @@
     "auth",
     "ai-era-security"
   ],
-  "Interview": [
-    "experience",
-    "live-coding",
-    "coding-tasks",
-    "code-review",
+  "Architecture": [
     "fe-arch",
     "project-structure",
-    "architecture",
     "microfrontends",
-    "behavioral",
+    "architecture"
+  ],
+  "Interview": [
+    "coding-tasks",
+    "live-coding",
+    "code-review",
     "practice-app",
+    "experience",
+    "behavioral",
     "mock-interview",
     "interview-kit"
   ]

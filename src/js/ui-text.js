@@ -31,7 +31,7 @@ export const UI = {
     search: 'Поиск', clear: 'Очистить поиск', kinds: ['раздел', 'заголовок', 'вопрос', 'текст', 'код'], found: (n, max) => n > max ? `Найдено: ${n}, показаны лучшие ${max}. Добавьте слово, чтобы уточнить.` : n ? `Найдено: ${n}` : 'Ничего не нашлось. Попробуйте одно слово, короче или по-английски.',
     checked: d => `Проверено: ${d}`, checkedOld: d => `Проверено: ${d}, могло устареть`, prev: 'Назад', next: 'Дальше', onPage: 'В этом разделе', title: 'Справочник по фронтенду', overall: 'Общий прогресс', openNav: 'Открыть навигацию', theme: 'Светлая или тёмная тема',
     langBtn: 'EN', langLabel: 'Switch to English', langBtnLang: 'en',
-    groups: { 'Start here': 'С чего начать', 'Code quality': 'Качество кода', 'Language': 'Язык', 'React': 'React', 'Angular': 'Angular', 'Platform': 'Платформа', 'Quality & safety': 'Качество и безопасность', 'Interview': 'Собеседование' },
+    groups: { 'Start here': 'С чего начать', 'Code quality': 'Качество кода', 'Language': 'Язык', 'React': 'React', 'Angular': 'Angular', 'Platform': 'Платформа', 'Quality & safety': 'Качество и безопасность', 'Architecture': 'Архитектура', 'Interview': 'Собеседование' },
   },
 };
 export const t = (key, ...args) => { const v = UI[lang][key] ?? UI.en[key]; return typeof v === 'function' ? v(...args) : v; };
