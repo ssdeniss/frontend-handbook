@@ -8,6 +8,7 @@
     "closures-this",
     "event-loop",
     "async-js",
+    "workers",
     "js-lang",
     "builtins",
     "ts",

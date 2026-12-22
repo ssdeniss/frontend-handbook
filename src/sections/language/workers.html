@@ -1,0 +1,323 @@
+<section class="topic" id="workers" data-title="Parallelism &amp; Web Workers" data-group="Language">
+  <div class="topic-head">
+    <div><h2>Parallelism in the browser: Web Workers and friends</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="wk-why">I can say when a worker helps and when it doesn't</label>
+    <label class="check"><input type="checkbox" id="wk-basic">Create a module worker, handle errors, terminate it</label>
+    <label class="check"><input type="checkbox" id="wk-rpc">Wrap a worker in a promise API (by hand and with Comlink)</label>
+    <label class="check"><input type="checkbox" id="wk-data">Copy vs transfer vs share: structured clone, transferables, SharedArrayBuffer</label>
+    <label class="check"><input type="checkbox" id="wk-kinds">Dedicated, shared and service workers, worklets</label>
+    <label class="check"><input type="checkbox" id="wk-pool">A worker pool sized by hardwareConcurrency</label>
+    <label class="check"><input type="checkbox" id="wk-react">Workers in Vite, TypeScript and React</label>
+    <label class="check"><input type="checkbox" id="wk-pitfalls">The pitfalls: startup, messaging cost, headers, debugging</label>
+  </div>
+
+  <nav class="subnav" aria-label="Parallelism and Web Workers sections">
+    <a href="#wk-s-idea">The idea</a><a href="#wk-s-when">When to use</a><a href="#wk-s-basic">First worker</a><a href="#wk-s-rpc">Promise API</a><a href="#wk-s-data">Moving data</a><a href="#wk-s-shared">Shared memory</a><a href="#wk-s-kinds">Kinds of workers</a><a href="#wk-s-pool">Worker pool</a><a href="#wk-s-tools">Vite, TS, React</a><a href="#wk-s-pitfalls">Pitfalls</a><a href="#wk-s-node">Node.js</a><a href="#wk-qa">Questions</a>
+  </nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>The event loop gives concurrency on one thread. Workers give real parallelism: separate threads, each with its own event loop and memory.</li>
+    <li>A worker has no DOM. It talks to the page only through messages.</li>
+    <li>Messages are copied (structured clone). Big binary data can be transferred instantly, or shared with <code>SharedArrayBuffer</code>.</li>
+    <li>Use workers for CPU-heavy work over ~50 ms: parsing, search, image and data processing. Not for network calls, which are already async.</li>
+    <li>Service Workers are a different tool: a network proxy for offline mode and caching.</li>
+  </ul>
+  </div>
+
+  <h3 id="wk-s-idea">The idea in plain words</h3>
+  <p>The main thread does everything for the page: runs your JavaScript, handles clicks, calculates layout and paints. If one function takes 500 ms, nothing else happens for 500 ms: the page freezes. A worker is a second "employee" in another room. You hand it a job through a slot in the door (<code>postMessage</code>), it works without disturbing the main thread, and slides the result back. It can't touch the page itself; only the main thread can.</p>
+  <table>
+    <thead><tr><th></th><th>Concurrency</th><th>Parallelism</th></tr></thead>
+    <tbody>
+      <tr><td>What it means</td><td>Many tasks in progress, taking turns on one thread</td><td>Several tasks running at the same moment on several cores</td></tr>
+      <tr><td>In JavaScript</td><td>The event loop, promises, <code>async</code>/<code>await</code></td><td>Web Workers, <code>worker_threads</code> in Node, WebAssembly threads</td></tr>
+      <tr><td>Good for</td><td>Waiting: network, timers, user input</td><td>Computing: work that keeps the CPU busy</td></tr>
+      <tr><td>A heavy loop</td><td>Still blocks the page</td><td>Runs without blocking the page</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="wk-s-when">When a worker helps, and when it doesn't</h3>
+  <table>
+    <thead><tr><th>Task</th><th>Worker?</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>Parsing a 50 MB CSV or JSON file</td><td>Yes</td><td>Pure CPU work, the result is plain data</td></tr>
+      <tr><td>Full-text search or filtering over 100,000 items</td><td>Yes</td><td>Build the index once in the worker, query it on every key press</td></tr>
+      <tr><td>Image filters, resizing, video frames</td><td>Yes</td><td>Pixels in an <code>ArrayBuffer</code> can be transferred for free; <code>OffscreenCanvas</code> draws in the worker</td></tr>
+      <tr><td>Compression, hashing, encryption, diffs</td><td>Yes</td><td>CPU-bound, easy to send in and out</td></tr>
+      <tr><td>Syntax highlighting, linting, Markdown in an editor</td><td>Yes</td><td>Code editors such as Monaco do exactly this</td></tr>
+      <tr><td>A <code>fetch</code> call</td><td>No</td><td>The network is already async; a worker adds only messaging cost</td></tr>
+      <tr><td>Slow React renders</td><td>No</td><td>Rendering needs the DOM. Fix the renders, or use <code>useTransition</code></td></tr>
+      <tr><td>A task of 5 ms</td><td>No</td><td>Sending messages costs more than the task saves</td></tr>
+    </tbody>
+  </table>
+  <div class="key"><b>Try this first:</b> avoid the work (filter on the server, paginate, memoize), then split it into chunks and yield with <code>scheduler.yield()</code> or <code>setTimeout</code>. Move it to a worker when it's still CPU work over ~50 ms that can't be split well. See <a href="#event-loop">Event loop</a>.</div>
+
+  <h3 id="wk-s-basic">Your first worker</h3>
+<pre><code>// main.js
+const worker = new Worker(new URL('./sum.worker.js', import.meta.url), { type: 'module' });
+
+worker.onmessage = (e) =&gt; console.log('result', e.data);
+worker.onerror = (e) =&gt; console.error('worker crashed:', e.message);
+worker.onmessageerror = () =&gt; console.error('message could not be read');
+
+worker.postMessage({ n: 1e8 });
+// ...later, when it's no longer needed
+worker.terminate();             // stops it at once, mid-work if needed
+
+// sum.worker.js
+self.onmessage = ({ data }) =&gt; {
+  let total = 0;
+  for (let i = 0; i &lt; data.n; i++) total += i;   // a second of CPU work, the page stays smooth
+  self.postMessage(total);
+};</code></pre>
+  <p>What a worker can and can't use:</p>
+  <table>
+    <thead><tr><th>Available in a worker</th><th>Not available</th></tr></thead>
+    <tbody>
+      <tr><td><code>fetch</code>, <code>WebSocket</code>, <code>IndexedDB</code>, Cache API</td><td><code>document</code>, <code>window</code>, any DOM element</td></tr>
+      <tr><td>Timers, promises, <code>import</code> (module workers)</td><td><code>localStorage</code>, <code>sessionStorage</code></td></tr>
+      <tr><td><code>crypto</code>, <code>TextEncoder</code>, <code>URL</code>, <code>structuredClone</code></td><td><code>alert</code>, <code>confirm</code></td></tr>
+      <tr><td><code>OffscreenCanvas</code>, <code>createImageBitmap</code>, WebAssembly</td><td>React, Angular or anything that needs the DOM</td></tr>
+      <tr><td><code>navigator</code> (partly), <code>self.close()</code></td><td>Synchronous access to the page's variables</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">The worker file must come from the same origin as the page. <code>{ type: 'module' }</code> lets the worker use <code>import</code>; without it you are limited to the old <code>importScripts()</code>.</p>
+
+  <h3 id="wk-s-rpc">A promise API over messages</h3>
+  <p>Raw <code>onmessage</code> gets messy when you send several requests: which answer belongs to which question? Give each request an id and keep the waiting promises in a <code>Map</code>.</p>
+<pre><code>// main.js
+const worker = new Worker(new URL('./math.worker.js', import.meta.url), { type: 'module' });
+const pending = new Map();
+let nextId = 0;
+
+worker.onmessage = ({ data: { id, result, error } }) =&gt; {
+  const p = pending.get(id);
+  pending.delete(id);
+  error ? p.reject(new Error(error)) : p.resolve(result);
+};
+
+function call(method, ...args) {
+  return new Promise((resolve, reject) =&gt; {
+    const id = nextId++;
+    pending.set(id, { resolve, reject });
+    worker.postMessage({ id, method, args });
+  });
+}
+
+const n = await call('fib', 35);
+
+// math.worker.js
+const api = {
+  fib: (n) =&gt; (n &lt; 2 ? n : api.fib(n - 1) + api.fib(n - 2)),
+};
+self.onmessage = async ({ data: { id, method, args } }) =&gt; {
+  try {
+    self.postMessage({ id, result: await api[method](...args) });
+  } catch (e) {
+    self.postMessage({ id, error: String(e) });
+  }
+};</code></pre>
+  <p><b>Comlink</b> (about 1 KB from Google) does the same with a Proxy: the worker object looks like a normal async module.</p>
+<pre><code>// math.worker.js
+import * as Comlink from 'comlink';
+const fib = (n) =&gt; (n &lt; 2 ? n : fib(n - 1) + fib(n - 2));
+Comlink.expose({ fib });
+
+// main.js
+import * as Comlink from 'comlink';
+const math = Comlink.wrap(new Worker(new URL('./math.worker.js', import.meta.url), { type: 'module' }));
+const n = await math.fib(35);   // every call is async</code></pre>
+
+  <h3 id="wk-s-data">Moving data: copy, transfer, share</h3>
+  <table>
+    <thead><tr><th>Way</th><th>How</th><th>Cost</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td>Copy (default)</td><td><code>postMessage(obj)</code>: structured clone</td><td>Grows with size; a 100 MB object can take hundreds of ms</td><td>Small and medium objects</td></tr>
+      <tr><td>Transfer</td><td><code>postMessage(buf, [buf])</code></td><td>Almost zero: ownership moves, the sender's copy becomes empty</td><td><code>ArrayBuffer</code>, <code>ImageBitmap</code>, <code>OffscreenCanvas</code>, <code>MessagePort</code>, streams</td></tr>
+      <tr><td>Share</td><td><code>SharedArrayBuffer</code> + <code>Atomics</code></td><td>Zero copying: both threads see the same memory</td><td>Large numeric data updated often; needs cross-origin isolation</td></tr>
+    </tbody>
+  </table>
+<pre><code>const pixels = new Uint8ClampedArray(4 * 1920 * 1080);    // ~8 MB
+worker.postMessage({ pixels }, [pixels.buffer]);          // transferred, not copied
+console.log(pixels.byteLength);                           // 0: the main thread no longer owns it</code></pre>
+  <p>Structured clone handles objects, arrays, <code>Date</code>, <code>Map</code>, <code>Set</code>, <code>RegExp</code>, typed arrays, <code>Blob</code>, <code>File</code> and cyclic references. It can't copy functions, DOM nodes or class instances: those arrive as plain objects without their methods. Sending a function throws <code>DataCloneError</code>.</p>
+
+  <h3 id="wk-s-shared">Shared memory: SharedArrayBuffer and Atomics</h3>
+  <p>With a <code>SharedArrayBuffer</code> both threads read and write the same bytes. That's fast, but it brings the classic multithreading problems: two threads changing one value at once can lose an update (a race condition). <code>Atomics</code> gives operations that can't be interrupted, plus a way to wait and wake up.</p>
+<pre><code>// main.js
+const shared = new SharedArrayBuffer(4);
+const counter = new Int32Array(shared);
+worker1.postMessage(shared);   // not copied: both workers get the same memory
+worker2.postMessage(shared);
+
+// worker.js
+self.onmessage = ({ data }) =&gt; {
+  const counter = new Int32Array(data);
+  for (let i = 0; i &lt; 1_000_000; i++) {
+    Atomics.add(counter, 0, 1);     // safe; counter[0]++ would lose updates
+  }
+  Atomics.notify(counter, 0);        // wake up anyone in Atomics.wait
+};</code></pre>
+  <p><code>SharedArrayBuffer</code> is only available when the page is <b>cross-origin isolated</b> (a protection against Spectre-type attacks). The server must send:</p>
+<pre><code>Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp</code></pre>
+  <p class="hint">Check it with <code>self.crossOriginIsolated</code>. The cost: every third-party resource (images, scripts, iframes) must allow it with CORS or <code>Cross-Origin-Resource-Policy</code>, which can break ads, embeds and OAuth pop-ups. <code>Atomics.wait</code> blocks, so it isn't allowed on the main thread; use <code>Atomics.waitAsync</code> there.</p>
+
+  <h3 id="wk-s-kinds">Kinds of workers</h3>
+  <table>
+    <thead><tr><th>Kind</th><th>Lives</th><th>Used for</th></tr></thead>
+    <tbody>
+      <tr><td>Dedicated Worker (<code>new Worker</code>)</td><td>As long as the page that created it</td><td>Heavy computation for one page. The usual choice</td></tr>
+      <tr><td>Shared Worker (<code>new SharedWorker</code>)</td><td>While any tab of the same origin uses it</td><td>One WebSocket or one cache for all tabs; talk through <code>port</code>. Not supported in Chrome on Android</td></tr>
+      <tr><td>Service Worker</td><td>Separately from pages; the browser starts and stops it</td><td>Intercepts network requests: offline mode, caching, push notifications, background sync. Not for computation</td></tr>
+      <tr><td>Worklets (Paint, Audio, Animation)</td><td>Inside the rendering or audio pipeline</td><td>Small hooks: CSS Houdini painting, real-time audio processing</td></tr>
+      <tr><td>WebAssembly threads</td><td>On top of workers and <code>SharedArrayBuffer</code></td><td>Ported C++/Rust code: video editors, Figma-like apps, games</td></tr>
+    </tbody>
+  </table>
+  <p>Two other ways to talk between contexts: <code>BroadcastChannel</code> sends a message to every tab and worker of the origin, and <code>MessageChannel</code> creates a private pair of ports, for example to connect two workers directly.</p>
+<pre><code>// Draw in a worker: the canvas is transferred, the main thread stays free
+const canvas = document.querySelector('canvas').transferControlToOffscreen();
+worker.postMessage({ canvas }, [canvas]);
+
+// worker.js
+self.onmessage = ({ data: { canvas } }) =&gt; {
+  const ctx = canvas.getContext('2d');
+  function frame(t) {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillRect(100 + Math.sin(t / 300) * 80, 50, 40, 40);
+    requestAnimationFrame(frame);       // available in dedicated workers
+  }
+  requestAnimationFrame(frame);
+};</code></pre>
+
+  <h3 id="wk-s-pool">A worker pool</h3>
+  <p>Creating a worker takes time and memory (tens of ms, several MB). For many jobs, create a few workers once and give each job to a free one. <code>navigator.hardwareConcurrency</code> says how many logical cores there are; leave one for the main thread.</p>
+<pre><code>class WorkerPool {
+  #idle = [];
+  #queue = [];
+
+  constructor(url, size = Math.max(1, (navigator.hardwareConcurrency || 4) - 1)) {
+    for (let i = 0; i &lt; size; i++) this.#idle.push(new Worker(url, { type: 'module' }));
+  }
+
+  run(data) {
+    return new Promise((resolve, reject) =&gt; {
+      this.#queue.push({ data, resolve, reject });
+      this.#next();
+    });
+  }
+
+  #next() {
+    if (!this.#idle.length || !this.#queue.length) return;
+    const worker = this.#idle.pop();
+    const { data, resolve, reject } = this.#queue.shift();
+    worker.onmessage = (e) =&gt; { resolve(e.data); this.#release(worker); };
+    worker.onerror = (e) =&gt; { reject(new Error(e.message)); this.#release(worker); };
+    worker.postMessage(data);
+  }
+
+  #release(worker) {
+    this.#idle.push(worker);
+    this.#next();
+  }
+}
+
+const pool = new WorkerPool(new URL('./resize.worker.js', import.meta.url));
+const thumbs = await Promise.all(files.map((file) =&gt; pool.run(file)));</code></pre>
+
+  <h3 id="wk-s-tools">Vite, TypeScript and React</h3>
+  <table>
+    <thead><tr><th>Tool</th><th>How</th></tr></thead>
+    <tbody>
+      <tr><td>Vite, webpack 5, Rollup, esbuild</td><td><code>new Worker(new URL('./x.worker.ts', import.meta.url), { type: 'module' })</code>: the bundler finds the file and builds it as its own entry. Vite also supports <code>import MyWorker from './x.worker?worker'</code></td></tr>
+      <tr><td>TypeScript</td><td>Add <code>"WebWorker"</code> to <code>lib</code> for worker files, or start the file with <code>/// &lt;reference lib="webworker" /&gt;</code> and use <code>declare const self: DedicatedWorkerGlobalScope</code></td></tr>
+      <tr><td>Next.js</td><td>Create workers only in client components, inside <code>useEffect</code>: there is no <code>Worker</code> on the server</td></tr>
+      <tr><td>Angular</td><td><code>ng generate web-worker name</code> sets up the file and the config</td></tr>
+    </tbody>
+  </table>
+<pre><code>// A React hook: one worker per component, terminated on unmount
+function useWorker(createWorker) {
+  const ref = useRef(null);
+  useEffect(() =&gt; {
+    const worker = createWorker();
+    ref.current = Comlink.wrap(worker);
+    return () =&gt; worker.terminate();
+  }, []);
+  return ref;
+}
+
+function Search({ items }) {
+  const api = useWorker(() =&gt; new Worker(new URL('./search.worker.ts', import.meta.url), { type: 'module' }));
+  const [results, setResults] = useState([]);
+  const onChange = async (e) =&gt; setResults(await api.current.search(e.target.value));
+  return &lt;input onChange={onChange} /&gt;;
+}</code></pre>
+  <p class="hint">Answers can come back out of order: if the user types quickly, an old search can finish after a new one. Keep a request counter and ignore stale answers, the same as with <code>fetch</code>.</p>
+
+  <h3 id="wk-s-pitfalls">Pitfalls</h3>
+  <table>
+    <thead><tr><th>Problem</th><th>What happens</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td>Startup cost</td><td>A new worker needs to load and parse its script</td><td>Create it once and reuse it; create it early, when the app is idle</td></tr>
+      <tr><td>Messaging cost</td><td>Big objects take long to clone, sometimes longer than the work itself</td><td>Send less, transfer <code>ArrayBuffer</code>s, keep the data in the worker and send only queries</td></tr>
+      <tr><td>Too many workers</td><td>More threads than cores only add switching and memory</td><td>A pool of <code>hardwareConcurrency - 1</code></td></tr>
+      <tr><td>Forgotten workers</td><td>A worker keeps living and holding memory</td><td>Call <code>terminate()</code> on unmount or when done</td></tr>
+      <tr><td>Silent errors</td><td>An exception in the worker doesn't reach your <code>try/catch</code></td><td>Handle <code>onerror</code>, send errors back as messages</td></tr>
+      <tr><td>CSP</td><td>The worker doesn't start</td><td>Allow it in <code>worker-src</code> (or <code>script-src</code>); blob: URLs need to be allowed too</td></tr>
+      <tr><td>Cross-origin script</td><td><code>new Worker('https://cdn…')</code> throws</td><td>Serve the file from your origin, or create a blob worker that imports it</td></tr>
+      <tr><td>Debugging</td><td>Breakpoints in a worker seem not to work</td><td>DevTools → Sources lists each worker as a separate thread; the console context dropdown switches to it</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="wk-s-node">Node.js: worker_threads, child processes, cluster</h3>
+  <table>
+    <thead><tr><th>Tool</th><th>What it is</th><th>Use for</th></tr></thead>
+    <tbody>
+      <tr><td><code>worker_threads</code></td><td>Threads in the same process; can share memory</td><td>CPU work inside a server: image resizing, PDF generation, parsing</td></tr>
+      <tr><td><code>child_process</code></td><td>A separate process, any program</td><td>Running other tools (ffmpeg, git), isolating risky code</td></tr>
+      <tr><td><code>cluster</code> / PM2</td><td>Several copies of the whole server, one per core</td><td>Handling more HTTP requests; in containers, usually replaced by more replicas</td></tr>
+    </tbody>
+  </table>
+<pre><code>import { Worker } from 'node:worker_threads';
+
+const worker = new Worker(new URL('./resize.js', import.meta.url), { workerData: { path } });
+worker.on('message', (result) =&gt; console.log(result));
+worker.on('error', console.error);
+
+// resize.js
+import { parentPort, workerData } from 'node:worker_threads';
+parentPort.postMessage(await resize(workerData.path));</code></pre>
+  <p class="hint">Libraries <code>piscina</code> (Node) and <code>workerpool</code> (browser and Node) give a ready-made pool with queues, cancellation and limits.</p>
+
+  <div class="qa-title" id="wk-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>Is JavaScript single-threaded? How do you get parallelism?</summary><div class="ans">
+    <p>Your code on a page runs on one main thread, with concurrency through the event loop. The browser itself uses many threads for network, parsing and compositing. For your own code to run in parallel, you start Web Workers: each is a separate thread with its own event loop and memory, and it talks to the page through messages. In Node the same role is played by <code>worker_threads</code>.</p></div></details>
+  <details class="qa"><summary>Why can't a Web Worker access the DOM?</summary><div class="ans">
+    <p>The DOM isn't thread-safe: if two threads could change it at once, the browser would need locks everywhere, and layout would become unpredictable. So only the main thread owns the DOM. A worker computes and sends the result back; the main thread updates the page. For drawing there's an exception: <code>OffscreenCanvas</code> can be transferred to a worker.</p></div></details>
+  <details class="qa"><summary>How is data passed to a worker, and how do you pass a lot of it fast?</summary><div class="ans">
+    <p>By default <code>postMessage</code> copies the data with the structured clone algorithm, which takes time proportional to its size and can't copy functions or DOM nodes. For big binary data, transfer it: <code>postMessage(buf, [buf])</code> moves ownership almost instantly and the sender's buffer becomes empty. If both threads need the same data at once, use a <code>SharedArrayBuffer</code> with <code>Atomics</code>, which requires cross-origin isolation headers.</p></div></details>
+  <details class="qa"><summary>What is the difference between a Web Worker and a Service Worker?</summary><div class="ans">
+    <p>A Web Worker is a background thread created by a page for computation; it lives as long as the page. A Service Worker is a proxy between the app and the network: it intercepts requests and serves them from a cache or the network, and handles push and background sync. It lives separately from pages and is started and stopped by the browser. One is for CPU work, the other for networking and offline mode.</p></div></details>
+  <details class="qa"><summary>What are SharedArrayBuffer and Atomics, and why do they need special headers?</summary><div class="ans">
+    <p><code>SharedArrayBuffer</code> is memory that several threads see at the same time, without copying. Because threads can change it at once, you need <code>Atomics</code>: operations like <code>add</code> and <code>compareExchange</code> that can't be interrupted, and <code>wait</code>/<code>notify</code> to coordinate. Shared memory makes precise timers possible, which Spectre attacks use, so browsers allow it only on cross-origin isolated pages: <code>Cross-Origin-Opener-Policy: same-origin</code> and <code>Cross-Origin-Embedder-Policy: require-corp</code>.</p></div></details>
+  <details class="qa"><summary>A filter over 200,000 rows freezes the page. Would you use a worker?</summary><div class="ans">
+    <p>First I would check whether the server can filter, and whether the list is virtualized, because rendering is often the real cost. If filtering itself takes over ~50 ms, I'd move the data and the filter into a worker once and send only the query on every key press, debounced, returning only the ids or the first page of results. I'd also ignore answers to old queries. Then I'd measure INP before and after.</p></div></details>
+  <details class="qa"><summary>Can too many workers make things slower?</summary><div class="ans">
+    <p>Yes. Each worker costs startup time and several MB of memory, and more threads than CPU cores means the OS just switches between them. Messaging also has a cost, so tiny tasks become slower. Use a pool sized by <code>navigator.hardwareConcurrency</code> minus one, reuse workers, and send work in batches.</p></div></details>
+  <details class="qa"><summary>How do you cancel work running in a worker?</summary><div class="ans">
+    <p>The hard way: <code>worker.terminate()</code> stops it immediately, but you lose its state and have to create a new one. The soft way: the worker splits its work into chunks and checks a "cancelled" flag between them; the main thread sends a cancel message, or sets a value in a <code>SharedArrayBuffer</code> that the worker reads with <code>Atomics.load</code>. A message only arrives when the worker's loop is free, so a single long synchronous loop can't see it.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=_wZiKIBzhTw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Is JavaScript multithreaded? Web Workers<small>DevMagazine · 26 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=ZqjDBxt8DYo" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Web Worker: how to run calculations in parallel<small>Easy IT · 23 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=ezHWb0tKTaA" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>How to wrap a Web Worker in promises<small>DevMagazine · 16 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=CX4i2YaWPS0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Using multithreading in the browser<small>Dmitry Zlygin · HolyJS · 20 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=lxHudbhgfy0" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Threads and processes: async and parallel programming in Node.js and the browser<small>Timur Shemsedinov · 1 h 8 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=zLm8pnbxSII" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Atomics, SharedArrayBuffer, worker_threads in Node.js<small>Timur Shemsedinov · 46 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=rh4RzLLPSis" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Keep the main thread free with Web Workers<small>CascadiaJS · 28 min</small></span></a>
+    <a href="https://www.youtube.com/watch?v=2w7Ewkpftd4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Multithreaded JavaScript: Web Workers, SharedArrayBuffer and Atomics<small>Jeff Strauss · Build Stuff · 50 min</small></span></a>
+  </div><a class="vmore" href="https://www.youtube.com/results?search_query=web+workers+javascript" target="_blank" rel="noopener">More on YouTube →</a></div>
+  <div class="review" data-review="workers"></div>
+</section>

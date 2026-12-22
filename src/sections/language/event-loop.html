@@ -316,6 +316,7 @@ self.onmessage = async ({ data }) =&gt; {
 // Big binary data: transfer instead of copy (the sender loses access, no copying cost)
 worker.postMessage(buffer, [buffer]);</code></pre>
   <p class="hint">Messages are copied with the structured clone algorithm, which is slow for huge objects: transfer <code>ArrayBuffer</code>s, or use <code>SharedArrayBuffer</code> with <code>Atomics</code> (requires cross-origin isolation headers). Libraries like Comlink make a worker feel like an async function call. Service Workers are a different thing: a network proxy for offline and caching, not for computation.</p>
+  <p class="hint">The full topic, with pools, shared memory, Comlink and React: <a href="#workers">Parallelism &amp; Web Workers</a>.</p>
 
   <!-- ===== NODE ===== -->
   <h3 class="principle" id="el-s-node"><span class="badge b-l">8</span>The Node.js event loop</h3>
