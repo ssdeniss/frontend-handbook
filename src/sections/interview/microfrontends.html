@@ -8,6 +8,7 @@
     <label class="check"><input type="checkbox" id="mf-federation">Module Federation: remotes, shared singletons</label>
     <label class="check"><input type="checkbox" id="mf-comm">Communication, routing, styling, shared packages</label>
     <label class="check"><input type="checkbox" id="mf-mixed">Mixing React and Angular</label>
+    <label class="check"><input type="checkbox" id="mf-same">All apps on one framework: when microfrontends still pay off</label>
   </div>
   <div class="brief"><b>In short</b>
   <ul>
@@ -17,9 +18,39 @@
     <li>Parts talk through small contracts: events, the URL, props. No shared global store.</li>
     <li>One design system and one owner of navigation keep the product looking whole.</li>
     <li>If one part fails to load, the rest must keep working.</li>
+    <li>Different frameworks are not the main reason, and one framework is no reason against them. The question is: must several teams release parts of one product independently?</li>
   </ul>
   </div>
   <div class="key"><b>If microfrontends are on your CV,</b> expect deep follow-up questions: "How did the parts talk to each other?", "How did you share navigation?", "What went wrong?" Prepare concrete answers (see <a href="#experience">Your experience</a>).</div>
+
+  <h3>All apps on React: do you still need microfrontends?</h3>
+  <p>Mixing React and Angular is one reason, and not the main one. Ask one question: <b>must several teams release parts of the same product independently?</b> If yes, microfrontends can pay off even when everything is React. If no, a modular monolith gives the same structure without the runtime cost.</p>
+  <table>
+    <thead><tr><th>Situation</th><th>Microfrontends?</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td>One team, one product</td><td>No</td><td>a modular monolith (FSD, folders with public APIs, lint rules for imports) gives clear boundaries with one build and one deploy</td></tr>
+      <tr><td>Several React apps that are separate products on separate URLs (admin panel, landing, client area)</td><td>No, these are just separate apps</td><td>share code as packages in a monorepo; move between apps with plain links</td></tr>
+      <tr><td>Several teams work on one product, and their releases block each other</td><td>Yes</td><td>each team deploys its part when it is ready, without waiting for the others' QA and release train</td></tr>
+      <tr><td>Parts with different release pace or risk (payments with heavy QA, a catalogue released daily)</td><td>Often yes</td><td>a fast part is not held back by a slow one, and a bug stays inside one part</td></tr>
+      <tr><td>A widget embedded in other teams' or clients' sites (chat, payment form)</td><td>Yes</td><td>expose it as a Web Component or a Module Federation remote with its own version</td></tr>
+      <tr><td>Gradual rewrite of a legacy app (old React with CRA → React 19 with Vite)</td><td>Yes, for a while</td><td>strangler fig: new pages mount next to old ones; remove the split when the migration is done</td></tr>
+      <tr><td>"It's modern" or "the code will be cleaner"</td><td>No</td><td>clean boundaries come from modules and lint rules, not from separate deploys</td></tr>
+    </tbody>
+  </table>
+  <p><b>One framework makes microfrontends easier, not unnecessary:</b> share React as a singleton, pass props and context directly through Module Federation instead of a <code>mount()</code> API, and use one React design system. The costs stay: version alignment across teams, runtime loading errors, harder end-to-end tests, and more infrastructure.</p>
+  <p><b>Signs that you need them:</b></p>
+  <ul>
+    <li>Teams wait for each other to release, or one change needs a regression test of the whole app.</li>
+    <li>The product has clear business domains with separate owning teams (Conway's law: the architecture follows the team structure).</li>
+    <li>CI for the whole app stays too slow even with caching and "affected only" builds.</li>
+  </ul>
+  <p><b>Try the cheaper options first:</b></p>
+  <ul>
+    <li>A monorepo (Nx, Turborepo, pnpm workspaces) with module boundaries checked by lint (Nx tags, <code>eslint-plugin-boundaries</code>).</li>
+    <li>Lazy-loaded routes per domain (<code>React.lazy</code>): code splitting gives the loading benefit without separate deploys.</li>
+    <li>Feature flags: separate the release of a feature from the deploy.</li>
+    <li><code>CODEOWNERS</code> per folder: teams own their code inside one repository.</li>
+  </ul>
 
   <h3>Architecture</h3>
   <figure class="diagram">
@@ -116,6 +147,11 @@ export function on&lt;K extends keyof AppEvents&gt;(type: K, fn: (d: AppEvents[K
     <p>A shared design system (tokens and components, ideally framework-agnostic or with React and Angular versions built from the same tokens), shared navigation and layout owned by the shell, shared npm packages for common behavior, visual regression tests, and a review step for UX across teams.</p></div></details>
   <details class="qa"><summary>Two microfrontends need different React versions. What happens?</summary><div class="ans">
     <p>With <code>singleton: true</code>, Module Federation loads one copy and warns about the version mismatch; if versions are truly incompatible, hooks break. Options: align versions (best), don't share React and let each app bundle its own (bigger, and they can't share components or context), or isolate one app behind a Web Component or iframe. This is why teams agree on major versions.</p></div></details>
+
+  <details class="qa"><summary>All our apps are React. Why would we need microfrontends?</summary><div class="ans">
+    <p>Not for the framework: for the teams. If several teams build one product and must release their parts independently, microfrontends remove the shared release train, even with one framework. One framework actually makes it easier: React is shared as a singleton and components and context can cross the boundary. If one team owns the app, or the "apps" are separate products on separate URLs, a monorepo with shared packages is simpler and cheaper.</p></div></details>
+  <details class="qa"><summary>What is the difference between a monorepo and microfrontends?</summary><div class="ans">
+    <p>A monorepo is about where the code lives: one repository, shared tooling, atomic changes across packages. Microfrontends are about how the app is built, deployed and put together in the browser: separately deployed parts composed at runtime. They are independent choices and work together well: for example, an Nx monorepo that builds several Module Federation remotes, each with its own deploy.</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=eS9XXlqmhuw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>One app in React and Vue: what microfrontends are<small>Vladilen Minin · 11 min · in Russian</small></span></a>
