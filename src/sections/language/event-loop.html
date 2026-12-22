@@ -11,10 +11,11 @@
     <label class="check"><input type="checkbox" id="el-render">Rendering, requestAnimationFrame, yielding, Web Workers</label>
     <label class="check"><input type="checkbox" id="el-node">The Node.js event loop: phases, nextTick, setImmediate</label>
     <label class="check"><input type="checkbox" id="el-quiz">Output quiz: 10 out of 10</label>
+    <label class="check"><input type="checkbox" id="el-trace">I can trace an example out loud: stack, queues, output at each step</label>
   </div>
 
   <nav class="subnav" aria-label="Event loop sections">
-    <a href="#el-s-sync">Sync vs async</a><a href="#el-s-model">Runtime model</a><a href="#el-s-iter">One iteration</a><a href="#el-s-micro">Microtasks</a><a href="#el-s-timers">Timers</a><a href="#el-s-render">Rendering &amp; yielding</a><a href="#el-s-workers">Workers</a><a href="#el-s-node">Node.js</a><a href="#el-s-quiz">Output quiz</a><a href="#el-qa">Questions</a>
+    <a href="#el-s-idea">The idea</a><a href="#el-s-sync">Sync vs async</a><a href="#el-s-model">Runtime model</a><a href="#el-s-iter">One iteration</a><a href="#el-s-trace">Step by step</a><a href="#el-s-micro">Microtasks</a><a href="#el-s-timers">Timers</a><a href="#el-s-render">Rendering &amp; yielding</a><a href="#el-s-workers">Workers</a><a href="#el-s-node">Node.js</a><a href="#el-s-quiz">Output quiz</a><a href="#el-qa">Questions</a>
   </nav>
   <div class="brief"><b>In short</b>
   <ul>
@@ -28,7 +29,25 @@
   </div>
   <div class="checked" data-checked="2026-12-17"><time datetime="2026-12-17" data-dyn></time><p><code>scheduler.yield()</code> works in Chrome and Firefox, not in Safari, so keep the <code>setTimeout</code> fallback. The Node examples were run in Node 24. <a href="https://developer.mozilla.org/en-US/docs/Web/API/Scheduler/yield" target="_blank" rel="noopener">MDN</a></p></div>
 
-  <div class="key"><b>The one-sentence model:</b> JavaScript runs your code on <strong>one thread</strong>, one piece at a time and always to completion; the browser or Node does the waiting (timers, network, I/O) elsewhere and queues a callback when it's done; the <strong>event loop</strong> picks the next callback when the call stack is empty, always draining <strong>all microtasks</strong> first and letting the browser <strong>render</strong> between tasks. The basics are in <a href="#js">JavaScript core</a>; this section covers what senior interviews dig into.</div>
+  <div class="key"><b>The model in four lines:</b>
+  <ol>
+    <li>JavaScript has <strong>one thread</strong>: it runs one piece of code at a time, and always to the end.</li>
+    <li>Waiting (timers, network, clicks) is done <strong>outside</strong> JavaScript, by the browser or Node.</li>
+    <li>When the waiting is over, a callback is put in a <strong>queue</strong>.</li>
+    <li>The <strong>event loop</strong> takes the next callback from a queue only when the current code has finished. Promise callbacks (<strong>microtasks</strong>) always go before the others.</li>
+  </ol>
+  The basics of the language are in <a href="#js">JavaScript core</a>.</div>
+
+  <h3 id="el-s-idea">The idea in plain words</h3>
+  <p>Picture a café with <b>one cook</b>. The cook is the JavaScript thread: they make one dish at a time and never stop in the middle of one.</p>
+  <ul>
+    <li>The cook doesn't stand next to the oven. They put a cake in, set a timer, and go on with other dishes. The <b>oven and the timer</b> are the browser: it does the waiting.</li>
+    <li>When the timer rings, a note "take the cake out" is pinned on a board. That board is the <b>task queue</b>.</li>
+    <li>The cook looks at the board only after the current dish is finished. However urgent the note, it waits.</li>
+    <li>Some notes are written by the cook during a dish: "and then add the sauce". These are <b>microtasks</b> (promise callbacks). The cook does all of them right after the current dish, before looking at the board again.</li>
+    <li>Between dishes, the cook may update the <b>display window</b>: that is rendering. If one dish takes ten minutes, the window doesn't change for ten minutes: the page freezes.</li>
+  </ul>
+  <p>Everything in this section follows from these rules: one dish at a time, the board is read only between dishes, the cook's own notes come first, and the window is updated only between dishes.</p>
 
   <!-- ===== SYNC VS ASYNC ===== -->
   <h3 class="principle" id="el-s-sync"><span class="badge b-s">1</span>Synchronous vs asynchronous</h3>
@@ -61,6 +80,18 @@
   <figure class="diagram">
     <!-- image: event-loop/runtime-model-the-javascript-engine-has.svg -->
   </figure>
+  <table>
+    <thead><tr><th>Part</th><th>What it does</th><th>Example</th></tr></thead>
+    <tbody>
+      <tr><td>Call stack</td><td>the functions running right now. A call puts a function on top, a <code>return</code> takes it off. When the stack is empty, nothing is running.</td><td><code>main → onClick → validate</code></td></tr>
+      <tr><td>Heap</td><td>the memory where objects live. It doesn't decide the order of anything.</td><td>arrays, objects, closures</td></tr>
+      <tr><td>Host APIs</td><td>the browser or Node. They do the waiting on other threads and, when done, put your callback in a queue.</td><td><code>setTimeout</code>, <code>fetch</code>, <code>addEventListener</code></td></tr>
+      <tr><td>Task queue</td><td>callbacks that are ready to run. The loop takes <b>one</b> per turn. (In fact the browser has several task queues, one per source, and picks which to serve.)</td><td>timer callbacks, click handlers, network answers</td></tr>
+      <tr><td>Microtask queue</td><td>callbacks that must run as soon as the current code ends. The loop empties it <b>completely</b> after every task.</td><td><code>.then</code>, code after <code>await</code>, <code>queueMicrotask</code></td></tr>
+      <tr><td>Rendering</td><td>the browser updates the screen, about 60 times a second, and only between tasks</td><td><code>requestAnimationFrame</code>, style, layout, paint</td></tr>
+      <tr><td>Event loop</td><td>the rule that connects all of it: when the stack is empty, decide what runs next</td><td>see the next part</td></tr>
+    </tbody>
+  </table>
   <p class="hint">The engine (V8, SpiderMonkey, JavaScriptCore) only knows the stack and the heap; it has no timers or network. Those come from the <strong>host</strong>: the browser, or Node with libuv. That's why the event loop is defined in the HTML spec and in Node's docs, not in the JavaScript spec (which only defines jobs: the microtasks).</p>
 
   <!-- ===== ITERATION ===== -->
@@ -68,6 +99,16 @@
   <figure class="diagram">
     <!-- image: event-loop/one-event-loop-iteration-take-one.svg -->
   </figure>
+<pre><code>// The browser's event loop, simplified
+while (true) {
+  const task = pickOldestTask();          // 1. ONE task: a timer, a click, a network answer, or the script itself
+  run(task);                              // 2. to the end; nothing can interrupt it
+  while (microtaskQueue.length) {         // 3. ALL microtasks, including the ones they add
+    runNext(microtaskQueue);
+  }
+  if (timeToPaint()) render();            // 4. about every 16.7 ms: rAF callbacks, style, layout, paint
+}</code></pre>
+  <p>The first task is your script itself. So the first microtasks run only after the whole script has finished, and the first timer only after those microtasks.</p>
   <table>
     <thead><tr><th>API</th><th>Where its callback runs</th></tr></thead>
     <tbody>
@@ -85,8 +126,57 @@
   </table>
   <p class="hint">Two consequences: a task can never be interrupted by another task, a render or a click; and rendering happens only <em>between</em> tasks, never in the middle of your code. If a handler sets <code>el.style.color</code> ten times, the user sees only the last value.</p>
 
+  <!-- ===== TRACE ===== -->
+  <h3 id="el-s-trace">One example, step by step</h3>
+  <p>Read the code, guess the output, then follow the table. Each row is one moment in time.</p>
+<pre><code>console.log('start');
+setTimeout(() =&gt; {
+  console.log('timeout');
+  Promise.resolve().then(() =&gt; console.log('promise inside timeout'));
+}, 0);
+Promise.resolve().then(() =&gt; console.log('promise'));
+(async () =&gt; {
+  console.log('async start');
+  await null;
+  console.log('after await');
+})();
+console.log('end');</code></pre>
+  <table>
+    <thead><tr><th>#</th><th>What happens</th><th>Microtask queue</th><th>Task queue</th><th>Printed</th></tr></thead>
+    <tbody>
+      <tr><td>1</td><td>The script starts: it is the first task. <code>console.log('start')</code> runs at once.</td><td>empty</td><td>empty</td><td>start</td></tr>
+      <tr><td>2</td><td><code>setTimeout</code> hands the callback to the browser. 0 ms later the browser puts it in the task queue. Nothing runs yet.</td><td>empty</td><td>timeout callback</td><td></td></tr>
+      <tr><td>3</td><td>The promise is already resolved, so its <code>.then</code> callback goes straight to the microtask queue.</td><td>"promise"</td><td>timeout callback</td><td></td></tr>
+      <tr><td>4</td><td>The async function runs <b>synchronously</b> until the first <code>await</code>. The rest of it becomes a microtask.</td><td>"promise", rest of the async function</td><td>timeout callback</td><td>async start</td></tr>
+      <tr><td>5</td><td>The last line of the script.</td><td>same</td><td>timeout callback</td><td>end</td></tr>
+      <tr><td>6</td><td>The script (task 1) is finished, the stack is empty. Now <b>all</b> microtasks run, in order.</td><td>empty</td><td>timeout callback</td><td>promise, after await</td></tr>
+      <tr><td>7</td><td>The browser may render here. Then the loop takes the next task: the timeout callback. It prints and queues a new microtask.</td><td>"promise inside timeout"</td><td>empty</td><td>timeout</td></tr>
+      <tr><td>8</td><td>The task is finished: the microtasks run again.</td><td>empty</td><td>empty</td><td>promise inside timeout</td></tr>
+    </tbody>
+  </table>
+  <p>Output: <code>start, async start, end, promise, after await, timeout, promise inside timeout</code>. Checked in Node and Chrome.</p>
+  <div class="smells">
+    <div><b>How to solve any "what is printed" question</b>
+      <ol>
+        <li>Go through the code top to bottom and write down only what runs <b>now</b>. That includes the body of <code>new Promise(...)</code> and an async function up to its first <code>await</code>.</li>
+        <li>Each callback you meet goes into a box: <b>micro</b> (<code>.then</code>, <code>.catch</code>, <code>.finally</code>, code after <code>await</code>, <code>queueMicrotask</code>) or <b>task</b> (<code>setTimeout</code>, <code>setInterval</code>, events, messages).</li>
+        <li>When the code ends, empty the micro box in order. Anything added meanwhile goes to the end of the same box and also runs now.</li>
+        <li>Take the <b>first</b> task only, run it, and go back to step 3.</li>
+        <li>Timers come out in order of their time; with the same time, in the order they were created.</li>
+      </ol></div>
+    <div><b>Classic traps</b>
+      <ul>
+        <li>The executor of <code>new Promise(fn)</code> runs synchronously; only <code>.then</code> waits.</li>
+        <li><code>await</code> pauses only its own function. The caller continues at once.</li>
+        <li><code>setTimeout(fn, 0)</code> still waits for all microtasks.</li>
+        <li>A <code>.then</code> on a promise that is not resolved yet goes to the microtask queue only when it is resolved.</li>
+        <li>Each <code>.then</code> in a chain is a separate microtask, so two chains take turns.</li>
+      </ul></div>
+  </div>
+
   <!-- ===== MICROTASKS ===== -->
   <h3 class="principle" id="el-s-micro"><span class="badge b-i">4</span>Microtasks in depth</h3>
+  <p>A microtask is a small piece of code that must run "right after the current code, before anything else". Promises use them so that <code>.then</code> is always asynchronous, but still as soon as possible. The difference from tasks: the loop takes tasks <b>one per turn</b>, but after every task it runs <b>all</b> microtasks, even the ones added while it was running them.</p>
 <pre><code>// Microtasks queued by microtasks run in the SAME checkpoint, before any timer or render
 setTimeout(() =&gt; log('A'));
 Promise.resolve().then(() =&gt; {

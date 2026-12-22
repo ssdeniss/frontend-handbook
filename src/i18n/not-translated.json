@@ -930,5 +930,15 @@
  "Svelte",
  "SvelteKit",
  "Astro",
- "Qwik"
+ "Qwik",
+ "<code>main → onClick → validate</code>",
+ "<code>setTimeout</code>, <code>fetch</code>, <code>addEventListener</code>",
+ "start",
+ "\"promise\"",
+ "async start",
+ "end",
+ "promise, after await",
+ "\"promise inside timeout\"",
+ "timeout",
+ "promise inside timeout"
 ]
