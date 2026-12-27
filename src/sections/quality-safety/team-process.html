@@ -1,0 +1,107 @@
+<section class="topic" id="team-process" data-title="Agile &amp; teamwork" data-group="Quality &amp; safety">
+  <div class="topic-head">
+    <div><h2>Agile, Scrum, Kanban: how a team works</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="tp-scrum">Scrum: three roles, three artifacts, five events</label>
+    <label class="check"><input type="checkbox" id="tp-kanban">Kanban, WIP limits, and how it differs from Scrum</label>
+    <label class="check"><input type="checkbox" id="tp-task">The path of a task: ready, in progress, done</label>
+    <label class="check"><input type="checkbox" id="tp-late">What I say when I won't finish in time</label>
+  </div>
+
+  <nav class="subnav" aria-label="Agile and teamwork sections"><a href="#tp-s-agile">Agile</a><a href="#tp-s-scrum">Scrum</a><a href="#tp-s-kanban">Kanban</a><a href="#tp-s-task">Path of a task</a><a href="#tp-s-est">Estimates</a><a href="#tp-s-hard">Hard moments</a><a href="#tp-qa">Questions</a></nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>Agile is a set of values: work in small steps, get feedback early, change the plan when you learn something.</li>
+    <li>Scrum organises work in sprints. Kanban organises a flow and limits work in progress.</li>
+    <li>An estimate is a forecast, not a promise. Say early when it changes.</li>
+  </ul>
+  </div>
+
+  <h3 id="tp-s-agile">Agile and waterfall</h3>
+  <p>In <b>waterfall</b> the phases go one after another: requirements, design, code, tests, release. It fits work where everything is known in advance and a change is expensive. <b>Agile</b> repeats a short cycle: a small working piece, feedback, the next piece. The risk shows up in weeks, not at the end of the year. Scrum and Kanban are two ways to do it in practice.</p>
+
+  <h3 id="tp-s-scrum">Scrum</h3>
+  <table>
+    <thead><tr><th>Part</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td>Product Owner</td><td>Decides what is most valuable and orders the backlog</td></tr>
+      <tr><td>Scrum Master</td><td>Helps the team use Scrum and removes obstacles. Not the team's boss</td></tr>
+      <tr><td>Developers</td><td>Everyone who builds the product, including design and testing. They decide how to do the work</td></tr>
+      <tr><td>Product backlog</td><td>The ordered list of everything the product may need</td></tr>
+      <tr><td>Sprint backlog</td><td>The sprint goal, the chosen items and the plan for them</td></tr>
+      <tr><td>Increment</td><td>The working result that meets the Definition of Done</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th>Event</th><th>Question it answers</th><th>What a developer brings</th></tr></thead>
+    <tbody>
+      <tr><td>Sprint, up to a month, usually two weeks</td><td>What valuable step do we take now?</td><td>Finished work, not "90% done"</td></tr>
+      <tr><td>Planning</td><td>Why this sprint, what, and how?</td><td>Questions, risks, a realistic amount of work</td></tr>
+      <tr><td>Daily, 15 minutes</td><td>Are we still on the way to the goal?</td><td>Progress towards the goal and blockers; details after the meeting</td></tr>
+      <tr><td>Review (demo)</td><td>Is this what users need?</td><td>A live demo, not slides</td></tr>
+      <tr><td>Retrospective</td><td>How do we work better next time?</td><td>Facts without blame, and one or two actions with an owner</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="tp-s-kanban">Kanban</h3>
+  <p>The work is on a board, and tasks move from left to right. There are no sprints: when someone is free, they take the next task. The main rule is a <b>WIP limit</b> (work in progress): for example, at most three tasks in review. When the column is full, you help finish them instead of starting a new one. That makes the bottleneck visible.</p>
+  <table>
+    <thead><tr><th></th><th>Scrum</th><th>Kanban</th></tr></thead>
+    <tbody>
+      <tr><td>Rhythm</td><td>Sprints of a fixed length</td><td>A continuous flow</td></tr>
+      <tr><td>What is limited</td><td>The amount of work in a sprint</td><td>The number of tasks in each column</td></tr>
+      <tr><td>Changing the plan</td><td>Best between sprints, so the goal stays</td><td>Any time</td></tr>
+      <tr><td>Measures</td><td>Velocity, reaching the sprint goal</td><td>Cycle time, throughput</td></tr>
+      <tr><td>Who it suits</td><td>Product development with a clear goal</td><td>Support, bugs, many urgent requests</td></tr>
+    </tbody>
+  </table>
+  <p class="hint"><b>Lead time</b> runs from the request to delivery; <b>cycle time</b> from the start of work to delivery. If lead time is long and cycle time is short, tasks simply wait in a queue.</p>
+
+  <h3 id="tp-s-task">The path of a task</h3>
+  <ol>
+    <li><b>Refinement:</b> the team asks questions and splits the task. It is ready when the goal, the design and the acceptance criteria are clear.</li>
+    <li><b>Development:</b> a short branch, small commits, tests. Agree on the API contract with the backend first and work with mocks meanwhile.</li>
+    <li><b>Review and CI:</b> a small pull request with a description and screenshots.</li>
+    <li><b>Testing:</b> on a staging environment, against the acceptance criteria.</li>
+    <li><b>Release and check:</b> behind a flag if it's risky; look at errors and metrics afterwards.</li>
+  </ol>
+  <table>
+    <thead><tr><th></th><th>Acceptance criteria</th><th>Definition of Done</th></tr></thead>
+    <tbody>
+      <tr><td>Belongs to</td><td>One task</td><td>Every task of the team</td></tr>
+      <tr><td>Example</td><td>"An empty cart shows a link to the catalogue"</td><td>"Reviewed, tested, accessible, works in our browsers"</td></tr>
+    </tbody>
+  </table>
+
+  <h3 id="tp-s-est">Estimates</h3>
+  <p><b>Story points</b> compare tasks with each other: effort, complexity and uncertainty together. They are not hours, and you can't compare teams by them. In <b>planning poker</b> everyone shows a number at the same time; if the numbers are far apart, the talk about why is the useful part. A big number means the task should be split, or needs a <b>spike</b>: a short, time-limited investigation.</p>
+  <p class="hint">How to estimate a task out loud in an interview: <a href="#mock-interview">Mock interview</a>.</p>
+
+  <h3 id="tp-s-hard">Hard moments and what to say</h3>
+  <table>
+    <thead><tr><th>Situation</th><th>A good move</th></tr></thead>
+    <tbody>
+      <tr><td>You won't finish in time</td><td>Say it the day you see it, with options: "I can release it without filters on Friday, or with them on Tuesday"</td></tr>
+      <tr><td>The requirements are unclear</td><td>Write down what you understood, with an example, and ask for a yes or no</td></tr>
+      <tr><td>An urgent task in the middle of a sprint</td><td>Ask what it replaces: the Product Owner chooses what leaves the sprint</td></tr>
+      <tr><td>You are blocked</td><td>Try for a limited time, for example 30 minutes, then ask, saying what you've already tried</td></tr>
+      <tr><td>Business wants features, the code needs repair</td><td>Show the cost in their terms: "every change here takes two extra days", and repair in small parts next to the features</td></tr>
+    </tbody>
+  </table>
+
+  <div class="qa-title" id="tp-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the difference between Scrum and Kanban?</summary><div class="ans">
+    <p>Scrum works in sprints of a fixed length, with roles, a sprint goal and regular events. Kanban is a continuous flow with limits on how many tasks may be in progress. Scrum suits building a product towards a goal; Kanban suits support and work that arrives unpredictably. Many teams mix them: sprints plus WIP limits on the board.</p></div></details>
+  <details class="qa"><summary>Describe the development process in your team.</summary><div class="ans">
+    <p>Follow one task from idea to production: who writes it, how you refine and estimate it, branch, review, tests, release, monitoring. Add one thing you improved and its effect, for example smaller pull requests and faster review. Be honest about what didn't work; it shows that you think about the process.</p></div></details>
+  <details class="qa"><summary>What do you do if you see that you won't meet the deadline?</summary><div class="ans">
+    <p>Tell the team the same day, not on the last one. Explain what changed and offer choices: a smaller first version, a later date, or help from someone else. Then let the Product Owner choose, because it's a business decision. Later, look at why the estimate was wrong and use it next time.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=2war2oNU8Rw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>All the management madness for programmers: Agile, Kanban, planning poker<small>Koshachya Batsyla · 17 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=djO9Hiey0dk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>All of Scrum in 14 minutes<small>Dmitry Blinov · 14 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=jlFtHghpMhk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>What Scrum is, in 8 minutes<small>Listen IT · 9 min · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="team-process"></div>
+</section>

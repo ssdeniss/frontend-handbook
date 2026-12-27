@@ -25,6 +25,7 @@
     "patterns"
   ],
   "Platform": [
+    "html",
     "browser",
     "dom",
     "http-seo",
@@ -59,7 +60,9 @@
   "Quality & safety": [
     "testing",
     "debugging",
+    "git",
     "prod-eng",
+    "team-process",
     "security",
     "web-attacks",
     "auth",
