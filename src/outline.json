@@ -14,7 +14,8 @@
     "ts",
     "ts-advanced",
     "data-structures",
-    "algorithms"
+    "algorithms",
+    "algo-course"
   ],
   "Code quality": [
     "clean-code",
