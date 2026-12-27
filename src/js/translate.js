@@ -1,5 +1,5 @@
 import { enTitles, sections } from './page.js';
-import { links, menuBtn, nav } from './navigation.js';
+import { links, menuBtn } from './navigation.js';
 import { renderReviews, update } from './progress.js';
 import { quiz, renderCard, renderScope } from './quiz.js';
 import { renderChecked, renderReading } from './reading.js';
@@ -67,13 +67,12 @@ export const setLang = async next => {
     const en = enTitles.get(s), v = lang === 'ru' ? RU[hash(norm(en))] ?? en : en;
     s.dataset.title = v; links.get(s.id).querySelector('.nav-title').textContent = v;
   });
-  nav.querySelectorAll('.nav-group').forEach(g => { g.textContent = lang === 'ru' ? UI.ru.groups[g.dataset.group] || g.dataset.group : g.dataset.group; });
   document.title = t('title');
   if (q.value) search();
   qClear.setAttribute('aria-label', t('clear'));
   q.placeholder = t('search'); q.setAttribute('aria-label', t('search'));
   document.querySelector('[data-ui="overall"]').textContent = t('overall');
-  menuBtn.setAttribute('aria-label', t('openNav')); themeBtn.setAttribute('aria-label', t('theme'));
+  menuBtn.setAttribute('aria-label', t('openNav')); document.getElementById('find').setAttribute('aria-label', t('search')); themeBtn.setAttribute('aria-label', t('theme'));
   langBtn.textContent = t('langBtn'); langBtn.setAttribute('aria-label', t('langLabel')); langBtn.lang = t('langBtnLang');
   document.querySelectorAll('[data-toggle-all]').forEach(b => {
     const open = [...b.closest('section').querySelectorAll('details.qa')].every(d => d.open);

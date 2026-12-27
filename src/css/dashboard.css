@@ -13,3 +13,11 @@
 .chip { display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border-radius:999px; border:1px solid var(--line); font-size:13px; color:var(--fg); text-decoration:none; background:var(--surface-2); }
 .chip.due { border-color:var(--amber); color:var(--amber); }
 .empty { color:var(--muted); font-size:14px; margin:0; }
+/* All sections */
+.map { margin-top:40px; }
+.map h2 { font-size:22px; margin-bottom:8px; }
+.map #map-rows > div { display:grid; grid-template-columns:210px minmax(0, 1fr); gap:8px 16px; padding:12px 0; border-top:1px solid var(--line); }
+.map h3 { margin:0; font-size:15px; line-height:28px; }
+.map ul { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
+.map .chip:hover { border-color:var(--accent); color:var(--accent); }
+.map .chip.done { color:var(--green); } .map .chip.done::after { content:"✓"; }

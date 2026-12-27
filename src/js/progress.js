@@ -1,5 +1,5 @@
 import { DAY, boxes, load, sections } from './page.js';
-import { links } from './navigation.js';
+import { links, renderNav } from './navigation.js';
 import { quizMissedSections } from './quiz.js';
 import { lang, t } from './ui-text.js';
 
@@ -36,6 +36,7 @@ export const update = () => {
   const nextLink = document.getElementById('next');
   if (next) { nextLink.href = '#' + next.id; document.getElementById('next-name').textContent = next.dataset.title; }
   else { nextLink.href = '#architecture'; document.getElementById('next-name').textContent = t('allDone'); }
+  renderNav();
 };
 boxes.forEach(b => {
   b.checked = !!saved[b.id];

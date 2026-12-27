@@ -14,6 +14,7 @@ const inPage = async () => {
     deadLinks: $('a[href^="#"]').map(a => a.getAttribute('href').slice(1)).filter(x => x && !document.getElementById(x)),
     sections: $('section.topic').length,
     navLinks: $('#nav a').length,
+    mapLinks: $('#map a').length,
     cards: $('details.qa:not(.ex)').length,
   };
   document.getElementById('q').value = 'closure';
@@ -60,6 +61,7 @@ const problems = [
   ...same.filter(x => !used.has(x)).map(x => `src/i18n/not-translated.json: not on the page any more: ${JSON.stringify(x)}`),
 ];
 if (r.sections !== r.navLinks || !r.sections) problems.push(`${r.sections} sections, but ${r.navLinks} links in the navigation`);
+if (r.mapLinks !== r.sections) problems.push(`${r.sections} sections, but ${r.mapLinks} links in "All sections"`);
 if (!r.hits) problems.push('The search finds nothing for "closure"');
 if (!r.quiz) problems.push('The quiz shows no answer');
 if (!/[а-я]/i.test(r.russian ?? '')) problems.push('Switching to Russian does not work');

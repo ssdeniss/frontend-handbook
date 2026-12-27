@@ -1,0 +1,138 @@
+<section class="topic" id="git" data-title="Git" data-group="Quality &amp; teamwork">
+  <div class="topic-head">
+    <div><h2>Git: what happens inside, everyday work and rescue</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="git-model">I can explain a commit, a branch, HEAD and the three areas</label>
+    <label class="check"><input type="checkbox" id="git-merge">Merge, rebase and squash: the difference and when each fits</label>
+    <label class="check"><input type="checkbox" id="git-undo">Undo anything: restore, reset, revert, reflog</label>
+    <label class="check"><input type="checkbox" id="git-conflict">Resolve a conflict calmly, in both merge and rebase</label>
+    <label class="check"><input type="checkbox" id="git-flow">Trunk-based development, GitHub flow and Git flow</label>
+  </div>
+
+  <nav class="subnav" aria-label="Git sections"><a href="#git-s-model">The model</a><a href="#git-s-daily">Daily work</a><a href="#git-s-merge">Merge vs rebase</a><a href="#git-s-conflict">Conflicts</a><a href="#git-s-undo">Undo</a><a href="#git-s-tools">Useful tools</a><a href="#git-s-flow">Workflows</a><a href="#git-qa">Questions</a></nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A commit is a snapshot of the whole project plus a link to its parent. A branch is only a name that points to a commit.</li>
+    <li>Merge keeps history as it happened; rebase rewrites it into a straight line.</li>
+    <li>Never rewrite commits that other people already use. For shared branches, use <code>revert</code>.</li>
+    <li>Almost nothing committed is lost: <code>git reflog</code> finds it.</li>
+  </ul>
+  </div>
+
+  <h3 id="git-s-model">The model: three areas and pointers</h3>
+  <table>
+    <thead><tr><th>Area</th><th>What is there</th><th>How to move forward</th></tr></thead>
+    <tbody>
+      <tr><td>Working tree</td><td>The files you edit</td><td><code>git add</code></td></tr>
+      <tr><td>Index (staging area)</td><td>What will go into the next commit</td><td><code>git commit</code></td></tr>
+      <tr><td>Local repository</td><td>All your commits and branches</td><td><code>git push</code></td></tr>
+      <tr><td>Remote (<code>origin</code>)</td><td>The copy the team shares</td><td>Pull request</td></tr>
+    </tbody>
+  </table>
+  <p><code>HEAD</code> is "where you are now": it usually points to a branch, and the branch points to a commit. A new commit moves the branch forward. If you check out a commit directly, you get a <b>detached HEAD</b>: new commits belong to no branch, so create one with <code>git switch -c name</code> before leaving.</p>
+
+  <h3 id="git-s-daily">Daily work</h3>
+<pre><code>git switch -c feature/cart         # new branch from where you are
+git add -p                         # choose changes piece by piece: a self-review before the commit
+git commit -m "Cart: keep items after reload"
+git fetch origin                   # download news, change nothing locally
+git rebase origin/main             # put your commits on top of the fresh main
+git push -u origin feature/cart    # first push; later just git push</code></pre>
+  <p><code>git pull</code> is <code>fetch</code> plus <code>merge</code> (or <code>rebase</code>, with <code>--rebase</code>). A good commit does one thing and its message says why. Small commits are easier to review, to revert and to search with <code>bisect</code>.</p>
+
+  <h3 id="git-s-merge">Merge, rebase and squash</h3>
+<pre><code>        A---B  feature                before
+       /
+  D---E---F  main
+
+        A---B
+       /     \
+  D---E---F---M  main                 git merge feature: a merge commit with two parents
+
+  D---E---F---A2--B2  feature        git rebase main: the same changes, new commits</code></pre>
+  <table>
+    <thead><tr><th>Way</th><th>History</th><th>Good for</th><th>Watch out</th></tr></thead>
+    <tbody>
+      <tr><td>Merge</td><td>Kept exactly as it was, with an extra merge commit</td><td>Joining shared branches</td><td>Many merge commits make the log harder to read</td></tr>
+      <tr><td>Rebase</td><td>A straight line; commits get new hashes</td><td>Updating your own branch before review</td><td>Don't do it on a branch other people work on</td></tr>
+      <tr><td>Squash merge</td><td>The whole branch becomes one commit</td><td>Pull requests with many small "fix" commits</td><td>The separate steps are lost in main</td></tr>
+    </tbody>
+  </table>
+  <div class="key"><b>After a rebase</b> the remote branch has the old commits, so a normal push is rejected. Use <code>git push --force-with-lease</code>: it refuses to overwrite if someone else pushed something you haven't fetched. Plain <code>--force</code> would delete their work.</div>
+
+  <h3 id="git-s-conflict">Conflicts</h3>
+  <p>A conflict means two branches changed the same lines, and Git asks you to decide. It is not an error.</p>
+<pre><code>&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+const LIMIT = 20;
+=======
+const LIMIT = 50;
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; feature/cart</code></pre>
+  <ol>
+    <li>See which files are in conflict: <code>git status</code>.</li>
+    <li>Understand both sides: why did each one change? Ask the author if it isn't clear.</li>
+    <li>Edit the file to the right result and delete the markers.</li>
+    <li>Run the tests, then <code>git add</code> and <code>git merge --continue</code> (or <code>git rebase --continue</code>).</li>
+    <li>If it went wrong: <code>git merge --abort</code> or <code>git rebase --abort</code> returns everything to the start.</li>
+  </ol>
+  <p class="hint">In a rebase the sides are swapped: "ours" is the branch you are rebasing onto, and "theirs" is your own commit. For a conflict in <code>package-lock.json</code>, don't edit it by hand: fix <code>package.json</code> and run <code>npm install</code>.</p>
+
+  <h3 id="git-s-undo">How to undo</h3>
+  <table>
+    <thead><tr><th>Situation</th><th>Command</th><th>Safe?</th></tr></thead>
+    <tbody>
+      <tr><td>Throw away changes in a file</td><td><code>git restore file</code></td><td>No: uncommitted work is gone for good</td></tr>
+      <tr><td>Remove a file from the index, keep the changes</td><td><code>git restore --staged file</code></td><td>Yes</td></tr>
+      <tr><td>Fix the last commit, not pushed yet</td><td><code>git commit --amend</code></td><td>Yes, while it's local</td></tr>
+      <tr><td>Undo the last commit, keep the changes staged</td><td><code>git reset --soft HEAD~1</code></td><td>Yes, while it's local</td></tr>
+      <tr><td>Undo the last commit and delete its changes</td><td><code>git reset --hard HEAD~1</code></td><td>Dangerous: also deletes uncommitted changes to tracked files</td></tr>
+      <tr><td>Undo a commit that is already in main</td><td><code>git revert &lt;hash&gt;</code></td><td>Yes: adds a new, opposite commit</td></tr>
+      <tr><td>Undo a merge commit in main</td><td><code>git revert -m 1 &lt;hash&gt;</code></td><td>Yes. To merge that branch again later, first revert the revert</td></tr>
+      <tr><td>I reset or deleted a branch by mistake</td><td><code>git reflog</code></td><td>Find the hash, then <code>git switch -c rescue &lt;hash&gt;</code></td></tr>
+    </tbody>
+  </table>
+  <p class="hint"><code>reflog</code> remembers every position of <code>HEAD</code> on your computer, by default for 30 to 90 days. It can't bring back work that was never committed or stashed. If a secret was pushed, deleting the commit is not enough: revoke the key first.</p>
+
+  <h3 id="git-s-tools">Commands worth knowing</h3>
+<pre><code>git stash -u                       # put changes aside, including new files; git stash pop brings them back
+git cherry-pick &lt;hash&gt;             # copy one commit to the current branch, for example a hotfix
+git commit --fixup &lt;hash&gt;          # a fix for an older commit...
+git rebase -i --autosquash main    # ...folded into it; -i also lets you reorder, reword and squash
+git log --oneline --graph --all    # the history as a picture
+git log -S "calcTotal"             # commits where the number of occurrences of this text changed
+git blame -w src/cart.ts           # who last changed each line, ignoring whitespace
+git bisect start                   # binary search for the commit that broke something
+git worktree add ../hotfix main    # a second working folder: fix main without touching your branch</code></pre>
+  <p><code>bisect</code> is binary search on history: mark one bad and one good commit, and Git gives you the middle one to test. 1,000 commits take about 10 checks. With a script it runs by itself: <code>git bisect run npm test</code>.</p>
+
+  <h3 id="git-s-flow">Team workflows</h3>
+  <table>
+    <thead><tr><th>Workflow</th><th>How it works</th><th>Who it suits</th></tr></thead>
+    <tbody>
+      <tr><td>GitHub flow</td><td>A short branch from main, a pull request, checks, merge, deploy</td><td>Most web teams</td></tr>
+      <tr><td>Trunk-based</td><td>Everyone merges to main at least once a day; unfinished work is hidden behind feature flags</td><td>Teams with strong tests and frequent releases</td></tr>
+      <tr><td>Git flow</td><td>Long-lived <code>main</code> and <code>develop</code>, plus release and hotfix branches</td><td>Products with versions supported in parallel; heavy for a website</td></tr>
+    </tbody>
+  </table>
+  <p>Whatever the workflow: protect <code>main</code> (no direct push, checks must pass, a review is required), keep branches short, and tag releases, for example <code>v1.4.0</code>. <b>Conventional Commits</b> (<code>feat:</code>, <code>fix:</code>, <code>feat!:</code>) let tools choose the next version and write the changelog.</p>
+
+  <div class="qa-title" id="git-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is the difference between merge and rebase? When do you use each?</summary><div class="ans">
+    <p>Both bring changes from one branch into another. Merge adds a commit with two parents and keeps history as it was. Rebase takes my commits and creates them again on top of the other branch, so history is a straight line but the hashes change. I rebase my own branch before review, and never rebase a branch other people have built on.</p></div></details>
+  <details class="qa"><summary>What is the difference between git reset and git revert?</summary><div class="ans">
+    <p><code>reset</code> moves the branch back, so the commits disappear from it: fine for local work, harmful on a shared branch. <code>--soft</code> keeps the changes staged, <code>--mixed</code> (the default) keeps them in the files, <code>--hard</code> deletes them. <code>revert</code> adds a new commit with the opposite changes, so nobody's history breaks: that's the way to undo something in main.</p></div></details>
+  <details class="qa"><summary>You ran git reset --hard and lost your commits. What now?</summary><div class="ans">
+    <p>Run <code>git reflog</code>, find the line from before the reset, and create a branch there: <code>git switch -c rescue &lt;hash&gt;</code>. The commits still exist until Git cleans them up. Changes that were never committed are different: Git has no copy, but the editor's local history may.</p></div></details>
+  <details class="qa"><summary>What is the difference between git fetch and git pull?</summary><div class="ans">
+    <p><code>fetch</code> downloads new commits and updates <code>origin/main</code>, but doesn't touch your branch or files, so it's always safe. <code>pull</code> does a fetch and then immediately merges or rebases into your current branch. Fetching first lets you look at what changed.</p></div></details>
+  <details class="qa"><summary>A bug appeared some time in the last 300 commits. How do you find the commit?</summary><div class="ans">
+    <p>With <code>git bisect</code>: mark the current commit as bad and an old working one as good, then test the middle commit Git offers, about 9 times. If a test reproduces the bug, <code>git bisect run</code> does it automatically. It works best when every commit is small and builds.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=XuFaQSW79rM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>The best Git guide for beginners in 15 minutes<small>Vlad Mishustin · 14 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=SEvR78OhGtw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Git: a big practical guide<small>Artem Matyashov · 1 h 38 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=DiGkq_oobYk" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Git merge vs rebase in simple words<small>Anton Pavlenko · 10 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=F7FnnfnB9YY" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Git conflicts, cherry-pick, revert and reset<small>Vlad Mishustin · 50 min · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="git"></div>
+</section>

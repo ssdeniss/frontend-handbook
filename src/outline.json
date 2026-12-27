@@ -2,7 +2,7 @@
   "Start here": [
     "method"
   ],
-  "Language": [
+  "JavaScript": [
     "js",
     "js-types",
     "closures-this",
@@ -10,9 +10,13 @@
     "async-js",
     "workers",
     "js-lang",
-    "builtins",
+    "builtins"
+  ],
+  "TypeScript": [
     "ts",
-    "ts-advanced",
+    "ts-advanced"
+  ],
+  "Algorithms": [
     "data-structures",
     "algorithms",
     "algo-course"
@@ -24,45 +28,51 @@
     "solid",
     "patterns"
   ],
-  "Platform": [
+  "HTML, CSS & UI": [
     "html",
+    "css-a11y",
+    "css-deep",
+    "a11y-deep",
+    "ui-kit"
+  ],
+  "Browser & network": [
     "browser",
     "dom",
     "http-seo",
     "network",
     "api-protocols",
-    "data-loading",
-    "big-data",
-    "css-a11y",
-    "css-deep",
-    "a11y-deep",
-    "ui-kit",
+    "data-loading"
+  ],
+  "Performance & rendering": [
     "perf",
+    "big-data",
     "render-split",
-    "ssr",
+    "ssr"
+  ],
+  "Tools & backend": [
     "tooling",
     "fullstack",
     "cloud",
     "ai-frontend"
   ],
-  "React": [
+  "React & Angular": [
     "dom-vdom",
     "react",
     "react-hooks",
     "react-patterns",
     "state-mgmt",
     "tanstack-query",
-    "nextjs"
-  ],
-  "Angular": [
+    "nextjs",
     "angular"
   ],
-  "Quality & safety": [
+  "Quality & teamwork": [
     "testing",
     "debugging",
     "git",
     "prod-eng",
-    "team-process",
+    "team-process"
+  ],
+  "Security": [
     "security",
     "web-attacks",
     "auth",
