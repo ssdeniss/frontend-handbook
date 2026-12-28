@@ -21,6 +21,46 @@
   </div>
   <div class="key"><b>Start every answer here:</b> split state into <em>server state</em> (TanStack Query, RTK Query), <em>URL state</em> (search params), <em>form state</em> (React Hook Form) and what's left: <em>client state</em>. Only the last one needs a store, and it's usually small.</div>
 
+  <h3>Where should this state live?</h3>
+  <table>
+    <thead><tr><th>Kind</th><th>Example</th><th>Tool</th><th>What goes wrong</th></tr></thead>
+    <tbody>
+      <tr><td>Local: one component</td><td>An open menu, text in a field</td><td><code>useState</code>, <code>useReducer</code></td><td>Lifted too high, it re-renders half of the page</td></tr>
+      <tr><td>Module: one feature</td><td>The cart, the steps of a wizard</td><td>A Zustand store or a Redux slice inside the feature</td><td>Other features write into it directly</td></tr>
+      <tr><td>Global: the whole app</td><td>The theme, the language</td><td>Context or a small store</td><td>It becomes a dump: anyone can change anything</td></tr>
+      <tr><td>Server: owned by the backend</td><td>The profile, products, comments</td><td>TanStack Query, RTK Query, SWR</td><td>Copied into a store by hand, it goes out of date</td></tr>
+      <tr><td>URL: can be shared</td><td>Filters, the page, the open tab</td><td>The router, search params</td><td>Kept in a store, it's lost after a reload</td></tr>
+    </tbody>
+  </table>
+  <p><b>A quick test:</b> imagine the user presses F5. If losing it is fine, it's client state. If it must come back, its home is the server or the URL. A picture to remember: server data is a printed book, client state is your notes in the margins.</p>
+  <div class="compare">
+    <div><span class="label bad">Server data copied into a store</span>
+<pre><code>async function loadUser() {
+  set({ loading: true, error: null });
+  try {
+    set({ user: await api.user() });
+  } catch (error) {
+    set({ error });
+  } finally {
+    set({ loading: false });
+  }
+}
+// and after every change: remember to call it again</code></pre></div>
+    <div><span class="label good">A cache with keys</span>
+<pre><code>const { data, isPending, error } = useQuery({
+  queryKey: ['user', 'profile'],
+  queryFn: api.user,
+});
+
+const rename = useMutation({
+  mutationFn: api.rename,
+  onSuccess: () =&gt;
+    // every query whose key starts with 'user' is refetched
+    queryClient.invalidateQueries({ queryKey: ['user'] }),
+});</code></pre></div>
+  </div>
+  <p class="hint">Treat the cached data as read-only: change it only through a mutation. More in <a href="#tanstack-query">TanStack Query</a>.</p>
+
   <h3>How Redux works</h3>
   <figure class="diagram">
     <!-- image: state-mgmt/redux-one-way-data-flow-ui.svg -->
@@ -132,6 +172,9 @@ const { data, isLoading } = ordersApi.useOrdersQuery(1);</code></pre>
     <p>Incrementally. First move server data into RTK Query or TanStack Query; that often removes most of the store. Then move state used by one feature back into local state or a feature store. Keep Redux for truly global, complex client state. Measure bundle size and re-renders before and after, and do it slice by slice behind tests.</p></div></details>
   <details class="qa"><summary>What is Flux, and how is Redux related to it?</summary><div class="ans">
     <p>Flux is an idea: data flows one way, from an action through a dispatcher to stores and then to the view. Redux keeps the one-way flow but uses a single store, no separate dispatcher, and pure reducers: <code>(state, action) =&gt; newState</code>. Because reducers are pure and actions are plain objects, you get predictable updates, easy tests and time-travel debugging.</p></div></details>
+
+  <details class="qa"><summary>One global store or several module stores?</summary><div class="ans">
+    <p>For a big app I prefer a store per feature: the cart doesn't know about settings, a feature can be deleted together with its store, and it's clear who may change what. The rule matters more than the library: only the feature itself writes to its store, others read it through its public API or call its actions. A single Redux store can follow the same rule with a slice per feature; its plus is one timeline of all actions in DevTools.</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=tnzjswnQ7So" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>State management from A to Z: server vs client, global vs local<small>Ulbi TV · 19 min · in Russian</small></span></a>

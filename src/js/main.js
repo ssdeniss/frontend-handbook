@@ -3,6 +3,7 @@ import './navigation.js';
 import './demos-css.js';
 import './demos-dom.js';
 import './answers.js';
+import './diagrams.js';
 import './code-samples.js';
 import './search.js';
 import { renderReviews, update } from './progress.js';

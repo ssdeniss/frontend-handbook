@@ -1,0 +1,175 @@
+<section class="topic" id="fp" data-title="Functional programming" data-group="Code quality">
+  <div class="topic-head">
+    <div><h2>Functional programming in JavaScript</h2></div>
+  </div>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="fp-pure">I can say whether a function is pure, and why</label>
+    <label class="check"><input type="checkbox" id="fp-immut">Immutable updates; shallow and deep copies</label>
+    <label class="check"><input type="checkbox" id="fp-hof">Write memoize, compose and pipe from memory</label>
+    <label class="check"><input type="checkbox" id="fp-curry">Currying and partial application: the difference</label>
+    <label class="check"><input type="checkbox" id="fp-monad">Explain a functor and a monad with an array and a promise</label>
+  </div>
+
+  <nav class="subnav" aria-label="Functional programming sections"><a href="#fp-s-idea">The idea</a><a href="#fp-s-pure">Pure functions</a><a href="#fp-s-immut">Immutability</a><a href="#fp-s-hof">Higher-order functions</a><a href="#fp-s-pipe">compose and pipe</a><a href="#fp-s-curry">Currying</a><a href="#fp-s-monad">Functor and monad</a><a href="#fp-s-when">Where to stop</a><a href="#fp-qa">Questions</a></nav>
+  <div class="brief"><b>In short</b>
+  <ul>
+    <li>A program is a chain of functions: data goes in, new data comes out, nothing outside changes.</li>
+    <li>A pure function gives the same result for the same arguments and has no side effects.</li>
+    <li>You already use it: <code>map</code>, <code>filter</code>, <code>reduce</code>, Redux reducers, React components.</li>
+    <li>Take the useful parts: pure functions and immutable data. Monads are for understanding, not for every project.</li>
+  </ul>
+  </div>
+
+  <h3 id="fp-s-idea">The idea: say what, not how</h3>
+  <p>Imperative code lists the steps. Declarative code describes the result, and the steps are hidden inside named functions. Like a taxi: "take me to the station" instead of "turn left, stop, turn right".</p>
+<pre><code>const users = [{ name: 'Ann', country: 'DE', age: 30 }, { name: 'Bob', country: 'FR', age: 25 }, { name: 'Eva', country: 'DE', age: 40 }];
+
+// Imperative: how
+let sum = 0, count = 0;
+for (let i = 0; i &lt; users.length; i++) {
+  if (users[i].country === 'DE') { sum += users[i].age; count++; }
+}
+const averageAge = sum / count;                              // 35
+
+// Declarative: what
+const average = numbers =&gt; numbers.reduce((total, n) =&gt; total + n, 0) / numbers.length;
+const averageAge2 = average(users.filter(u =&gt; u.country === 'DE').map(u =&gt; u.age));   // 35</code></pre>
+  <p class="hint">Writing React components as functions doesn't make the code functional, and a <code>class</code> doesn't make it object-oriented. What counts is how the data moves: does the code change shared state, or return new values?</p>
+
+  <h3 id="fp-s-pure">Pure functions and side effects</h3>
+  <table>
+    <thead><tr><th>Function</th><th>Pure?</th><th>Why</th></tr></thead>
+    <tbody>
+      <tr><td><code>(a, b) =&gt; a * b</code></td><td>Yes</td><td>Depends only on its arguments</td></tr>
+      <tr><td><code>a =&gt; a * rate</code></td><td>No, if <code>rate</code> can change</td><td>The result depends on something outside</td></tr>
+      <tr><td><code>() =&gt; Date.now()</code></td><td>No</td><td>A different result on each call. The same with <code>Math.random()</code></td></tr>
+      <tr><td><code>list =&gt; list.sort()</code></td><td>No</td><td>Changes the caller's array</td></tr>
+      <tr><td><code>id =&gt; fetch(`/users/${id}`)</code></td><td>No</td><td>A request is a side effect; so are logs, the DOM and <code>localStorage</code></td></tr>
+    </tbody>
+  </table>
+  <p>A program without side effects is useless: somebody has to save and draw. So keep the rules pure and push the effects to the edges. The rules can then be tested without mocks.</p>
+<pre><code>// The rule: pure. A test is one line
+const applyDiscount = (cart, percent) =&gt; ({ ...cart, total: cart.total * (100 - percent) / 100 });
+
+// The edge: reads, calls the rule, writes
+async function onPromoCode(code) {
+  const { percent } = await api.promo(code);
+  const cart = applyDiscount(store.cart, percent);
+  store.cart = cart;
+  await api.saveCart(cart);
+}</code></pre>
+
+  <h3 id="fp-s-immut">Immutability: a new value instead of a change</h3>
+<pre><code>const prices = [30, 10, 20];
+prices.sort((a, b) =&gt; a - b);                 // changes prices itself
+const sorted = prices.toSorted((a, b) =&gt; b - a);   // a new array; also toReversed, toSpliced, with
+
+const user = { name: 'Ann', address: { city: 'Berlin' } };
+const copy = { ...user };                     // shallow: only the first level is new
+copy.address.city = 'Paris';
+user.address.city;                            // 'Paris': both share one address object
+
+const moved = { ...user, address: { ...user.address, city: 'Rome' } };   // right: copy every level you change
+const full = structuredClone(user);           // a deep copy; fails on functions and DOM nodes</code></pre>
+  <p>Why it pays off: React and Redux see a change by comparing references, undo is a list of old values, and while debugging you know that nobody changed the object behind your back. The price is copying, so inside a function a local array may be changed freely: nobody outside sees it.</p>
+
+  <h3 id="fp-s-hof">Functions as values, higher-order functions</h3>
+  <p>In JavaScript a function is a <b>first-class</b> value: you can keep it in a variable, pass it and return it. A <b>higher-order function</b> takes a function or returns one: <code>map</code>, <code>addEventListener</code>, <code>debounce</code>, <code>memoize</code>.</p>
+<pre><code>const memoize = fn =&gt; {
+  const cache = new Map();                    // lives in the closure
+  return arg =&gt; {
+    if (!cache.has(arg)) cache.set(arg, fn(arg));
+    return cache.get(arg);
+  };
+};
+const slowSquare = n =&gt; { console.log('counting'); return n * n; };
+const square = memoize(slowSquare);
+square(5);   // 'counting', 25
+square(5);   // 25, from the cache</code></pre>
+  <p class="hint">Memoize only pure functions: a cached answer of an impure one may be out of date. The cache here also grows forever; a real one needs a limit.</p>
+
+  <h3 id="fp-s-pipe">compose and pipe: small functions in a line</h3>
+<pre><code>const pipe    = (...fns) =&gt; input =&gt; fns.reduce((value, fn) =&gt; fn(value), input);        // left to right
+const compose = (...fns) =&gt; input =&gt; fns.reduceRight((value, fn) =&gt; fn(value), input);   // right to left
+
+const compact = list =&gt; list.filter(Boolean);
+const sortAsc = list =&gt; list.toSorted((a, b) =&gt; a - b);
+const double  = list =&gt; list.map(n =&gt; n * 2);
+
+const prepare = pipe(compact, sortAsc, double);
+prepare([3, 0, null, 1]);                          // [2, 6]
+compose(double, sortAsc, compact)([3, 0, null, 1]);   // [2, 6]: the same steps, written backwards</code></pre>
+  <p><code>pipe</code> is easier to read, because the order of words is the order of work. You meet the same idea in RxJS <code>pipe()</code>, Redux middleware and Unix <code>|</code>. To see a value in the middle, add <code>const tap = fn =&gt; x =&gt; { fn(x); return x; }</code> with <code>tap(console.log)</code>.</p>
+
+  <h3 id="fp-s-curry">Partial application and currying</h3>
+  <p><b>Partial application</b> fixes some arguments and returns a function for the rest. <b>Currying</b> turns <code>f(a, b, c)</code> into <code>f(a)(b)(c)</code>, so any argument can be fixed step by step.</p>
+<pre><code>const curry = fn =&gt; function next(...args) {
+  return args.length &gt;= fn.length ? fn(...args) : (...more) =&gt; next(...args, ...more);
+};
+
+const hasRole = curry((role, user) =&gt; user.roles.includes(role));
+const isAdmin = hasRole('admin');             // the role is fixed, the user comes later
+
+const team = [{ name: 'Ann', roles: ['admin'] }, { name: 'Bob', roles: ['editor'] }];
+team.filter(isAdmin);                         // [Ann]
+hasRole('editor', team[1]);                   // true: all at once works too</code></pre>
+  <p class="hint">Put the argument that changes most often last: <code>hasRole(role, user)</code> fits <code>filter</code>, the other order doesn't. <code>fn.length</code> doesn't count rest and default parameters, so <code>curry</code> can't be used with them.</p>
+
+  <h3 id="fp-s-monad">Functor and monad without the mathematics</h3>
+  <p>Imagine a box with a value inside. A <b>functor</b> is a box with <code>map</code>: apply a function to what's inside and get a new box. An array is one. But if the function itself returns a box, you get a box in a box. A <b>monad</b> can also flatten that: <code>flatMap</code> for arrays.</p>
+<pre><code>[1, 2].map(n =&gt; [n, n * 10]);                 // [[1, 10], [2, 20]]: a box in a box
+[1, 2].flatMap(n =&gt; [n, n * 10]);             // [1, 10, 2, 20]
+
+// Maybe: a box that may be empty. The check for null is written once
+const Maybe = value =&gt; ({
+  map: fn =&gt; (value == null ? Maybe(null) : Maybe(fn(value))),
+  flatMap: fn =&gt; (value == null ? Maybe(null) : fn(value)),
+  orElse: other =&gt; value ?? other,
+});
+
+const players = [{ name: 'Ann', stats: { rating: 7 } }, { name: 'Bob' }];
+const rating = name =&gt; Maybe(players.find(p =&gt; p.name === name)).map(p =&gt; p.stats).map(s =&gt; s.rating).orElse('no rating');
+rating('Ann');   // 7
+rating('Bob');   // 'no rating'
+rating('Eve');   // 'no rating'</code></pre>
+  <table>
+    <thead><tr><th>The word</th><th>What the box adds</th><th>What you use every day</th></tr></thead>
+    <tbody>
+      <tr><td>Maybe</td><td>The value may be missing</td><td><code>user?.stats?.rating ?? 'no rating'</code></td></tr>
+      <tr><td>Either, Result</td><td>Success or an error, as a normal value</td><td><code>{ ok: true, data } | { ok: false, error }</code>, <code>safeParse</code> in zod</td></tr>
+      <tr><td>Future, Task</td><td>The value comes later</td><td><code>Promise</code>: <code>then</code> works as both <code>map</code> and <code>flatMap</code></td></tr>
+    </tbody>
+  </table>
+  <p class="hint">A <code>Promise</code> is only similar to a monad: it can't hold another promise inside, and it starts at once instead of waiting until you run it. Say "similar", and the interviewer will notice.</p>
+
+  <h3 id="fp-s-when">Where to stop</h3>
+  <table>
+    <thead><tr><th>Technique</th><th>Use it</th><th>Leave it</th></tr></thead>
+    <tbody>
+      <tr><td>Pure functions</td><td>Almost always for business rules</td><td>Don't hide an effect just to look pure</td></tr>
+      <tr><td>Immutable data</td><td>State, props, function arguments</td><td>Hot loops over big arrays: change a local copy</td></tr>
+      <tr><td><code>pipe</code></td><td>Three or more steps used in several places</td><td>One use: plain variables with names are clearer</td></tr>
+      <tr><td>Currying everywhere, your own monads</td><td>The whole team knows them, for example with Effect or fp-ts</td><td>Colleagues must learn a new language to fix a button</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Related: <a href="#oop">OOP</a>, <a href="#closures-this">closures</a>, and pure reducers in <a href="#state-mgmt">Redux</a>.</p>
+
+  <div class="qa-title" id="fp-qa"><h3>Interview questions</h3><button class="btn" data-toggle-all data-dyn><svg class="i"><use href="#i-expand"/></svg>Show all answers</button></div>
+  <details class="qa"><summary>What is a pure function, and why does React need it?</summary><div class="ans">
+    <p>It returns the same result for the same arguments and changes nothing outside itself. React may call a component several times, pause a render or throw it away, so rendering must be pure: with a side effect inside, a request or a counter would run an unknown number of times. That's why effects go into event handlers and <code>useEffect</code>, and why Strict Mode renders twice in development.</p></div></details>
+  <details class="qa"><summary>What is the difference between currying and partial application?</summary><div class="ans">
+    <p>Partial application fixes some arguments of a function now and returns a function that takes the rest: <code>fn.bind(null, 'admin')</code>. Currying changes the shape of the function itself, from <code>f(a, b, c)</code> to <code>f(a)(b)(c)</code>. A curried function makes partial application easy at every step.</p></div></details>
+  <details class="qa"><summary>Functional or object-oriented: which one do you choose?</summary><div class="ans">
+    <p>They answer different questions, and in frontend code they live together. I write rules and transformations as pure functions, because they're easy to test and reuse. I take a class when something has a long life and its own state to protect, such as a WebSocket client or an editor. The bad option is a mix without a rule: a function that both calculates and quietly changes shared state.</p></div></details>
+  <details class="qa"><summary>Explain a monad in simple words.</summary><div class="ans">
+    <p>It's a wrapper around a value with one rule for joining steps that return the same wrapper, so wrappers don't pile up. An array with <code>flatMap</code> is an example: each step returns an array, and the result is still one flat array. Maybe does the same for a missing value: you write the steps, and it checks for <code>null</code>. In JavaScript optional chaining and promises cover most of this.</p></div></details>
+
+  <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
+    <a href="https://www.youtube.com/watch?v=ScgmlDb5ed4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Functional programming from A to Z in JavaScript<small>Ulbi TV · 1 h 8 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=2QAUAZ5qgJM" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Functional programming in the world of JavaScript<small>Yandex for Frontend · 51 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=JRA2JpqAjlw" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Monstrously functional JavaScript<small>Kak proyti v IT? · 22 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=oDihI558xWc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Currying in JavaScript<small>DevMagazine · 16 min · in Russian</small></span></a>
+    <a href="https://www.youtube.com/watch?v=X6UdSS5bjV4" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>A monad: a simple explanation<small>WolfCode · 16 min · in Russian</small></span></a>
+  </div></div>
+  <div class="review" data-review="fp"></div>
+</section>

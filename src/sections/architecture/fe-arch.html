@@ -239,6 +239,19 @@ export function ProductList({ filters }) {
     <!-- image: fe-arch/scale-ladder-by-type-folders-for.svg -->
   </figure>
 
+  <h4 class="ex-title">MVC, MVP, MVVM and onion: the classic names</h4>
+  <p>All of them solve one problem from 1978: the look changes often, the rules change rarely, so they must not be mixed. The test: could you add a second design of the same calculator without touching the arithmetic?</p>
+  <table>
+    <thead><tr><th>Pattern</th><th>Who stands between the view and the rules</th><th>Where you meet it</th></tr></thead>
+    <tbody>
+      <tr><td><strong>MVC</strong></td><td>A controller receives the request, asks the model and picks a view. It stays thin: no business rules inside</td><td>Servers: Express, NestJS, Spring, Rails</td></tr>
+      <tr><td><strong>MVP</strong></td><td>A presenter tells a passive view exactly what to show, through an interface</td><td>Older Android and desktop apps</td></tr>
+      <tr><td><strong>MVVM</strong></td><td>A view model holds the state of the screen, and the view follows it by itself through bindings</td><td>Vue, Angular; in React a custom hook plays this part</td></tr>
+      <tr><td><strong>Onion</strong></td><td>Layers around the business model. Imports go only inwards; the database and the UI are the outer skin</td><td>Big backends; the same idea as clean and hexagonal</td></tr>
+    </tbody>
+  </table>
+  <p class="hint"><b>Architecture is not the folders</b>, it's which module may know about which. A good check of any structure: how hard is it to delete a feature? If you delete one folder and fix two or three imports, the borders are real.</p>
+
   <!-- ===== ENFORCE ===== -->
   <h3 class="principle" id="fa-s-enforce"><span class="badge b-l">8</span>Enforcing boundaries</h3>
   <p>Rules that live only in a wiki erode within months. Put them in tooling so violations fail in the editor and in CI.</p>
@@ -294,6 +307,9 @@ export default [
     <p>Start with <code>app</code>, <code>pages</code> and <code>shared</code> (design system, http client, config) and keep code in the page that uses it. As reuse appears, extract entities (data access with TanStack Query options, types, display components) and features (user actions), and widgets for big blocks shared by pages. Add path aliases, the public-API lint rule and Steiger early, while it's cheap. In Next.js keep the routing folder thin and put screens in the page layer. Then say what you'd decide differently for a small team.</p></div></details>
   <details class="qa"><summary>Are barrel files (index.ts re-exports) good or bad?</summary><div class="ans">
     <p>A small barrel per module that defines its public API is useful: it hides internals and makes boundaries enforceable. Large barrels that re-export a whole library or app are harmful: importing one thing loads the whole module graph in dev servers and test runners, can create circular imports, and may defeat tree shaking if packages have side effects. Keep barrels thin and per slice, and import from the slice, not from a root barrel.</p></div></details>
+
+  <details class="qa"><summary>What is the difference between MVC and MVVM?</summary><div class="ans">
+    <p>Both keep the business rules in a model, away from the view. In MVC a controller handles the input, calls the model and chooses what to show; it fits the server, where each request ends with one answer. In MVVM a view model holds the state of the screen, and the view updates itself when that state changes; it fits interfaces that live long. React isn't strictly either, but a component plus a custom hook with the logic is very close to MVVM.</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=C9gGjOx5BLQ" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>Feature-Sliced Design course in 1.5 hours<small>PurpleSchool · 1 h 22 min · in Russian</small></span></a>

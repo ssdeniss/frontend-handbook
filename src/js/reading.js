@@ -16,7 +16,14 @@ sections.forEach((s, i) => {
   const prev = sections[i - 1], next = sections[i + 1];
   s.insertAdjacentHTML('afterend', `<nav class="pager">${prev ? `<a href="#${prev.id}" data-to="prev"></a>` : ''}${next ? `<a href="#${next.id}" data-to="next"></a>` : ''}</nav>`);
 });
+// On phones the rows of a wide table become cards: each cell shows the name of its column
+const cards = [...document.querySelectorAll('.topic table')].filter(x => x.tHead?.rows[0].cells.length > 2 && !x.querySelector('[rowspan], [colspan]'));
+cards.forEach(x => x.classList.add('cards'));
 export const renderReading = () => {
+  cards.forEach(x => {
+    const names = [...x.tHead.rows[0].cells].map(c => c.textContent);
+    [...x.tBodies].flatMap(b => [...b.rows]).forEach(r => [...r.cells].forEach((c, i) => { c.dataset.label = names[i] ?? ''; }));
+  });
   tocs.forEach(([toc, heads]) => {
     toc.setAttribute('aria-label', t('onPage'));
     heads.forEach((h, n) => { toc.children[n].textContent = h.textContent; });
@@ -32,6 +39,7 @@ export const renderChecked = () => document.querySelectorAll('.checked').forEach
 });
 // mark the part being read, and keep headings clear of the sticky contents
 const barSize = new ResizeObserver(es => es.forEach(({ target: bar }) => {
+  if (!bar.offsetHeight) return;                      // in a closed section
   const tall = bar.offsetHeight > 100;                // three rows or more would cover the text: don't stick
   bar.classList.toggle('tall', tall);
   bar.parentElement.style.setProperty('--sub', tall ? '0px' : bar.offsetHeight + 'px');

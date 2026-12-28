@@ -47,6 +47,58 @@
   }
 }</code></pre>
 
+  <h3>A type is a set of values</h3>
+  <p>This one idea explains most errors. <code>string</code> is the set of all strings, <code>'a' | 'b'</code> is a set of two. A value fits when its set lies inside the expected one.</p>
+  <table>
+    <thead><tr><th>Type</th><th>As a set</th><th>What it means in practice</th></tr></thead>
+    <tbody>
+      <tr><td><code>A | B</code></td><td>In A, in B, or in both</td><td>You may use only what both have, until you narrow it</td></tr>
+      <tr><td><code>A &amp; B</code></td><td>In A and in B at once</td><td>An object must have the fields of both. <code>string &amp; number</code> is empty: <code>never</code></td></tr>
+      <tr><td><code>unknown</code></td><td>Everything</td><td>Any value goes in; nothing can be done with it before a check</td></tr>
+      <tr><td><code>never</code></td><td>Nothing</td><td>No value goes in, but it fits everywhere</td></tr>
+      <tr><td>Subtype</td><td>A smaller set</td><td>More fields means fewer matching objects, so it's the subtype</td></tr>
+    </tbody>
+  </table>
+<pre><code>type Person = { name: string };
+type Employee = { name: string; salary: number };      // a subtype of Person: no "extends" needed
+
+const employee: Employee = { name: 'Ann', salary: 100 };
+const person: Person = employee;                       // ✓ from the smaller set to the bigger one
+// const back: Employee = person;                      // ✗ salary is missing
+
+// const p: Person = { name: 'Ann', salary: 100 };     // ✗ but only for a literal written in place:
+                                                       //   an extra field there is probably a typo</code></pre>
+  <p class="hint">TypeScript compares the shape, not the name: this is <b>structural typing</b>. The extra field isn't removed from the object, only hidden from the type, so <code>JSON.stringify(person)</code> will still send the salary.</p>
+
+  <h3><code>object</code>, <code>Object</code> and <code>{}</code>: a common trap</h3>
+  <table>
+    <thead><tr><th>You write</th><th>It accepts</th><th>Take it when</th></tr></thead>
+    <tbody>
+      <tr><td><code>{}</code>, <code>Object</code></td><td>Everything except <code>null</code> and <code>undefined</code>, even <code>5</code> and <code>'text'</code></td><td>Almost never. It does not mean "an empty object"</td></tr>
+      <tr><td><code>object</code></td><td>Any non-primitive: objects, arrays, functions, dates</td><td>A constraint: <code>&lt;T extends object&gt;</code></td></tr>
+      <tr><td><code>Record&lt;string, unknown&gt;</code></td><td>An object with string keys</td><td>A dictionary whose values you still have to check</td></tr>
+      <tr><td><code>Record&lt;string, never&gt;</code></td><td>An object without fields</td><td>When it really must be empty</td></tr>
+    </tbody>
+  </table>
+
+  <h3><code>enum</code>, <code>const enum</code> or an object</h3>
+<pre><code>const Color = { Red: 'red', Blue: 'blue' } as const;
+type Color = (typeof Color)[keyof typeof Color];       // 'red' | 'blue'
+
+function paint(color: Color) { return color; }
+paint(Color.Red);                                      // like an enum
+paint('blue');                                         // ✓ a plain string works too; with an enum it's an error</code></pre>
+  <table>
+    <thead><tr><th></th><th><code>enum</code></th><th><code>const enum</code></th><th><code>as const</code> object</th></tr></thead>
+    <tbody>
+      <tr><td>In the compiled code</td><td>An object made by a function</td><td>Nothing: values are put in place</td><td>The same object you wrote</td></tr>
+      <tr><td>Compared by</td><td>Name: two equal enums don't fit each other</td><td>The name</td><td>Value</td></tr>
+      <tr><td>Loop over the values</td><td>Yes, but a numeric enum also contains its reverse keys</td><td>No</td><td>Yes, with <code>Object.values</code></td></tr>
+      <tr><td>Tools that only strip types</td><td>Don't work: it isn't just a type</td><td>Don't work</td><td>Work</td></tr>
+    </tbody>
+  </table>
+  <p class="hint">Default for new code: an <code>as const</code> object, or simply a union of strings. In an old project with enums, stay consistent. The <code>erasableSyntaxOnly</code> option forbids enums, so Node.js can run the file by stripping the types.</p>
+
   <h3>Generics and utility types</h3>
 <pre><code>// A generic keeps the link between input and output types
 function first&lt;T&gt;(items: T[]): T | undefined { return items[0]; }
@@ -125,6 +177,11 @@ type DeepPartial&lt;T&gt; = { [K in keyof T]?: T[K] extends object ? DeepPartial
     <p>It's the type with no values: the return type of functions that always throw, the result of an impossible intersection, and the tool for exhaustiveness checks (see the <code>switch</code> above). In conditional types it filters members out of a union.</p></div></details>
   <details class="qa"><summary>What are the downsides of TypeScript?</summary><div class="ans">
     <p>Types disappear at runtime, so a wrong API response still gets through: validate at the boundary. The type system is deliberately unsound in places (<code>any</code>, <code>as</code>, array access without <code>noUncheckedIndexedAccess</code>), which can give false confidence. It adds a build step, slower checks in big repos, and complex types that few people can read. My view: worth it on any project that lives longer than a few weeks, with <code>strict</code> on and types kept simple.</p></div></details>
+
+  <details class="qa"><summary>Why can I pass an object with an extra field from a variable, but not as a literal?</summary><div class="ans">
+    <p>Types are structural, so an object with more fields is a subtype and fits. For an object literal written right in the call TypeScript adds a separate check, the excess property check: nobody else can use this object, so an unknown field is most likely a typo. A variable may be needed elsewhere, so there the check is off.</p></div></details>
+  <details class="qa"><summary><code>interface extends</code> or <code>&amp;</code>: is there a difference?</summary><div class="ans">
+    <p>For normal shapes the result is the same. The difference is in conflicts: if both have <code>id</code> with different types, <code>extends</code> gives an error at once, while <code>&amp;</code> silently makes the field <code>never</code>. The compiler also caches interfaces better, so for big object types the TypeScript team recommends <code>extends</code>.</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=LWtHl__oEWc" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>TypeScript fundamentals course: theory and practice<small>Ulbi TV · 2 h 43 min · in Russian</small></span></a>

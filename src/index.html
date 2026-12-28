@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Frontend Handbook</title>
 <meta name="description" content="What a senior frontend developer should know: explanations, diagrams, tested code and interview questions, in English and Russian.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -16,14 +16,16 @@
 
 <!-- image: icons.svg -->
 
-<button class="icon-btn menu-btn" aria-label="Open navigation" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
+<div class="top-bar"><a class="here" id="here" href="#top"><small></small><b>Frontend Handbook</b></a></div>
 
-<div class="top-bar" data-dyn>
-  <a class="here" id="here" href="#top"><small></small><b>Frontend Handbook</b></a>
-  <button class="icon-btn" id="find" aria-label="Search"><svg class="i"><use href="#i-search"/></svg></button>
-</div>
+<nav class="tabs" aria-label="Main">
+  <a id="home" href="#top"><svg class="i"><use href="#i-home"/></svg><span data-t="home">Home</span></a>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="side"><svg class="i"><use href="#i-menu"/></svg><span data-t="sections">Sections</span></button>
+  <button id="find" type="button"><svg class="i"><use href="#i-search"/></svg><span data-t="search">Search</span></button>
+  <button type="button" data-quiz-open><svg class="i"><use href="#i-cards"/></svg><span data-t="quiz">Quiz</span></button>
+</nav>
 
-<aside class="side" aria-label="Study navigation">
+<aside class="side" id="side" aria-label="Study navigation">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true">FE</span><div><b>Frontend Handbook</b><span>React · TypeScript · Clean Code</span></div></a>
   <div class="tools">
     <label class="search"><svg class="i"><use href="#i-search"/></svg><input id="q" type="search" placeholder="Search" aria-label="Search" autocomplete="off"><kbd>/</kbd><button type="button" id="q-clear" data-dyn aria-label="Clear search" hidden>×</button></label>
@@ -52,11 +54,12 @@
     <div class="bar overall-bar"><i id="dash-bar"></i></div>
     <div class="stats"><span><b id="dash-sections" data-dyn>0</b> <span>sections complete</span></span><span><b id="dash-reviews" data-dyn>0</b> <span>reviews logged</span></span></div>
     <a class="next" id="next" href="#clean-code"><span><span>Continue:</span> <span id="next-name" data-dyn>Clean Code</span></span><svg class="i"><use href="#i-arrow"/></svg></a>
+    <a class="next last" id="last" href="#top" data-dyn hidden></a>
   </div>
   <div class="panel">
     <h2 class="panel-title">Your weak spots</h2>
     <div class="due-list" id="due"></div>
-    <div class="quiz-btn-row"><button class="btn primary" type="button" data-quiz-open>Quiz me</button><span class="hint" style="align-self:center">Random interview questions, flashcard style · press <kbd>q</kbd></span></div>
+    <div class="quiz-btn-row"><button class="btn primary" type="button" data-quiz-open>Quiz me</button><span class="hint" style="align-self:center">Random interview questions, flashcard style<span class="keys"> · press <kbd>q</kbd></span></span></div>
   </div>
 </div>
 
@@ -90,6 +93,8 @@
     <button class="btn" type="button" id="quiz-skip">Skip <kbd>→</kbd></button>
   </div>
 </dialog>
+
+<dialog class="zoom" id="zoom"><div class="diagram"></div><button class="btn" type="button" data-t="close">Close</button></dialog>
 
 <script src="app.js"></script>
 </body>

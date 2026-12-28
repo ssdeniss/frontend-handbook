@@ -7,7 +7,7 @@
   "Continue:": "Продолжить:",
   "Your weak spots": "Ваши слабые места",
   "Quiz me": "Квиз",
-  "Random interview questions, flashcard style · press <kbd>q</kbd>": "Случайные вопросы с собеседований, как карточки · клавиша <kbd>q</kbd>",
+  "Random interview questions, flashcard style<span class=\"keys\"> · press <kbd>q</kbd></span>": "Случайные вопросы с собеседований, как карточки<span class=\"keys\"> · клавиша <kbd>q</kbd></span>",
   "In short": "Коротко",
   "Interview questions": "Вопросы на собеседовании",
   "<svg class=\"i\"><use href=\"#i-video\"></use></svg>Watch": "<svg class=\"i\"><use href=\"#i-video\"></use></svg>Смотреть",

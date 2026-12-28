@@ -1,5 +1,5 @@
 import { enTitles, sections } from './page.js';
-import { links, menuBtn } from './navigation.js';
+import { links } from './navigation.js';
 import { renderReviews, update } from './progress.js';
 import { quiz, renderCard, renderScope } from './quiz.js';
 import { renderChecked, renderReading } from './reading.js';
@@ -72,7 +72,7 @@ export const setLang = async next => {
   qClear.setAttribute('aria-label', t('clear'));
   q.placeholder = t('search'); q.setAttribute('aria-label', t('search'));
   document.querySelector('[data-ui="overall"]').textContent = t('overall');
-  menuBtn.setAttribute('aria-label', t('openNav')); document.getElementById('find').setAttribute('aria-label', t('search')); themeBtn.setAttribute('aria-label', t('theme'));
+  document.querySelectorAll('[data-t]').forEach(x => { x.textContent = t(x.dataset.t); }); themeBtn.setAttribute('aria-label', t('theme'));
   langBtn.textContent = t('langBtn'); langBtn.setAttribute('aria-label', t('langLabel')); langBtn.lang = t('langBtnLang');
   document.querySelectorAll('[data-toggle-all]').forEach(b => {
     const open = [...b.closest('section').querySelectorAll('details.qa')].every(d => d.open);

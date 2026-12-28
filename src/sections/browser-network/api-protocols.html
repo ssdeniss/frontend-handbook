@@ -41,6 +41,31 @@
     </tbody>
   </table>
 
+  <h3>REST: the rules behind the name</h3>
+  <p>REST is not a protocol. HTTP is the protocol; REST is a set of rules for using it well. Most "REST APIs" follow only a part of them, and that is normal.</p>
+  <table>
+    <thead><tr><th>Rule</th><th>In simple words</th><th>What it gives</th></tr></thead>
+    <tbody>
+      <tr><td>Client and server</td><td>They are separate and know only the contract</td><td>One API for web, mobile and partners</td></tr>
+      <tr><td>Stateless</td><td>Each request carries everything needed, for example the token. The server doesn't remember the previous one</td><td>Any of ten servers can answer</td></tr>
+      <tr><td>Cacheable</td><td>The answer says whether and how long it may be kept</td><td>Fewer requests, a faster page</td></tr>
+      <tr><td>Uniform interface</td><td>A URL names a thing, the method says what to do with it</td><td>Know one endpoint and you can guess the rest</td></tr>
+      <tr><td>Layers</td><td>The client doesn't know about the balancer, CDN or gateway in between</td><td>The inside can change without breaking clients</td></tr>
+      <tr><td>Code on demand (optional)</td><td>The server may send code to run, such as JavaScript</td><td>Rarely discussed</td></tr>
+    </tbody>
+  </table>
+<pre><code>GET    /products?category=shoes&amp;page=2     # a list
+GET    /products/42                        # one
+POST   /products                           # create: 201 and Location: /products/43
+PATCH  /products/42                        # change some fields
+DELETE /products/42                        # 204
+POST   /orders/7/cancel                    # an action that isn't create, read, update or delete
+
+# avoid: the verb is already in the method
+GET    /getProducts        POST /deleteProduct?id=42</code></pre>
+  <p><b>Changing an API without breaking clients.</b> Adding an optional field is safe. Removing or renaming one, or changing its type, breaks somebody: add the new field next to the old one, move the clients, then delete. If that's impossible, publish a new version, most often in the path: <code>/v2/products</code>. The old one keeps working until an announced date.</p>
+  <p class="hint"><b>OpenAPI</b> is the specification: a file that describes paths, parameters, answers and errors. <b>Swagger</b> is a set of tools around it, such as the Swagger UI page where you can try a request. For the frontend the file is worth more than the page: types and a client are generated from it.</p>
+
   <h3>SOAP</h3>
   <p>Every SOAP message is an XML envelope with an optional header (security, transactions) and a body. The WSDL file describes every operation and type, so clients can be generated. Errors come back as a <code>Fault</code> element, usually with status 500.</p>
 <pre><code>POST /CurrencyService HTTP/1.1
@@ -178,6 +203,9 @@ app.post('/webhooks/payments', express.raw({ type: 'application/json' }), async 
     <p>The provider sends a webhook to our backend. The backend checks the signature, ignores repeats by event id, saves the new state and publishes an event. The page gets it through SSE or a WebSocket, or it polls the order status. The page never trusts the redirect after payment alone: it asks the backend for the real status.</p></div></details>
   <details class="qa"><summary>Is GraphQL always better than REST?</summary><div class="ans">
     <p>No. It is good when many clients need different shapes of nested data. The costs: HTTP caching doesn't work for POST queries, so you need a client cache; the server must stop N+1 queries and very deep or expensive queries; errors arrive in the body with status 200; and file uploads are awkward. For a simple CRUD app, REST with generated types is less work.</p></div></details>
+
+  <details class="qa"><summary>Is REST a protocol? What makes an API RESTful?</summary><div class="ans">
+    <p>No, it's an architectural style; the protocol is HTTP. The main rules: the client and the server are separate, each request is complete because the server keeps no session between them, answers say whether they can be cached, and the interface is uniform, with URLs for things and methods for actions. The strict definition also asks for links to next actions in the answer (HATEOAS), which few real APIs do. So in practice people mean "resources plus correct HTTP".</p></div></details>
 
   <div class="videos"><h3><svg class="i"><use href="#i-video"/></svg>Watch</h3><div class="vlist">
     <a href="https://www.youtube.com/watch?v=XaTwnKLQi4A" target="_blank" rel="noopener"><span class="play"><svg><use href="#i-play"/></svg></span><span>REST, SOAP, GraphQL, WebSockets, RPC: client-server explained<small>Ulbi TV · 58 min · in Russian</small></span></a>

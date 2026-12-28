@@ -24,6 +24,9 @@ const inPage = async () => {
   document.getElementById('quiz-show').click();
   out.quiz = document.getElementById('quiz-ans').textContent.length;
   document.getElementById('quiz').close();
+  const link = document.querySelector('#map a:last-child');
+  link.click();                                          // on phones only the open section is on the page
+  out.opened = document.querySelector(link.hash).offsetHeight;
   document.getElementById('lang').click();
   for (let i = 0; i < 100 && document.documentElement.lang !== 'ru'; i++) await new Promise(r => setTimeout(r, 50));
   out.russian = document.querySelector('h1').textContent;
@@ -63,6 +66,7 @@ const problems = [
 if (r.sections !== r.navLinks || !r.sections) problems.push(`${r.sections} sections, but ${r.navLinks} links in the navigation`);
 if (r.mapLinks !== r.sections) problems.push(`${r.sections} sections, but ${r.mapLinks} links in "All sections"`);
 if (!r.hits) problems.push('The search finds nothing for "closure"');
+if (!r.opened) problems.push('A link does not open its section');
 if (!r.quiz) problems.push('The quiz shows no answer');
 if (!/[а-я]/i.test(r.russian ?? '')) problems.push('Switching to Russian does not work');
 

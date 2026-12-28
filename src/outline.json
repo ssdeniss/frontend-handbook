@@ -24,6 +24,7 @@
   "Code quality": [
     "clean-code",
     "oop",
+    "fp",
     "principles",
     "solid",
     "patterns"

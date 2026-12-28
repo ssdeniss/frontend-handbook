@@ -1,5 +1,5 @@
 import { enTitles, sections } from './page.js';
-import { closeNav, nav } from './navigation.js';
+import { closeNav, nav, reveal } from './navigation.js';
 import { lang, t } from './ui-text.js';
 
 // Finds exact places in headings, questions, text and code
@@ -63,6 +63,7 @@ export const search = () => {
 const openPlace = (node, sec, part) => {
   closeNav();
   for (let d = node.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  reveal(sec);
   history.pushState(null, '', '#' + sec.id);               // Back returns to where you were
   const box = node.getBoundingClientRect();
   scrollTo({ top: scrollY + box.top + box.height * part - innerHeight * .35, behavior: 'instant' });

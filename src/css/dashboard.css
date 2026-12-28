@@ -21,3 +21,4 @@
 .map ul { list-style:none; display:flex; flex-wrap:wrap; gap:6px; margin:0; padding:0; }
 .map .chip:hover { border-color:var(--accent); color:var(--accent); }
 .map .chip.done { color:var(--green); } .map .chip.done::after { content:"✓"; }
+.last { background:none; border-color:var(--line); color:var(--fg); font-weight:500; margin-top:8px; }
